@@ -10,8 +10,14 @@ omitStages:
 rules:
   # Đọc trạng thái của API server (probe sức khoẻ, discovery) - nhiễu, không phải bằng chứng
   - level: None
-    nonResourceURLs: ["/healthz*", "/livez*", "/readyz*", "/version", "/api*", "/openapi*"]
+    nonResourceURLs:
+      ["/healthz*", "/livez*", "/readyz*", "/version", "/api*", "/openapi*"]
   - level: None
     verbs: ["get", "list", "watch"]
-    users: ["system:kube-controller-manager", "system:kube-scheduler", "system:apiserver"]
+    users:
+      [
+        "system:kube-controller-manager",
+        "system:kube-scheduler",
+        "system:apiserver",
+      ]
   - level: Metadata
