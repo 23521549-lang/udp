@@ -93,3 +93,15 @@ vào plan); E9 và E2E của kind không đổi.
   `watch` không có consumer và 410 nằm trong thân 200; quota admission 403 giả làm RBAC 403; CRD chưa cài trả 404 ⇒ SSAR;
   `egressTransport` chặn loopback; NetworkPolicy env đo được trên kind; audit chỉ khi bật, không sửa `cluster.yaml`;
   `trusted-deploy-cluster` cần đường sản phẩm ⇒ đợt riêng.
+- **B (mã và plan):** `tests/real` không được import `cluster-runtime.ts` (chuỗi `egress.ts` → `@udp/http` → kiểm env) ⇒ phần
+  dọn tự viết bằng `ClusterAccess`; `proxyService` luôn dùng token `traffic`, mà `traffic` chỉ có `services/proxy` trong
+  `udp-system` ⇒ chỉ đo chiều âm (403 tới Prometheus ở `udp`); §12.2 ghi `services/proxy` "chỉ service nguồn metrics" nhưng
+  bootstrap cấp cho mọi Service của `udp-system` - thắt bằng `resourceNames` không làm được vì lúc bootstrap chưa biết tên
+  Service của adapter ⇒ sửa §12.2 cho đúng mã, quyết định D-P60; ba tệp dùng chung `udp-system` tên cố định và envtest kẹt
+  `Terminating` ⇒ bootstrap MỘT lần trong `globalSetup`, `provide` chỉ id project và namespace (không token); `exclude`
+  của vitest thay mặc định ⇒ `configDefaults.exclude`; `ENTRY_GLOBS` thêm `tests/real/*.ts` và cấu hình real; 403 cần
+  thân trả lời ⇒ transport bọc đọc `res.clone()`; SSAR có trường `subresource` riêng, SSRR theo namespace và phải trừ quyền
+  mặc định của mọi SA (đo bằng SA đối chứng), `incomplete` phải `false`; bộ so nội dung theo từng kind (10 kind); tiền tố
+  `eyJ` trùng `EMPTY_DOCKER_CONFIG` ⇒ grep đúng token bằng `grep -cF`; sổ nợ không có tiền lệ "đã trả một phần" dạng
+  blockquote ⇒ gạch đầu dòng `- **Đã đo (…):**` kèm `**Vì sao VẪN nợ:**`; cấu hình audit sinh ở `deploy/src/kind-audit.ts`,
+  `extraArgs` của kubeadm v1beta4 là danh sách; đọc audit qua `UDP_REAL_AUDIT=file:…|docker:…|off` bắt buộc khai.
