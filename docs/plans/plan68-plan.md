@@ -77,6 +77,10 @@ vào plan); E9 và E2E của kind không đổi.
 - (3) ĐÚNG khi gửi `SelfSubjectAccessReview` thẳng tới API (group `argoproj.io`, CRD không cài): `get rollouts` có,
   `patch rollouts` không, `patch rollouts/status` có. BẪY: `kubectl auth can-i` trả `no` cho cả ba - kubectl dò tài
   nguyên qua discovery, tài nguyên chưa cài thì dịch sai. Bộ test gửi SSAR bằng `fetch`, không dùng `can-i`.
+- (4) Namespace xoá trên envtest kẹt `Terminating` (không có controller namespace); xoá lần hai vẫn trả thành công -
+  phần dọn chịu được, và trên envtest không dựa vào việc namespace biến mất.
+- (5) Chưa tái hiện 403 của quota: tạo Service trong namespace có ResourceQuota (envtest, không controller) vẫn thành
+  công. 403 của RBAC: `reason: Forbidden`, thông điệp `... cannot <verb> resource "<r>" ...` - bộ test đòi đúng dạng đó.
 - (6) Node image của kind v0.31 trong CI là `kindest/node:v1.35.0` (log của job `kind`, run `39642205055`).
 
 ## Ba vòng QA đã bẻ gì
