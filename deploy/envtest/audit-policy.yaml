@@ -1,0 +1,17 @@
+# [Plan #68] Audit policy cho bộ test:real (envtest ở máy dev, kind khi UDP_KIND_AUDIT=1).
+#
+# KHÔNG BAO GIỜ ghi thân request hay response: thân của TokenRequest (serviceaccounts/token) mang token vừa cấp, thân
+# của TokenReview mang token được hỏi. Mức Metadata ghi đủ thứ test:real cần - ai (user.username), làm gì (verb,
+# objectRef), kết quả (responseStatus.code) - và không một byte bí mật nào.
+apiVersion: audit.k8s.io/v1
+kind: Policy
+omitStages:
+  - RequestReceived
+rules:
+  # Đọc trạng thái của API server (probe sức khoẻ, discovery) - nhiễu, không phải bằng chứng
+  - level: None
+    nonResourceURLs: ["/healthz*", "/livez*", "/readyz*", "/version", "/api*", "/openapi*"]
+  - level: None
+    verbs: ["get", "list", "watch"]
+    users: ["system:kube-controller-manager", "system:kube-scheduler", "system:apiserver"]
+  - level: Metadata

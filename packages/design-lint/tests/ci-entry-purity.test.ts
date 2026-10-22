@@ -48,6 +48,9 @@ const ENTRY_GLOBS = [
   "packages/openfeature-provider/scripts/*.ts",
   // E9 ở làn đêm của job kind
   "packages/experiments/scripts/e9.ts",
+  // [Plan #68] test:real trên cụm kind (job kind)
+  "services/core-backend/vitest.real.config.ts",
+  "services/core-backend/tests/real/*.ts",
 ] as const;
 
 /** Tệp mà workflow gọi thẳng và phép đọc dưới đây PHẢI thấy — đối chứng cho bộ đọc workflow */
