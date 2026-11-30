@@ -34,7 +34,9 @@ của Service 1 không tới được loopback và giữ là nợ.
   và issuer của ServiceAccount, audit log; phiên bản lấy từ API server của kind trong CI (in ra ở bước `test:real`).
 
 **Mỗi tenant một lượt, không giẫm cụm của UDP.** Project giả có id ngẫu nhiên mỗi lượt ⇒ namespace env riêng; dọn ở
-cuối (xoá namespace env, ba SA và Role của `udp-system` mà lượt tạo). Không dùng namespace của seed (`SAMPLE_NAMESPACE`)
+cuối bằng cách xoá namespace env và namespace `udp-system` (ba SA và Role trong đó đi theo khi namespace bị xoá trên
+kind; trên envtest namespace kẹt `Terminating` vì không có controller namespace — đã đo, plan R6(4) — nên lượt sau phải
+chạy lại `up.sh`, `globalSetup` ném lỗi rõ ràng ngay đầu nếu còn kẹt). Không dùng namespace của seed (`SAMPLE_NAMESPACE`)
 mà E9 đọc sau đó.
 
 **Những gì đo, theo từng mục nợ.**

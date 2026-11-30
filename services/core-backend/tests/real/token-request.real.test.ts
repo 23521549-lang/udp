@@ -16,6 +16,7 @@ import {
 
 /**
  * [Plan #68] `I24-cluster` (một phần) - `TokenRequest` THẬT.
+ * Sổ nợ: `I24-cluster` (giữ 53 mục; mục này chỉ trả một phần).
  *
  * Đo được ở đây: hạn một giờ do API server cấp (không phải do UDP tự ghi), token gắn đúng ServiceAccount, và
  * `ClusterAccess` xin lại ĐÚNG ở mốc `expiresAt - refreshSkewMs` của hạn THẬT. VẪN nợ (cần Service 1 và database):
@@ -92,18 +93,21 @@ describe("I24-cluster: TokenRequest thật (Plan #68)", () => {
     };
 
     expect(await client.read("get", ref)).toBeNull();
-    expect(issued).toHaveLength(1);
+    // Chỉ assert trên con số, không đưa mảng token vào expect: khi assertion đỏ,
+    // vitest in toàn bộ giá trị nhận được — mảng này mang JWT thật của SA.
+    // (Sổ nợ: `I24-cluster`; Plan #68 tiêu chí 2: không token nào trong log CI.)
+    expect(issued.length).toBe(1);
     const deadline =
       (issued[0] as BoundToken).expiresAt.getTime() - DEFAULT_REFRESH_SKEW_MS;
 
     clock = deadline - 1;
     expect(await client.read("get", ref)).toBeNull();
-    expect(issued, "còn trước mốc ⇒ dùng lại").toHaveLength(1);
+    expect(issued.length, "còn trước mốc ⇒ dùng lại").toBe(1);
 
     clock = deadline;
     // Đọc thành công bằng token MỚI = API server nhận token đó; một token bị từ chối thì `read` ném 401
     expect(await client.read("get", ref)).toBeNull();
-    expect(issued, "tới mốc ⇒ xin token mới").toHaveLength(2);
+    expect(issued.length, "tới mốc ⇒ xin token mới").toBe(2);
     expect(
       (issued[0] as BoundToken).token === (issued[1] as BoundToken).token,
     ).toBe(false);

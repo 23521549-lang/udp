@@ -8,6 +8,7 @@ import { boundTokens, rawCall, realTarget, type RealTarget } from "./target.js";
 
 /**
  * [Plan #68] `I25-cluster` (một phần) - API server, không phải mã của UDP, từ chối khi một identity vượt quyền.
+ * Sổ nợ: `I25-cluster` (giữ 53 mục; mục này chỉ trả một phần).
  *
  * Hai bảng, hai nguồn - không vòng tròn:
  *  - "bị cấm": chép từ cột "Cố tình không được phép" của §12.2 (`docs/UDP_design.md`, bảng ServiceAccount của §12.2),
@@ -37,7 +38,13 @@ interface Attr {
 type Who = ControlPlaneIdentity;
 
 /** Cột "Cố tình không được phép" của §12.2 - mỗi dòng ghi câu thiết kế nó đến từ */
-const FORBIDDEN: readonly { who: Who; attr: Attr; why: string }[] = [
+const FORBIDDEN: readonly {
+  who: Who;
+  attr: Attr;
+  why: string;
+  /** Dòng trong `docs/UDP_design.md` (§12.2) mà ô này chép từ — truy vết khi §12.2 sửa. */
+  design: string;
+}[] = [
   // udp-workload: "Không patch trên virtualservices/trafficsplits; không subresource rollouts/promote"
   {
     who: "workload",
@@ -47,6 +54,7 @@ const FORBIDDEN: readonly { who: Who; attr: Attr; why: string }[] = [
       resource: "virtualservices",
     },
     why: "S1 không chạm đường traffic",
+    design: "UDP_design.md:8139",
   },
   {
     who: "workload",
@@ -56,6 +64,7 @@ const FORBIDDEN: readonly { who: Who; attr: Attr; why: string }[] = [
       resource: "trafficsplits",
     },
     why: "S1 không chạm đường traffic",
+    design: "UDP_design.md:8139",
   },
   {
     who: "workload",
@@ -66,33 +75,39 @@ const FORBIDDEN: readonly { who: Who; attr: Attr; why: string }[] = [
       subresource: "status",
     },
     why: "promote là patch lên rollouts/status (D-P39)",
+    design: "UDP_design.md:8139",
   },
   // udp-traffic: "Không patch trên deployments, không patch trên rollouts (chỉ subresource)"
   {
     who: "traffic",
     attr: { verb: "patch", group: "apps", resource: "deployments" },
     why: "S3 không sửa spec.template",
+    design: "UDP_design.md:8140",
   },
   {
     who: "traffic",
     attr: { verb: "update", group: "apps", resource: "deployments" },
     why: "S3 không sửa spec.template",
+    design: "UDP_design.md:8140",
   },
   {
     who: "traffic",
     attr: { verb: "patch", group: "argoproj.io", resource: "rollouts" },
     why: "chỉ subresource status",
+    design: "UDP_design.md:8140",
   },
   // udp-tooling: "Không đụng deployments của workload tenant, không đụng đối tượng traffic"
   {
     who: "tooling",
     attr: { verb: "create", group: "apps", resource: "deployments" },
     why: "tooling không đụng workload tenant",
+    design: "UDP_design.md:8141",
   },
   {
     who: "tooling",
     attr: { verb: "patch", group: "apps", resource: "deployments" },
     why: "tooling không đụng workload tenant",
+    design: "UDP_design.md:8141",
   },
   {
     who: "tooling",
@@ -102,6 +117,7 @@ const FORBIDDEN: readonly { who: Who; attr: Attr; why: string }[] = [
       resource: "virtualservices",
     },
     why: "tooling không đụng traffic",
+    design: "UDP_design.md:8141",
   },
   {
     who: "tooling",
@@ -111,6 +127,7 @@ const FORBIDDEN: readonly { who: Who; attr: Attr; why: string }[] = [
       resource: "trafficsplits",
     },
     why: "tooling không đụng traffic",
+    design: "UDP_design.md:8141",
   },
   // Cả ba (§12.2 đoạn sau bảng, `FORBIDDEN_*` của bootstrap): secrets ngoài namespace của mình, leo thang, shell
   ...(["workload", "traffic", "tooling"] as const).flatMap((who) => [
@@ -123,11 +140,13 @@ const FORBIDDEN: readonly { who: Who; attr: Attr; why: string }[] = [
         name: "udp-real-other",
       },
       why: "không secrets ngoài namespace của mình",
+      design: "UDP_design.md:8153",
     },
     {
       who,
       attr: { verb: "list", group: "", resource: "secrets" },
       why: "không secrets ngoài namespace của mình",
+      design: "UDP_design.md:8153",
     },
     {
       who,
@@ -137,6 +156,7 @@ const FORBIDDEN: readonly { who: Who; attr: Attr; why: string }[] = [
         resource: "roles",
       },
       why: "không escalate",
+      design: "UDP_design.md:8153",
     },
     {
       who,
@@ -146,11 +166,13 @@ const FORBIDDEN: readonly { who: Who; attr: Attr; why: string }[] = [
         resource: "roles",
       },
       why: "không bind",
+      design: "UDP_design.md:8153",
     },
     {
       who,
       attr: { verb: "impersonate", group: "", resource: "serviceaccounts" },
       why: "không impersonate",
+      design: "UDP_design.md:8153",
     },
     {
       who,
@@ -161,6 +183,7 @@ const FORBIDDEN: readonly { who: Who; attr: Attr; why: string }[] = [
         subresource: "exec",
       },
       why: "không pods/exec",
+      design: "UDP_design.md:8153",
     },
     {
       who,
@@ -171,6 +194,7 @@ const FORBIDDEN: readonly { who: Who; attr: Attr; why: string }[] = [
         subresource: "attach",
       },
       why: "không pods/attach",
+      design: "UDP_design.md:8153",
     },
   ]),
 ];

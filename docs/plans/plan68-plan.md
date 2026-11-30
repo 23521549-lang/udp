@@ -46,7 +46,7 @@ rồi mã - luật của sổ nợ `I32-cluster`). Là bằng chứng cho I24, I
 - **Làm gì:** bảng "bị cấm" chép từ cột "Cố tình không được phép" của §12.2 thành hằng trong test (kèm số dòng của thiết
   kế); "được phép" từ `bootstrapManifests`; SSRR từng SA không vượt "được phép"; SSAR mọi ô; lời gọi thật cho core/apps,
   403 phải có `reason: Forbidden` và thông điệp RBAC; audit log: lời ghi của lượt mang đúng username.
-- **Ở đâu:** `tests/real/rbac.real.test.ts`; `deploy/kind/audit.ts` sinh cấu hình cụm có audit khi `UDP_KIND_AUDIT=1`.
+- **Ở đâu:** `tests/real/rbac.real.test.ts`; `deploy/src/kind-audit.ts` sinh cấu hình cụm có audit khi `UDP_KIND_AUDIT=1`.
 
 ## 68e. CI, sổ nợ, thiết kế
 

@@ -11,6 +11,7 @@ import {
 
 /**
  * [Plan #68] `I32-cluster` + `clusteraccess-direct` - `ClusterAccess` chế độ `direct` trên API server THẬT.
+ * Sổ nợ: `I32-cluster`, `clusteraccess-direct` (giữ 53 mục; hai mục này chỉ trả một phần).
  *
  * Bộ giả (`packages/cluster-access/tests/direct.test.ts`) chứng minh mã đúng theo ĐẶC TẢ của `ClusterAccess`; tệp này
  * chứng minh đặc tả khớp API server: server-side apply lặp lại không đổi nội dung, 404 là câu trả lời chứ không phải lỗi
@@ -145,13 +146,18 @@ describe("I32-cluster: ClusterAccess trên API server thật (Plan #68)", () => 
     expect((failed as ClusterCallFailedError).status).toBe(404);
   });
 
-  it("proxyService ra ngoài udp-system bị API server từ chối (traffic chỉ có services/proxy trong udp-system)", async () => {
-    const res = await serviceAccountAccess(target).proxyService(
-      { namespace: "udp", service: "prometheus", port: 9090, scheme: "http" },
-      "/-/ready",
-    );
-    expect(res.status).toBe(403);
-  });
+  // Chỉ kind (UDP_REAL_KUBE_HAS_NODES=1): Service `prometheus` ở namespace `udp`
+  // chỉ tồn tại trên cụm kind của CI, không có trên envtest ở máy dev.
+  it.runIf(target.hasNodes)(
+    "proxyService ra ngoài udp-system bị API server từ chối (traffic chỉ có services/proxy trong udp-system)",
+    async () => {
+      const res = await serviceAccountAccess(target).proxyService(
+        { namespace: "udp", service: "prometheus", port: 9090, scheme: "http" },
+        "/-/ready",
+      );
+      expect(res.status).toBe(403);
+    },
+  );
 
   it.runIf(target.hasNodes)(
     "NetworkPolicy của namespace environment: pod cùng env tới được, pod env khác thì không",
@@ -190,7 +196,10 @@ describe("I32-cluster: ClusterAccess trên API server thật (Plan #68)", () => 
         ns: string,
         done: (s: { phase?: string; podIP?: string }) => boolean,
       ) => {
-        for (let i = 0; i < 90; i += 1) {
+        // 50 lần × 2s ≈ 100s: phải xong trước testTimeout 120s của vitest.real.config.ts,
+        // để khi pod không tới trạng thái chờ thì lỗi mô tả dưới đây được ném ra —
+        // chờ lâu hơn thì vitest giết test trước, mất thông điệp lỗi.
+        for (let i = 0; i < 50; i += 1) {
           const s = await phaseOf(name, ns);
           if (done(s)) return s;
           await new Promise((r) => setTimeout(r, 2_000));
