@@ -196,3 +196,12 @@ export function retryAfterMs(
     1000
   );
 }
+
+/**
+ * E9 chia stream thứ `index` cho khóa thứ `index % keyCount` (round-robin): 1 000 stream qua 2 khóa
+ * ⇒ mỗi khóa đúng 500 — dưới trần 1 000 stream/khóa/replica của Service 2 và dưới trần mở
+ * 1 000/phút/khóa. Lỗi mở lại giữ nguyên khóa của stream nên số 429 quy được theo từng khóa.
+ */
+export function keyIndexForStream(index: number, keyCount: number): number {
+  return index % keyCount;
+}

@@ -23,6 +23,7 @@ import {
   SEED_CHECKOUT_FLAG_KEY,
   SEED_DEV_PASSWORD,
   SEED_DEV_SERVER_KEY,
+  SEED_DEV_SERVER_KEY_2,
   SEED_IDS,
   SEED_OWNER_EMAIL,
   SEED_PROJECT_NAME,
@@ -465,22 +466,29 @@ async function seedSdkKey(
   environmentId: string,
   createdById: string,
 ): Promise<void> {
-  const { keyHash, keySuffix } = sdkKeyMaterialOf(SEED_DEV_SERVER_KEY);
-  await prisma.sdkKey.upsert({
-    where: { keyHash },
-    // keySuffix nằm ở CẢ update lẫn create. Hàng đã tồn tại từ trước lần đổi cột
-    // sẽ giữ giá trị cũ (tám ký tự ĐẦU) nếu chỉ đặt ở nhánh create, và seed mất
-    // tính idempotent đúng ở chỗ nguyên tắc 1 của file này tuyên bố nó có.
-    update: { keySuffix },
-    create: {
-      environmentId,
-      keyType: "SERVER",
-      keyHash,
-      keySuffix,
-      label: "seed — dev server key",
-      createdById,
-    },
-  });
+  // [Plan #50] E9 chia 1 000 stream qua HAI khóa seed (mỗi khóa 500): cùng một code path upsert cho
+  // cả hai hàng, khác nhau chỉ ở giá trị khóa và nhãn. Sample-app và E2E vẫn dùng khóa đầu.
+  for (const [key, label] of [
+    [SEED_DEV_SERVER_KEY, "seed — dev server key"],
+    [SEED_DEV_SERVER_KEY_2, "seed — dev server key 2"],
+  ] as const) {
+    const { keyHash, keySuffix } = sdkKeyMaterialOf(key);
+    await prisma.sdkKey.upsert({
+      where: { keyHash },
+      // keySuffix nằm ở CẢ update lẫn create. Hàng đã tồn tại từ trước lần đổi cột
+      // sẽ giữ giá trị cũ (tám ký tự ĐẦU) nếu chỉ đặt ở nhánh create, và seed mất
+      // tính idempotent đúng ở chỗ nguyên tắc 1 của file này tuyên bố nó có.
+      update: { keySuffix },
+      create: {
+        environmentId,
+        keyType: "SERVER",
+        keyHash,
+        keySuffix,
+        label,
+        createdById,
+      },
+    });
+  }
 }
 
 // ============================================================

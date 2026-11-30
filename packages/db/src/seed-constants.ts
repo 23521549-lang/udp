@@ -23,6 +23,14 @@ export const SEED_DEV_PASSWORD = "udp12345678";
 /** SERVER key cố định của env dev — test SDK ngay mà không phải vào Portal tạo */
 export const SEED_DEV_SERVER_KEY = `${SDK_KEY.serverPrefix}dev_0000000000000000000000000000`;
 
+/**
+ * SERVER key thứ hai của env dev — chỉ E9 dùng. E9 chia 1 000 stream SSE qua HAI khóa (mỗi khóa
+ * 500, round-robin) để mỗi khóa còn dưới trần 1 000 stream/khóa/replica của Service 2: sample-app
+ * giữ 2 stream dài hạn bằng khóa đầu nên một khóa chỉ còn 998 slot (run 46489877730: 998/1000).
+ * Đuôi khác khóa đầu để `keySuffix` hiển thị trong Portal phân biệt được hai khóa.
+ */
+export const SEED_DEV_SERVER_KEY_2 = `${SDK_KEY.serverPrefix}dev_1000000000000000000000000001`;
+
 /** Flag BOOLEAN on/off, ACTIVE, bật ở dev — flag canary của sample-app */
 export const SEED_CHECKOUT_FLAG_KEY = "checkout-v2";
 
