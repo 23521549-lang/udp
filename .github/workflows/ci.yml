@@ -450,6 +450,9 @@ jobs:
           install_only: true
       - name: pnpm deploy:up
         timeout-minutes: 50
+        # [Plan #68] audit log của API server cho test:real - deploy:up kiểm fail-closed rằng nó thật sự bật
+        env:
+          UDP_KIND_AUDIT: "1"
         run: pnpm deploy:up
       - name: E2E rút gọn
         # [Plan #67] thêm năm nhóm phép thử danh tính bên gọi (một pod mạo nhãn, giả danh một ServiceAccount)
@@ -468,6 +471,12 @@ jobs:
           path: docs/measurements/raw/E9-*.json
           if-no-files-found: ignore
           retention-days: 30
+      - name: test:real — ClusterAccess, TokenRequest, RBAC §12.2 trên API server thật (Plan #68)
+        timeout-minutes: 15
+        run: bash deploy/kind/test-real.sh
+      - name: thu hồi quyền quản trị tạm của test:real
+        if: always()
+        run: bash deploy/kind/test-real.sh cleanup
       - name: chẩn đoán cụm
         if: failure()
         run: pnpm --filter @udp/deploy diagnose

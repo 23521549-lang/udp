@@ -51,13 +51,16 @@ function auditReader(spec: string): (() => string[]) | null {
     return () => readFileSync(path, "utf8").split("\n").filter(Boolean);
   }
   if (spec.startsWith("docker:")) {
+    // `docker:<container>:<thư mục>` - mọi `audit*.log` trong thư mục: log bị xoay theo `maxsize`, sự kiện của lượt có
+    // thể nằm ở tệp đã xoay (`deploy/src/kind-audit.ts`)
     const [container, ...rest] = spec.slice("docker:".length).split(":");
-    const path = rest.join(":");
+    const dir = rest.join(":");
     return () =>
-      execFileSync("docker", ["exec", container ?? "", "cat", path], {
-        encoding: "utf8",
-        maxBuffer: 256 * 1024 * 1024,
-      })
+      execFileSync(
+        "docker",
+        ["exec", container ?? "", "sh", "-c", `cat ${dir}/audit*.log`],
+        { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 },
+      )
         .split("\n")
         .filter(Boolean);
   }
