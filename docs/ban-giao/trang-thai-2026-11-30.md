@@ -4,10 +4,9 @@ Tài liệu này đọc được mà không cần phiên làm việc nào. Nó t
 người tiếp theo"; tệp đó giữ nguyên phần Plan #67. Nguồn sự thật của thiết kế là `docs/UDP_design.md`; của phép đo là
 `docs/measurements/` (nợ trong `kiem-chung-con-no.md`); của từng plan là `docs/plans/`.
 
-**Trạng thái một câu:** Plan #68 (nhánh `p68-cluster-real`, PR #N vào `main`) — `test:real` chạy `ClusterAccess`,
+**Trạng thái một câu:** Plan #68 (nhánh `p68-cluster-real`, PR #5 vào `main`) — `test:real` chạy `ClusterAccess`,
 `TokenRequest` và RBAC ba SA trên API server thật (envtest ở máy dev, kind ở CI); **53 mục nợ kiểm chứng**, Plan #68
-không thêm/không bớt mục nào, 4 mục thu hẹp kèm "đã trả một phần". Lượt CI của PR: [RUN ID — điền sau khi job `kind`
-xanh]; job `kind` phải xanh thì tiêu chí 1 của plan mới đủ. **Chưa gộp vào `main`.**
+không thêm/không bớt mục nào, 4 mục thu hẹp kèm "đã trả một phần". Lượt CI của PR: run `46483006363` (xanh, 15m 23s, 30/11/2026 — cả 8 job success, gồm job `kind` với `test:real`); tiêu chí 1 của plan đã đủ. **Chưa gộp vào `main`.**
 
 Quyền của phiên: được push các nhánh và gộp PR giữa các nhánh không phải `main`; **không** merge vào `main`.
 
@@ -15,10 +14,10 @@ Quyền của phiên: được push các nhánh và gộp PR giữa các nhánh 
 
 ## 1. Nhánh và PR
 
-| Nhánh              | Đỉnh           | Vai                                                                                |
-| ------------------ | -------------- | ---------------------------------------------------------------------------------- |
-| `main` (remote)    | `07346f1`      | PR #1 đã gộp 30/11 (Plan #16–#67); lượt `push` đầu tiên đỏ ở `build-smoke` (mục 3) |
-| `p68-cluster-real` | [SHA sau push] | Plan #68, PR #N vào `main` — chờ review/chủ repo gộp                               |
+| Nhánh              | Đỉnh      | Vai                                                                                |
+| ------------------ | --------- | ---------------------------------------------------------------------------------- |
+| `main` (remote)    | `07346f1` | PR #1 đã gộp 30/11 (Plan #16–#67); lượt `push` đầu tiên đỏ ở `build-smoke` (mục 3) |
+| `p68-cluster-real` | f87412e   | Plan #68, PR #5 vào `main` — chờ review/chủ repo gộp                               |
 
 Nhánh đã rebase lên `main` `07346f1` (30/11, sạch không xung đột); commit tạm tiếng Việt `81559ae` đã loại, thay bằng
 `179c471` đúng conventional. Bundle dự phòng trước rebase:
@@ -37,8 +36,8 @@ PR đích là `main` — plan ghi PR vào `p61-dong-goi` nhưng nhánh đó đã
 | `8354d9c` | style — format audit policy                                                                              |
 | `179c471` | kind audit (`deploy/src/kind-audit.ts`) + `deploy/kind/test-real.sh` + bước `test:real` trong job `kind` |
 | `2e08d51` | sửa sau review — bịt rò token SA ở đường đỏ, `proxyService` chỉ kind, số dòng §12.2, `README.md` envtest |
-| [SHA 68e] | 68e — sổ nợ 4 mục, thiết kế (D-P60, §4.6, §12.2, §13.3, §13.5, §16), chú thích `Sổ nợ:` trong test       |
-| [SHA này] | bàn giao này                                                                                             |
+| 435ea63   | 68e — sổ nợ 4 mục, thiết kế (D-P60, §4.6, §12.2, §13.3, §13.5, §16), chú thích `Sổ nợ:` trong test       |
+| a17a8e2   | bàn giao này                                                                                             |
 
 Những gì giờ đúng:
 
@@ -80,7 +79,7 @@ Hai điểm đã sửa cho đúng trong đợt này (không phải lỗi code m�
 
 ## 3. Lượt CI
 
-- **PR #N, run [RUN ID]:** [điền sau khi chạy — job `kind` (gồm `test:real`) phải xanh; các job khác theo trạng thái thật].
+- **PR #5, run `46483006363`:** success (15m 23s, 30/11/2026) — cả 8 job success: typecheck/lint/format, python provider (ruff, mypy, pytest), full test suite on a scratch database, I28, portal demo, signing e2e, kind (gồm `test:real`), vm.
 - **Lượt `push` của `main` sau merge PR #1 — run `46465209202` (30/11 16:43 UTC): failure.** Chỉ `build-smoke`
   đỏ (6 matrix: dockerfile exit 127, node/python/dotnet/java-maven/go exit 1); các job còn lại không thấy lỗi trong
   phần đọc được (chỉ cảnh báo Node 20 deprecated). Đây là lượt `push` đầu tiên trên `main` nên `build-smoke` mới
@@ -95,10 +94,9 @@ Hai điểm đã sửa cho đúng trong đợt này (không phải lỗi code m�
 
 ## 4. Chưa chứng minh được, và việc tiếp
 
-1. **Điền run id CI vào 4 bullet "Đã đo" của sổ nợ** (chỗ `[RUN ID CI]`) sau khi job `kind` của PR xanh, rồi push
-   thêm một commit lên PR.
+1. **Điền run id CI vào 4 bullet "Đã đo" của sổ nợ — ĐÃ XONG (commit này):** run `46483006363` đã điền vào cả 4 bullet; file bàn giao này cũng đã điền PR #5, SHA `f87412e`, run id; đã push thêm một commit lên PR.
 2. **Chẩn đoán `build-smoke` đỏ trên `main`** (run `46465209202`) — ngoài phạm vi Plan #68, chưa có spec/plan.
-3. **Chủ repo gộp PR #N vào `main`** sau khi CI xanh (luật cứng: CI còn lỗi thì tuyệt đối không merge).
+3. **Chủ repo gộp PR #5 vào `main`** sau khi CI xanh (luật cứng: CI còn lỗi thì tuyệt đối không merge).
 4. Kiểm thoái cấp R11: thời gian `deploy:up` + kích thước audit log khi bật audit — chưa có số đo trong repo.
 5. `BASELINE` trong `rbac.real.test.ts` ghim cứng theo Kubernetes 1.35 (quyền mặc định của mọi SA trích từ nguồn
    1.35); nếu CI lên kind/k8s mới hơn và `system:basic-user` đổi, test SSRR của SA đối chứng đỏ dù RBAC của UDP

@@ -567,7 +567,7 @@ adapter.
   consumer `watch` trong mã sản phẩm và không ép được 429 trên một node; `egressTransport`
   của Service 1 chặn loopback nên không tới được kind hay envtest; `proxyService` chỉ
   đo được chiều âm (403), chưa đo truy vấn thật qua proxy tới Prometheus trong cluster.
-- **Đã đo (23/10/2026, envtest `kube-apiserver` 1.35.0 ở máy; kind `kindest/node:v1.35.0`, [RUN ID CI — điền sau khi job `kind` của PR xanh]):** `test:real`
+- **Đã đo (23/10/2026, envtest `kube-apiserver` 1.35.0 ở máy; kind `kindest/node:v1.35.0`, run 46483006363):** `test:real`
   (`cluster-access.real.test.ts`, Plan #68) áp `bootstrapManifests` hai lần bằng
   `adminTokenSource` — lần hai không đổi `spec`/`rules` của đối tượng nào (so nội dung,
   không so `resourceVersion`); `probe` ⇒ `reachable` kèm `serverVersion`; `read` đối
@@ -634,7 +634,7 @@ adapter.
   rồi nhóm audit theo `(user, resource, verb)` như §14 — phép kiểm ở đợt này là phép
   lặp ở một điểm: test tự chọn token rồi thấy đúng token đó trong audit, nên nó chỉ
   chứng minh cơ chế, không chứng minh toàn bộ lượt deploy.
-- **Đã đo (23/10/2026, envtest `kube-apiserver` 1.35.0; kind `kindest/node:v1.35.0`, [RUN ID CI]):**
+- **Đã đo (23/10/2026, envtest `kube-apiserver` 1.35.0; kind `kindest/node:v1.35.0`, run 46483006363):**
   `test:real` (`rbac.real.test.ts`, Plan #68): bảng "bị cấm" chép từ cột "Cố tình không
   được phép" của §12.2 — mọi ô đều bị API server từ chối; bảng "được phép" từ
   `bootstrapManifests` — mọi ô đều được cấp (SSAR từng ô); `SelfSubjectRulesReview`
@@ -660,7 +660,7 @@ adapter.
   (bullet "Đã đo" dưới đây). Phần chưa đo: token có xuất hiện trong `audit_logs`,
   `cloud_credentials`, hay log của Service 1 không (đợt này chỉ kiểm đầu ra của tiến
   trình test và audit log của API server); `expiresAt` của `POST /internal/clusters/:id/token`.
-- **Đã đo (23/10/2026, envtest `kube-apiserver` 1.35.0; kind `kindest/node:v1.35.0`, [RUN ID CI]):**
+- **Đã đo (23/10/2026, envtest `kube-apiserver` 1.35.0; kind `kindest/node:v1.35.0`, run 46483006363):**
   `test:real` (`token-request.real.test.ts`, Plan #68): `tokenRequestSource` cho cả ba
   SA ⇒ payload có `jti`, `sub` đúng SA, `exp - iat` = 3600 giây; `createDirectClusterAccess`
   với `now` tiêm vào và `expiresAt` THẬT — trước mốc `expiresAt - skew` dùng lại token
@@ -735,7 +735,7 @@ owned` còn có tài nguyên mang `shared`.
 - **Vì sao VẪN nợ:** đường vào cluster đã chạy thật (`probe` ⇒ `reachable`, xem
   bullet "Đã đo" dưới đây). Phần chưa đo: một lượt deploy đầy đủ của một adapter
   thật chạy hết qua đường `direct` — đó là phần `I32-cluster` cũng chưa đo.
-- **Đã đo (23/10/2026, envtest `kube-apiserver` 1.35.0; kind `kindest/node:v1.35.0`, [RUN ID CI]):**
+- **Đã đo (23/10/2026, envtest `kube-apiserver` 1.35.0; kind `kindest/node:v1.35.0`, run 46483006363):**
   `test:real` (`cluster-access.real.test.ts`, Plan #68): `probe` trả `reachable: true`
   kèm `serverVersion` của API server thật, trên cả envtest và kind.
 - **Tiền đề:** như `I32-cluster` (kind/k3d một node + Docker).
