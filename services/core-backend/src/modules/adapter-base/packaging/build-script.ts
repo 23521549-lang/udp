@@ -308,7 +308,12 @@ export function dockerHostBuildLines(
       `--cache-image "${image}:${CACHE_TAG_BUILDPACKS}"`,
       '--report-output-dir "$UDP_TMP/report"',
     ].join(" "),
-    `  UDP_DIGEST=$(${digestFromReport('"$UDP_TMP/report/report.toml"')})`,
+    // `pack build --report-output-dir <đường-dẫn>` ghi report thành FILE tại đúng đường dẫn đó (CopyOutTo),
+    // không phải thư mục chứa `report.toml` như tên cờ gợi ý (run 46465209202: grep `.../report/report.toml`
+    // lỗi `Not a directory` dù `pack build` đã thành công) — đọc file trước, fallback thư mục.
+    '  UDP_REPORT="$UDP_TMP/report/report.toml"',
+    '  [ -f "$UDP_REPORT" ] || UDP_REPORT="$UDP_TMP/report"',
+    `  UDP_DIGEST=$(${digestFromReport('"$UDP_REPORT"')})`,
     "fi",
     '[ -n "$UDP_DIGEST" ] || { echo "Khong doc duoc digest cua image vua day"; exit 1; }',
     `UDP_IMAGE_REF="${tag}@$UDP_DIGEST"`,

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { BUILD_TOOLCHAIN, TEST_IMAGES } from "@udp/config";
 import { describe, expect, it } from "vitest";
 import { buildNamespaceManifests } from "../src/modules/adapter-base/packaging/build-namespace.js";
@@ -180,6 +181,31 @@ describe("build-script: luật", () => {
     expect(missing.command).toContain("php");
     expect(missing.command).toContain("exit 1");
     expect(missing.image).toBe(BUILD_TOOLCHAIN.images.alpine);
+  });
+});
+
+describe("build-smoke: hồi quy run 46465209202 (main đỏ sau merge PR #1)", () => {
+  it("nhánh buildpacks đọc digest từ FILE report pack ghi, fallback thư mục chứa report.toml", () => {
+    const text = dockerHostBuildLines(BASE, "github-actions", {
+      image: "r/x",
+      commit: "$C",
+      tmp: "/tmp/u",
+    }).join("\n");
+    expect(text).toContain('UDP_REPORT="$UDP_TMP/report/report.toml"');
+    expect(text).toContain(
+      '[ -f "$UDP_REPORT" ] || UDP_REPORT="$UDP_TMP/report"',
+    );
+    expect(text).toContain('"$UDP_REPORT" | grep -oE');
+    expect(text).not.toContain('"$UDP_TMP/report/report.toml" | grep');
+  });
+
+  it("fixture dockerfile cài busybox-extras để CMD httpd chạy được trên alpine", () => {
+    const dockerfile = readFileSync(
+      new URL("./fixtures/build-apps/dockerfile/Dockerfile", import.meta.url),
+      "utf8",
+    );
+    expect(dockerfile).toContain("busybox-extras");
+    expect(dockerfile).toContain('CMD ["httpd"');
   });
 });
 
