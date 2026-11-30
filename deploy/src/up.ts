@@ -1,3 +1,5 @@
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -18,6 +20,11 @@ import {
   install,
   pinnedKubectl,
 } from "./install.js";
+import {
+  assertKindAudit,
+  kindAuditEnabled,
+  kindConfigWithAudit,
+} from "./kind-audit.js";
 import { has, query, run } from "./shell.js";
 import { SEED_DEV_PASSWORD, SEED_OWNER_EMAIL } from "@udp/db/seed-constants";
 
@@ -48,17 +55,37 @@ function requireTools(): void {
   }
 }
 
+/**
+ * [Plan #68] `UDP_KIND_AUDIT=1` (job `kind` của CI): cụm dựng từ một BẢN SAO của `cluster.yaml` có audit log, và kiểm
+ * fail-closed rằng kube-apiserver thật sự chạy với nó - kể cả khi cụm đã có từ trước.
+ */
+function kindConfig(): string {
+  if (!kindAuditEnabled()) return KIND_CONFIG;
+  const dir = mkdtempSync(join(tmpdir(), "udp-kind-"));
+  const path = join(dir, "cluster.yaml");
+  writeFileSync(
+    path,
+    kindConfigWithAudit(
+      readFileSync(KIND_CONFIG, "utf8"),
+      join(ROOT, "deploy/envtest/audit-policy.yaml"),
+    ),
+  );
+  return path;
+}
+
 function ensureCluster(): void {
   const clusters = (query("kind", ["get", "clusters"]) ?? "").split(/\s+/);
-  if (clusters.includes(KIND_CLUSTER)) return;
-  run("kind", [
-    "create",
-    "cluster",
-    "--name",
-    KIND_CLUSTER,
-    "--config",
-    KIND_CONFIG,
-  ]);
+  if (!clusters.includes(KIND_CLUSTER)) {
+    run("kind", [
+      "create",
+      "cluster",
+      "--name",
+      KIND_CLUSTER,
+      "--config",
+      kindConfig(),
+    ]);
+  }
+  if (kindAuditEnabled()) assertKindAudit();
 }
 
 function buildAndLoadImages(): void {

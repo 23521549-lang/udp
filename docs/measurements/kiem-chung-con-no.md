@@ -561,14 +561,26 @@ adapter.
 
 ## I32-cluster — `ClusterAccess` trên cluster Kubernetes thật
 
-- **Vì sao nợ:** `createDirectClusterAccess` đã tách `KubeTransport` và `TokenSource`
-  nên đường xác thực, bộ nhớ đệm token và `objectPath` kiểm được bằng transport giả.
-  Thứ KHÔNG kiểm được bằng giả: hình dạng lỗi thật của API server (410 Gone khi
-  watch hết hạn, 429 kèm `Retry-After`), và `TokenRequest` thật.
+- **Vì sao VẪN nợ:** đường xác thực, bộ nhớ đệm token và `objectPath` đã chạy thật
+  (bullet "Đã đo" dưới đây). Phần chưa đo: hình dạng lỗi thật của API server khi
+  `watch` hết hạn (410 Gone) và khi bị giới hạn (429 kèm `Retry-After`) — không có
+  consumer `watch` trong mã sản phẩm và không ép được 429 trên một node; `egressTransport`
+  của Service 1 chặn loopback nên không tới được kind hay envtest; `proxyService` chỉ
+  đo được chiều âm (403), chưa đo truy vấn thật qua proxy tới Prometheus trong cluster.
+- **Đã đo (23/10/2026, envtest `kube-apiserver` 1.35.0 ở máy; kind `kindest/node:v1.35.0`, run 46483006363):** `test:real`
+  (`cluster-access.real.test.ts`, Plan #68) áp `bootstrapManifests` hai lần bằng
+  `adminTokenSource` — lần hai không đổi `spec`/`rules` của đối tượng nào (so nội dung,
+  không so `resourceVersion`); `probe` ⇒ `reachable` kèm `serverVersion`; `read` đối
+  tượng không có ⇒ `null`; `delete` hai lần ⇒ cả hai thành công; `patch` đối tượng
+  không có ⇒ `ClusterCallFailedError` 404. Chỉ trên kind (`UDP_REAL_KUBE_HAS_NODES=1`):
+  NetworkPolicy của namespace env — pod cùng env tới được, pod env khác thì không
+  (phép kẹp); `proxyService` tới Service `prometheus` ở namespace `udp` bị API server
+  trả 403 vì `traffic` chỉ có `services/proxy` trong `udp-system`.
 - **Tiền đề:** `kind` hoặc `k3d` một node (~3 GiB RAM) + Docker.
-- **Lệnh:** `pnpm --filter @udp/core-backend test -- cluster-access.real`
-  (tệp CHƯA CÓ; nó dùng lại đúng các phép kiểm của `cluster-access.test.ts`, chỉ đổi
-  transport).
+- **Lệnh:** `pnpm --filter @udp/core-backend test:real` (`vitest.real.config.ts`,
+  `services/core-backend/tests/real/cluster-access.real.test.ts`). Máy dev chạy
+  `deploy/envtest/up.sh` trước để có API server; CI chạy trong job `kind`
+  (`bash deploy/kind/test-real.sh`).
 - **Đạt:** `probe` trả `reachable: true` kèm `serverVersion`; `read` trên đối tượng
   không tồn tại trả `null` chứ không ném; `write("delete")` hai lần liên tiếp đều
   thành công (idempotent). **Không đạt:** bất kỳ lời gọi nào ném với một hình lỗi mà
@@ -616,10 +628,23 @@ adapter.
 
 ## I25-cluster — audit log của API server
 
-- **Vì sao nợ:** I25 nói ba bên ghi vào cluster nhưng không bao giờ chồng quyền. Phần
-  "không chồng quyền" kiểm được bằng hằng số `IDENTITY_SERVICE_ACCOUNTS` và bằng
-  `ClusterAccess` giả (identity bị từ chối thì không có client). Phần "API server
-  cưỡng chế" thì chỉ audit log của API server nói được.
+- **Vì sao VẪN nợ:** nửa "API server cưỡng chế" đã đo được ở mức từng lời gọi (bullet
+  "Đã đo" dưới đây), và cơ chế đối chiếu bằng audit log đã xác nhận hoạt động (dòng audit
+  mang đúng username của SA). Phần chưa đo: một lượt deploy đầy đủ qua mã nghiệp vụ
+  rồi nhóm audit theo `(user, resource, verb)` như §14 — phép kiểm ở đợt này là phép
+  lặp ở một điểm: test tự chọn token rồi thấy đúng token đó trong audit, nên nó chỉ
+  chứng minh cơ chế, không chứng minh toàn bộ lượt deploy.
+- **Đã đo (23/10/2026, envtest `kube-apiserver` 1.35.0; kind `kindest/node:v1.35.0`, run 46483006363):**
+  `test:real` (`rbac.real.test.ts`, Plan #68): bảng "bị cấm" chép từ cột "Cố tình không
+  được phép" của §12.2 — mọi ô đều bị API server từ chối; bảng "được phép" từ
+  `bootstrapManifests` — mọi ô đều được cấp (SSAR từng ô); `SelfSubjectRulesReview`
+  của từng SA khẳng định bootstrap không cấp gì ngoài bảng đó (trừ quyền mặc định của
+  mọi SA, đo bằng SA đối chứng); lời gọi thật cho tài nguyên core/apps — workload ghi
+  được ConfigMap ở env, traffic `patch` Deployment và tooling tạo Deployment đều bị
+  RBAC 403 (`Status.reason` = `Forbidden`, thông điệp đúng dạng RBAC); ô của CRD chưa
+  cài (Argo, Flagger) chỉ đo bằng SSAR — gọi thật trả 404; audit log: dòng ghi của lượt
+  mang đúng username của SA (mẫu kiểm: workload `create` ConfigMap ⇒ 201, traffic
+  `patch` Deployment ⇒ 403).
 - **Tiền đề:** cluster có audit policy bật, ghi ra file đọc được.
 - **Lệnh:** chạy một lượt deploy đầy đủ rồi `grep` audit log theo `user.username`.
 - **Đạt:** mọi dòng ghi của lượt deploy mang đúng SA `udp-tooling`; không dòng nào
@@ -631,9 +656,18 @@ adapter.
 
 ## I24-cluster — `TokenRequest` thật
 
-- **Vì sao nợ:** `TokenSource` là một cổng, và hiện thực giả trả một token tĩnh. Hạn
-  một giờ, việc xin lại trước hạn, và "không bao giờ ghi xuống đĩa" kiểm được bằng
-  cách đếm lời gọi và đọc bộ nhớ đệm trong closure; nhưng hạn THẬT do API server cấp.
+- **Vì sao VẪN nợ:** hạn thật do API server cấp và việc xin lại trước hạn đã chạy thật
+  (bullet "Đã đo" dưới đây). Phần chưa đo: token có xuất hiện trong `audit_logs`,
+  `cloud_credentials`, hay log của Service 1 không (đợt này chỉ kiểm đầu ra của tiến
+  trình test và audit log của API server); `expiresAt` của `POST /internal/clusters/:id/token`.
+- **Đã đo (23/10/2026, envtest `kube-apiserver` 1.35.0; kind `kindest/node:v1.35.0`, run 46483006363):**
+  `test:real` (`token-request.real.test.ts`, Plan #68): `tokenRequestSource` cho cả ba
+  SA ⇒ payload có `jti`, `sub` đúng SA, `exp - iat` = 3600 giây; `createDirectClusterAccess`
+  với `now` tiêm vào và `expiresAt` THẬT — trước mốc `expiresAt - skew` dùng lại token
+  (1 lời gọi TokenRequest), qua mốc xin token mới (2 lời gọi), cả hai token API server
+  đều nhận; token không có trong `JSON.stringify(access)` hay thông điệp lỗi ném ra;
+  `deploy/kind/test-real.sh` grep đúng chuỗi token quản trị trong đầu ra của test và
+  trong audit log của API server — không thấy (0 lần khớp).
 - **Tiền đề:** cluster.
 - **Lệnh:** như `I32-cluster`, thêm một phép kiểm đọc `exp` của token.
 - **Đạt:** `exp - iat` = 3600 giây; token thứ hai được xin trước hạn; không có token
@@ -698,9 +732,12 @@ owned` còn có tài nguyên mang `shared`.
 
 ## clusteraccess-direct — chế độ `direct` chạy thật (mã nợ nhắc trong mã nguồn)
 
-- **Vì sao nợ:** trùng tiền đề với `I32-cluster` nhưng phạm vi hẹp hơn: mục này chỉ
-  hỏi "đường vào cluster có chạy không", còn `I32-cluster` hỏi cả hình dạng lỗi.
-  Giữ hai mã vì chú thích trong `cluster-access.ts` đã trỏ vào mã này.
+- **Vì sao VẪN nợ:** đường vào cluster đã chạy thật (`probe` ⇒ `reachable`, xem
+  bullet "Đã đo" dưới đây). Phần chưa đo: một lượt deploy đầy đủ của một adapter
+  thật chạy hết qua đường `direct` — đó là phần `I32-cluster` cũng chưa đo.
+- **Đã đo (23/10/2026, envtest `kube-apiserver` 1.35.0; kind `kindest/node:v1.35.0`, run 46483006363):**
+  `test:real` (`cluster-access.real.test.ts`, Plan #68): `probe` trả `reachable: true`
+  kèm `serverVersion` của API server thật, trên cả envtest và kind.
 - **Tiền đề:** như `I32-cluster` (kind/k3d một node + Docker).
 - **Lệnh:** như `I32-cluster`.
 - **Đạt:** `probe` trả `reachable: true`; một lượt deploy đầy đủ của một adapter thật
