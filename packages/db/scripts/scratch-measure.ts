@@ -73,7 +73,11 @@ const rtt = await measureRoundTripMs(adminUrl);
 console.log(`Round trip tới database: ${rtt.toFixed(1)}ms (trung vị 5 mẫu)`);
 
 const runId = process.env["GITHUB_RUN_ID"] ?? "local";
-const note = `CI run ${runId}`;
+// pnpm nối tham số script qua shell và làm mất dấu ngoặc: giá trị có khoảng
+// trắng ("CI run 123") bị tách thành positional và parseArgs của script đo
+// ném ERR_PARSE_ARGS_UNEXPECTED_POSITIONAL (đã vấp thật ở dispatch đầu tiên,
+// run 46707619961). Dùng dạng `--note=CI-run-<id>` không khoảng trắng.
+const note = `--note=CI-run-${runId}`;
 
 // Mỗi phép đo chạy trong try/catch riêng: một phép đỏ không được làm mất số
 // của hai phép còn lại. Cuối cùng ném chung một lỗi liệt kê phép nào hỏng để
@@ -114,7 +118,6 @@ try {
           "100",
           "--baseline",
           "120",
-          "--note",
           note,
         ],
         ROOT,
@@ -125,7 +128,7 @@ try {
       step(
         "4/5 portal-pagination — p95 trang Flag 200 flag × 3 env",
         "pnpm",
-        ["--filter", "@udp/core-backend", "measure:flag-list", "--note", note],
+        ["--filter", "@udp/core-backend", "measure:flag-list", note],
         ROOT,
         measureEnv,
       ),
@@ -134,7 +137,7 @@ try {
       step(
         "5/5 stale-perf — p95 /flags/stale và /flags?include=stats ở 864 000 hàng",
         "pnpm",
-        ["--filter", "@udp/core-backend", "measure:stale", "--note", note],
+        ["--filter", "@udp/core-backend", "measure:stale", note],
         ROOT,
         measureEnv,
       ),
