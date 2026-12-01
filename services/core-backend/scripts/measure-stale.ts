@@ -23,7 +23,7 @@ import { parseArgs } from "node:util";
 import { env } from "@udp/config";
 import { createPrismaClient } from "@udp/db";
 import {
-  DEV_GEOMETRY,
+  measureGeometry,
   percentile,
   round,
   summarize,
@@ -182,7 +182,12 @@ async function main(): Promise<void> {
         `${name}: p50 ${String(round(summary.p50, 1))} ms, p95 ${String(round(percentile(sorted, 0.95), 1))} ms`,
       );
     }
-    const file = writeResult("stale-perf", DEV_GEOMETRY, data, values.note);
+    const file = writeResult(
+      "stale-perf",
+      measureGeometry(),
+      data,
+      values.note,
+    );
     console.log(`đã ghi ${file}`);
   } finally {
     await world.cleanup();

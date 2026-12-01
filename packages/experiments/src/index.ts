@@ -1,8 +1,10 @@
 export { percentile, round, summarize, type Summary } from "./stats.js";
 export {
+  CI_GEOMETRY,
   DEV_GEOMETRY,
   environment,
   IN_PROCESS,
+  measureGeometry,
   RAW_DIR,
   writeResult,
   type Environment,

@@ -127,4 +127,14 @@ export function writeResult(
 /** Hình học của mọi phép đo chạy trên máy dev này */
 export const DEV_GEOMETRY =
   "dev-box (Windows, cùng máy) → Supabase ap-southeast-1";
+/** Hình học của phép đo chạy trên runner CI (job measure, database scratch cùng vùng) */
+export const CI_GEOMETRY =
+  "CI runner (ubuntu-24.04) → database scratch cùng vùng";
+/**
+ * Hình học của LẦN CHẠY này: trên GitHub Actions là CI, ngoài ra là máy dev.
+ * Raw của dispatch 46710386629 mang nhãn dev-box dù đo trên CI — nhãn sai làm
+ * người đọc sổ nợ phải suy từ `note`; từ nay nhãn tự đúng theo môi trường.
+ */
+export const measureGeometry = (): string =>
+  process.env["GITHUB_ACTIONS"] === "true" ? CI_GEOMETRY : DEV_GEOMETRY;
 export const IN_PROCESS = "in-process (không mạng)";
