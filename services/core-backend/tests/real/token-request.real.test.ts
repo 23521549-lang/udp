@@ -19,8 +19,10 @@ import {
  * Sổ nợ: `I24-cluster` (giữ 53 mục; mục này chỉ trả một phần).
  *
  * Đo được ở đây: hạn một giờ do API server cấp (không phải do UDP tự ghi), token gắn đúng ServiceAccount, và
- * `ClusterAccess` xin lại ĐÚNG ở mốc `expiresAt - refreshSkewMs` của hạn THẬT. VẪN nợ (cần Service 1 và database):
- * không token nào trong `audit_logs`, `cloud_credentials`, log của Service 1; `expiresAt` của route cấp token.
+ * `ClusterAccess` xin lại ĐÚNG ở mốc `expiresAt - refreshSkewMs` của hạn THẬT. Đo thêm: token đã cấp (và token
+ * quản trị dùng để xin) không xuất hiện trong audit log của API server - policy `deploy/envtest/audit-policy.yaml`
+ * ở mức Metadata, không thân request/response nào. VẪN nợ (cần Service 1 và database): không token nào trong
+ * `audit_logs`, `cloud_credentials`, log của Service 1; `expiresAt` của route cấp token.
  *
  * So token bằng `===` rồi `toBe(false)`: `expect(a).not.toBe(b)` in cả hai token khi đỏ.
  */
@@ -153,5 +155,66 @@ describe("I24-cluster: TokenRequest thật (Plan #68)", () => {
     for (const token of issued) {
       expect(surfaces.includes(token)).toBe(false);
     }
+  });
+
+  it("token đã cấp không xuất hiện trong audit log của API server", async () => {
+    // Đích không bật audit thì test này không đo được gì: phải ĐỎ rõ ràng, không xanh lặng
+    // (cùng luật "thiếu cấu hình thì ném" của target.ts).
+    if (target.readAudit === null) {
+      throw new Error(
+        "UDP_REAL_AUDIT=off: đích không bật audit log - không kiểm được bề mặt audit của I24",
+      );
+    }
+    const readAudit = target.readAudit;
+    // Một lần cấp token = một sự kiện audit `create serviceaccounts/token` (stage RequestReceived bị policy bỏ).
+    const tokenEvents = (lines: string[]): number =>
+      lines.filter((l) => l.includes('"subresource":"token"')).length;
+    const before = tokenEvents(readAudit());
+
+    const issued: string[] = [];
+    const real = boundTokens(target);
+    const capturing = {
+      async requestBoundToken(sa: string) {
+        const t = await real.requestBoundToken(sa);
+        issued.push(t.token);
+        return t;
+      },
+    };
+    for (const identity of IDENTITIES) {
+      await capturing.requestBoundToken(IDENTITY_SERVICE_ACCOUNTS[identity]);
+    }
+    // Dùng một token thật qua ClusterAccess: audit log phải có cả sự kiện cấp lẫn sự kiện dùng token đó.
+    const access = serviceAccountAccess(target, { tokens: capturing });
+    const client = await access.getClient("workload");
+    expect(
+      await client.read("get", {
+        apiVersion: "v1",
+        kind: "ConfigMap",
+        namespace: run.namespaces[0] as string,
+        name: "udp-real-absent",
+      }),
+    ).toBeNull();
+
+    // Audit log ghi theo lô: chờ tới khi mọi sự kiện cấp token của lượt này đã nằm trong log,
+    // nếu không phép kiểm "không có token" sẽ xanh trên một log chưa ghi xong.
+    const expected = before + issued.length;
+    const deadline = Date.now() + 30_000;
+    let lines = readAudit();
+    while (tokenEvents(lines) < expected && Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 500));
+      lines = readAudit();
+    }
+    expect(
+      tokenEvents(lines),
+      "audit log phải ghi đủ sự kiện cấp token của lượt này",
+    ).toBeGreaterThanOrEqual(expected);
+
+    // Chỉ assert trên boolean: đưa token vào expect là in JWT thật vào log CI khi đỏ
+    // (Plan #68 tiêu chí 2: không token nào trong log CI).
+    for (const token of issued) {
+      expect(lines.some((l) => l.includes(token))).toBe(false);
+    }
+    // Token quản trị xác thực mọi lời xin TokenRequest ở trên - cũng không được nằm trong log.
+    expect(lines.some((l) => l.includes(target.adminToken))).toBe(false);
   });
 });
