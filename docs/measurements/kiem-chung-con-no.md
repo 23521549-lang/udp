@@ -656,10 +656,20 @@ adapter.
 
 ## I24-cluster — `TokenRequest` thật
 
-- **Vì sao VẪN nợ:** hạn thật do API server cấp và việc xin lại trước hạn đã chạy thật
-  (bullet "Đã đo" dưới đây). Phần chưa đo: token có xuất hiện trong `audit_logs`,
-  `cloud_credentials`, hay log của Service 1 không (đợt này chỉ kiểm đầu ra của tiến
-  trình test và audit log của API server); `expiresAt` của `POST /internal/clusters/:id/token`.
+- **Vì sao VẪN nợ:** hạn thật do API server cấp, việc xin lại trước hạn, và việc token
+  đã cấp không nằm trong audit log của API server đã chạy thật (hai bullet "Đã đo"
+  dưới đây). Phần chưa đo: token có xuất hiện trong `audit_logs`,
+  `cloud_credentials`, hay log của Service 1 không; `expiresAt` của
+  `POST /internal/clusters/:id/token` (route cần một cluster READY — dựng được chỉ
+  bằng provision cloud thật, ngoài phạm vi đợt này).
+- **Đã đo (01/12/2026, envtest `kube-apiserver` 1.35.0; kind CI run 46667947917):**
+  test thứ tư của `token-request.real.test.ts` cấp token cho cả ba SA, dùng một
+  token qua `ClusterAccess`, chờ tới khi audit log của API server ghi đủ số sự kiện
+  `subresource=token` tương ứng (tối đa 30 giây) rồi khẳng định không token nào đã
+  cấp — và cả token quản trị — xuất hiện trong bất kỳ dòng audit log nào (khẳng
+  định chỉ trên boolean; `readAudit` vắng mặt thì test ném lỗi thay vì xanh lặng).
+  Kiểm độc lập ngoài test trên envtest sau một lượt `test:real` đầy đủ: audit log
+  554 637 byte, 608 dòng, 0 lần xuất hiện `eyJ`, 15 sự kiện `subresource=token`.
 - **Đã đo (23/10/2026, envtest `kube-apiserver` 1.35.0; kind `kindest/node:v1.35.0`, run 46483006363):**
   `test:real` (`token-request.real.test.ts`, Plan #68): `tokenRequestSource` cho cả ba
   SA ⇒ payload có `jti`, `sub` đúng SA, `exp - iat` = 3600 giây; `createDirectClusterAccess`
