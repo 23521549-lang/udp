@@ -1,0 +1,195 @@
+{
+  "experiment": "E9",
+  "at": "2026-11-30T20:58:02.625Z",
+  "environment": {
+    "commit": "ff75fe9d837fe1bc32e35110d52518a1ceaee8f2",
+    "sourceDirty": false,
+    "sourceDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "node": "v22.23.5",
+    "os": "linux 7.0.0-1020-azure",
+    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "cpuCount": 4,
+    "memoryGiB": 15.6,
+    "freeMemoryGiB": 13.1,
+    "geometry": "kind một node (udp-control-plane) trên máy chạy harness; tải từ cùng máy qua NodePort",
+    "note": "CI run 46508469338"
+  },
+  "data": {
+    "node": "udp-control-plane",
+    "params": {
+      "streams": 1000,
+      "settleSeconds": 60,
+      "durationSeconds": 180,
+      "intervalSeconds": 15
+    },
+    "streams": {
+      "snapshots": 1000,
+      "aliveAtEnd": 1000,
+      "openSeconds": 10.1,
+      "rejected429": 0,
+      "rejected429ByKey": [
+        0,
+        0
+      ],
+      "retryAfterSecondsByKey": [
+        [],
+        []
+      ],
+      "errors": 0,
+      "reconnects": 0
+    },
+    "phases": {
+      "idle": [
+        {
+          "namespace": "(node)",
+          "container": "node",
+          "cpuMillicoresMean": 131,
+          "cpuMillicoresMax": 139.3,
+          "memoryMiBP50": 1887.3,
+          "memoryMiBMax": 1902.9,
+          "samples": 12
+        },
+        {
+          "namespace": "udp",
+          "container": "core-backend",
+          "cpuMillicoresMean": 5.4,
+          "cpuMillicoresMax": 6.9,
+          "memoryMiBP50": 161.2,
+          "memoryMiBMax": 161.9,
+          "samples": 11
+        },
+        {
+          "namespace": "udp",
+          "container": "flag-service",
+          "cpuMillicoresMean": 6.7,
+          "cpuMillicoresMax": 13,
+          "memoryMiBP50": 115,
+          "memoryMiBMax": 115.7,
+          "samples": 12
+        },
+        {
+          "namespace": "udp",
+          "container": "pd-controller",
+          "cpuMillicoresMean": 3.6,
+          "cpuMillicoresMax": 4,
+          "memoryMiBP50": 91.4,
+          "memoryMiBMax": 92,
+          "samples": 12
+        },
+        {
+          "namespace": "udp",
+          "container": "portal",
+          "cpuMillicoresMean": 0,
+          "cpuMillicoresMax": 0,
+          "memoryMiBP50": 4.3,
+          "memoryMiBMax": 4.3,
+          "samples": 11
+        },
+        {
+          "namespace": "udp",
+          "container": "postgres",
+          "cpuMillicoresMean": 7,
+          "cpuMillicoresMax": 9.6,
+          "memoryMiBP50": 48.5,
+          "memoryMiBMax": 50.8,
+          "samples": 11
+        },
+        {
+          "namespace": "udp",
+          "container": "prometheus",
+          "cpuMillicoresMean": 1,
+          "cpuMillicoresMax": 1.4,
+          "memoryMiBP50": 22.1,
+          "memoryMiBMax": 22.6,
+          "samples": 12
+        },
+        {
+          "namespace": "udp-demo-service-000000-dev",
+          "container": "sample-app",
+          "cpuMillicoresMean": 3.7,
+          "cpuMillicoresMax": 4.1,
+          "memoryMiBP50": 47.5,
+          "memoryMiBMax": 47.6,
+          "samples": 11
+        }
+      ],
+      "sse": [
+        {
+          "namespace": "(node)",
+          "container": "node",
+          "cpuMillicoresMean": 150.1,
+          "cpuMillicoresMax": 258.9,
+          "memoryMiBP50": 1912,
+          "memoryMiBMax": 1917.4,
+          "samples": 12
+        },
+        {
+          "namespace": "udp",
+          "container": "core-backend",
+          "cpuMillicoresMean": 5.4,
+          "cpuMillicoresMax": 7.2,
+          "memoryMiBP50": 161.7,
+          "memoryMiBMax": 162,
+          "samples": 11
+        },
+        {
+          "namespace": "udp",
+          "container": "flag-service",
+          "cpuMillicoresMean": 24.6,
+          "cpuMillicoresMax": 106.7,
+          "memoryMiBP50": 134.3,
+          "memoryMiBMax": 140.4,
+          "samples": 10
+        },
+        {
+          "namespace": "udp",
+          "container": "pd-controller",
+          "cpuMillicoresMean": 3.5,
+          "cpuMillicoresMax": 4,
+          "memoryMiBP50": 92,
+          "memoryMiBMax": 92.7,
+          "samples": 10
+        },
+        {
+          "namespace": "udp",
+          "container": "portal",
+          "cpuMillicoresMean": 0,
+          "cpuMillicoresMax": 0,
+          "memoryMiBP50": 4.3,
+          "memoryMiBMax": 4.3,
+          "samples": 10
+        },
+        {
+          "namespace": "udp",
+          "container": "postgres",
+          "cpuMillicoresMean": 8.6,
+          "cpuMillicoresMax": 19.3,
+          "memoryMiBP50": 47.8,
+          "memoryMiBMax": 56.1,
+          "samples": 11
+        },
+        {
+          "namespace": "udp",
+          "container": "prometheus",
+          "cpuMillicoresMean": 1,
+          "cpuMillicoresMax": 1.3,
+          "memoryMiBP50": 21.4,
+          "memoryMiBMax": 21.6,
+          "samples": 11
+        },
+        {
+          "namespace": "udp-demo-service-000000-dev",
+          "container": "sample-app",
+          "cpuMillicoresMean": 3.8,
+          "cpuMillicoresMax": 4.7,
+          "memoryMiBP50": 48,
+          "memoryMiBMax": 48.5,
+          "samples": 11
+        }
+      ]
+    },
+    "derived": {
+      "flagServiceKiBPerStream": 19.8
+    }
+  }
+}

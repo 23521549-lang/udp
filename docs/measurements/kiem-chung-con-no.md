@@ -217,25 +217,30 @@ có địa chỉ.
 
 ## E9 — tài nguyên tiêu thụ của UDP
 
-- **Vì sao nợ:** [Plan #50] harness đã có (`pnpm --filter @udp/experiments e9`: Summary API của kubelet,
-  pha rỗi và pha 1 000 SDK nối SSE bằng SERVER key seed) và chạy mỗi đêm ở job `kind` của CI, nhưng một
-  phép đo chỉ XONG khi kết quả nằm trong `raw/` — artifact của runner chưa được commit lần nào (máy dev
-  không có Docker để chạy tại chỗ). Nhánh **100 rollout đồng thời** chưa có harness: trần
-  `MAX_TRACKED_FLAGS_PER_ENV = 3` (§6.6) buộc ≥ 34 environment, mỗi cái một workload có lưu lượng để qua
-  probe pha 1 — hơn 34 pod ứng dụng mẫu cộng tải, quá sức runner miễn phí 7 GiB. Hai điểm ADR-05 hẹn "đo
-  ở E9" (nhược điểm 7: CPU của `config_hash` ở env hàng nghìn flag; nhược điểm 10: khoá toàn cục của
-  `NOTIFY` dưới tải ghi) cũng chưa có pha: cần một env lớn và một luồng ghi đều mà seed không có.
-- **Tiền đề:** một lượt `schedule` hoặc `workflow_dispatch` của CI xanh ở bước E9; với nhánh rollout và hai
-  pha ADR-05, một máy ≥ 16 GiB có Docker (runner lớn hơn là trả tiền — trái D-P37).
+- **Vì sao VẪN nợ:** nhánh 1 000 SDK nối SSE đã đo xong và kết quả đã nằm trong `raw/` (bullet "Đã đo" dưới
+  đây). Phần chưa đo: nhánh **100 rollout đồng thời** chưa có harness — trần `MAX_TRACKED_FLAGS_PER_ENV = 3`
+  (§6.6) buộc ≥ 34 environment, mỗi cái một workload có lưu lượng để qua probe pha 1 — hơn 34 pod ứng dụng
+  mẫu cộng tải, quá sức runner miễn phí 7 GiB. Hai điểm ADR-05 hẹn "đo ở E9" (nhược điểm 7: CPU của
+  `config_hash` ở env hàng nghìn flag; nhược điểm 10: khoá toàn cục của `NOTIFY` dưới tải ghi) cũng chưa có
+  pha: cần một env lớn và một luồng ghi đều mà seed không có.
+- **Đã đo (30/11/2026, kind một node trên runner CI, run 46508469338, commit `ff75fe9`):**
+  `raw/E9-20261130-2058.json`: `streams.snapshots` = 1 000, `aliveAtEnd` = 1 000, mở đủ trong 10,1 giây,
+  `rejected429` = 0, `errors` = 0, `reconnects` = 0. Mọi container có `cpuMillicoresMean` khác `null` ở cả
+  hai pha: flag-service pha rỗi 6,7 mCPU / 115 MiB → pha SSE 24,6 mCPU / 134,3 MiB; node 131 → 150,1 mCPU;
+  `flagServiceKiBPerStream` = 19,8 KiB/stream. Trước đó harness chỉ mở được 998/1 000 stream (429): sample-app
+  giữ 2 stream SSE bằng cùng SERVER key seed duy nhất nên bucket đồng thời 1 000/khoá còn 998 cho E9 — sửa
+  bằng hai SERVER key seed chia 500/500 (PR #7), không đổi trần sản phẩm.
+- **Tiền đề:** nhánh rollout và hai pha ADR-05: một máy ≥ 16 GiB có Docker (runner lớn hơn là trả tiền — trái D-P37).
 - **Lệnh:** CI chạy `pnpm --filter @udp/experiments e9` sau `pnpm deploy:up`; tải artifact `E9-<run_id>`
   (`gh run download <run_id> -n E9-<run_id> -D docs/measurements/raw`) rồi commit nó.
 - **Đạt:** `streams.snapshots` = 1 000 và `aliveAtEnd` = 1 000; mọi container của ba service có
   `cpuMillicoresMean` khác `null` ở cả hai pha (không restart giữa pha). **Không đạt:** harness thoát mã
   1 khi không mở đủ 1 000 stream — không ghi số; `aliveAtEnd` < 1 000 ⇒ điều tra trước khi dùng số.
 - **Tài nguyên:** cụm kind của `deploy:up` (~2,5 GiB) + 1 tiến trình Node giữ 1 000 socket; ~8 phút.
-- **Ảnh hưởng tới kết luận:** câu "UDP vận hành được trên một máy nhỏ" (§14.1 "tính khả thi vận hành") và
-  hai giảm thiểu của ADR-05 (nhược điểm 7 và 10) đang được nêu mà chưa có số. Thiếu số, luận văn chỉ nêu
-  được `requests`/`limits` đã khai trong manifest — một con số về cấu hình, không về hệ thống.
+- **Ảnh hưởng tới kết luận:** câu "UDP vận hành được trên một máy nhỏ" (§14.1 "tính khả thi vận hành") nay có
+  số của nhánh 1 000 stream (19,8 KiB/stream ở flag-service, node 150,1 mCPU ở pha SSE). Hai giảm thiểu của
+  ADR-05 (nhược điểm 7 và 10) và nhánh 100 rollout vẫn chưa có số — luận văn chỉ nêu được `requests`/`limits`
+  đã khai trong manifest cho các phần đó, một con số về cấu hình, không về hệ thống.
 
 ## E14-prometheus — dung lượng TSDB và scrape duration
 

@@ -97,7 +97,11 @@ Hai điểm đã sửa cho đúng trong đợt này (không phải lỗi code m�
 1. **Điền run id CI vào 4 bullet "Đã đo" của sổ nợ — ĐÃ XONG (commit này):** run `46483006363` đã điền vào cả 4 bullet; file bàn giao này cũng đã điền PR #5, SHA `f87412e`, run id; đã push thêm một commit lên PR.
 2. **Chẩn đoán `build-smoke` đỏ trên `main`** (run `46465209202`) — ngoài phạm vi Plan #68, chưa có spec/plan.
 3. **Chủ repo gộp PR #5 vào `main`** sau khi CI xanh (luật cứng: CI còn lỗi thì tuyệt đối không merge).
-4. Kiểm thoái cấp R11: thời gian `deploy:up` + kích thước audit log khi bật audit — chưa có số đo trong repo.
+4. Kiểm thoái cấp R11 — ĐÃ ĐO (30/11/2026, số chi tiết ở `docs/plans/plan68-plan.md` §"Kiểm cuối (R9) và
+   kiểm thoái cấp (R11)"): `deploy:up` kind trên CI có audit (run `46483006363`) 214 s vs không audit (run
+   `46465209202`) 218 s — không chậm lại; E2E kind 249 s = 249 s; audit log envtest sau một lượt `test:real`
+   đầy đủ là 562.564 byte (~0,54 MB), 616 dòng, 0 lần `eyJ` — nhỏ hơn nhiều so với trần 50 MB / 100 MB.
+   Kết luận: không thoái cấp. Chưa đo được: kích thước audit log trên kind và E9 "không đổi".
 5. `BASELINE` trong `rbac.real.test.ts` ghim cứng theo Kubernetes 1.35 (quyền mặc định của mọi SA trích từ nguồn
    1.35); nếu CI lên kind/k8s mới hơn và `system:basic-user` đổi, test SSRR của SA đối chứng đỏ dù RBAC của UDP
    vẫn đúng. Chưa xảy ra; khi xảy ra thì đo lại baseline theo version chạy thật.
