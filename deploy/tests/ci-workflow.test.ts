@@ -453,6 +453,22 @@ describe("Publish SDK (Plan #62)", () => {
     ].map((command) => indexOfRun(measure, command));
     expect(order.every((i) => i > -1)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
+    // Đo lại hẹp sau sửa route stale: input chạy tay bật `--stale-only`,
+    // mặc định tắt nên dispatch thường vẫn đo đủ ba phép.
+    const dispatch = (
+      workflow.on as {
+        workflow_dispatch?: {
+          inputs?: Record<string, { default?: unknown }>;
+        };
+      }
+    ).workflow_dispatch;
+    expect(dispatch?.inputs?.["measure_stale_only"]?.default).toBe(false);
+    const measureStep = measure.steps.find((s) =>
+      s.run?.includes("scratch-measure"),
+    );
+    expect(measureStep?.run).toContain(
+      "inputs.measure_stale_only && '--stale-only'",
+    );
     const upload = measure.steps.find((s) =>
       s.uses?.startsWith("actions/upload-artifact"),
     );
