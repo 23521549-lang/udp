@@ -193,6 +193,86 @@ jobs:
         timeout-minutes: 3
         run: pnpm --filter @udp/db scratch-drop
 
+  measure:
+    # [Plan #26] Đo kiểm chứng ở hình học CI (§14, §16): E4, portal-pagination
+    # (measure:flag-list) và stale-perf trên database scratch cùng vùng với
+    # database (project udp-ci, us-east-1). Chỉ chạy tay — một lượt đo là việc
+    # hiếm (chạy khi có người sẵn sàng commit kết quả vào raw/), và E4 một mình
+    # đã ~50 phút. Không chạy trên push/PR/làn đêm: không làm chậm CI thường,
+    # không chạm Deploy (deploy.yml chỉ nhận workflow_run event push).
+    name: measure — E4, flag-list, stale-perf on a scratch database
+    runs-on: ubuntu-24.04
+    if: github.event_name == 'workflow_dispatch'
+    # Chung ngân sách 60 kết nối của project CI với job `test`: một lượt đã
+    # dùng ~33 — xếp hàng sau nó, không chạy song song (xem job `test`).
+    concurrency:
+      group: udp-ci-scratch-database
+      cancel-in-progress: false
+    # Khối env SAO Y job `test` (7 secret DATABASE_URL* + tên scratch + biến
+    # vứt đi): hai khối phải đi cùng nhau — đổi secret ở một chỗ thì đổi cả hai.
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_URL_DIRECT: ${{ secrets.DATABASE_URL_DIRECT }}
+      DATABASE_URL_S1: ${{ secrets.DATABASE_URL_S1 }}
+      DATABASE_URL_S2: ${{ secrets.DATABASE_URL_S2 }}
+      DATABASE_URL_S2_DIRECT: ${{ secrets.DATABASE_URL_S2_DIRECT }}
+      DATABASE_URL_S3: ${{ secrets.DATABASE_URL_S3 }}
+      DATABASE_URL_S3_DIRECT: ${{ secrets.DATABASE_URL_S3_DIRECT }}
+      CHANGEFEED_NOTIFY_ENABLED: "true"
+      ROLLOUT_INTENT_LISTEN_ENABLED: "true"
+      UDP_SCRATCH_DB_NAME: udp_scratch_ci_${{ github.run_id }}_${{ github.run_attempt }}
+      JWT_ACCESS_SECRET: "ci-throwaway-access-secret-0000000000"
+      JWT_REFRESH_SECRET: "ci-throwaway-refresh-secret-111111111"
+      UDP_KEK_V1: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+      INTERNAL_SERVICE_SECRET: "ci-throwaway-internal-secret-2222222"
+      FLAG_SERVICE_URL: "http://127.0.0.1:3002"
+      CORE_BACKEND_URL: "http://127.0.0.1:3001"
+      PROMETHEUS_URL: "http://127.0.0.1:9090"
+      CORS_ORIGIN: "http://127.0.0.1:5173"
+      NODE_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # PHẢI đứng trước mọi bước khác: `packages/db/src/generated/` bị gitignore,
+      # nên một bản clone sạch KHÔNG có Prisma client (lý do như job `test`).
+      - run: pnpm db:generate
+      # Đo trên database scratch dùng-một-lần: wrapper dựng database, áp
+      # migration, seed (seed tạo user mà createScratchProject cần), chạy các
+      # phép đo với chuỗi đã trỏ sang scratch, rồi xoá database trong mọi đường
+      # (kể cả khi đo đỏ). Lưới cho ca huỷ giữa chừng ở bước sau, như job `test`.
+      - name: đo E4, flag-list, stale-perf trên database scratch
+        id: measure
+        if: env.DATABASE_URL_DIRECT != ''
+        # Trần đặt theo số đo, không đoán (kỷ luật của job `test`): E4 ~50 phút
+        # + flag-list vài phút + stale ~10 phút + dựng database ~5 phút ≈ 70
+        # phút; 90 = ×1,3. Sửa theo số thật sau lần dispatch đầu.
+        timeout-minutes: 90
+        run: pnpm --filter @udp/db scratch-measure
+      # Số chỉ XONG khi tệp này được commit vào `docs/measurements/raw/` (luật
+      # của sổ nợ) — artifact chỉ là đường mang về, như bước "kết quả E9".
+      - name: kết quả đo
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: measure-${{ github.run_id }}
+          path: |
+            docs/measurements/raw/E4-*.json
+            docs/measurements/raw/portal-pagination-*.json
+            docs/measurements/raw/stale-perf-*.json
+          if-no-files-found: ignore
+          retention-days: 30
+      # Như job `test`: runner giết cây sau 10 giây khi job bị huỷ nên `finally`
+      # của wrapper không chạy; bước này là lưới duy nhất cho ca đó.
+      - name: drop the run's database if the job was cancelled or crashed
+        if: always() && env.DATABASE_URL_DIRECT != '' && steps.measure.outcome != 'skipped'
+        timeout-minutes: 3
+        run: pnpm --filter @udp/db scratch-drop
+
   i28:
     # [Plan #50] I28 (§13.3): commit THÊM một adapter (`modules/<x>-adapter/<tool>/index.ts`
     # mới) không được đổi tệp nào ngoài thư mục tool mới — "0 tệp ngoài adapter" của C2
