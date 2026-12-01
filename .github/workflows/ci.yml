@@ -12,6 +12,11 @@ on:
   schedule:
     - cron: "0 18 * * *"
   workflow_dispatch:
+    inputs:
+      measure_stale_only:
+        description: "Job measure chỉ đo stale-perf (đo lại sau sửa hẹp route stale)"
+        type: boolean
+        default: false
 
 # [Plan #63 QĐ-8] Lượt PR bị lượt mới hơn của chính PR đó thay (tiết kiệm runner). Lượt của `main` thì KHÔNG bị huỷ:
 # `Deploy` chỉ chạy khi lượt push-main kết thúc `success`, và cổng phát hành SDK đòi `ci.yml` xanh trên đúng commit được
@@ -252,7 +257,7 @@ jobs:
         # + flag-list vài phút + stale ~10 phút + dựng database ~5 phút ≈ 70
         # phút; 90 = ×1,3. Sửa theo số thật sau lần dispatch đầu.
         timeout-minutes: 90
-        run: pnpm --filter @udp/db scratch-measure
+        run: pnpm --filter @udp/db scratch-measure ${{ inputs.measure_stale_only && '--stale-only' || '' }}
       # Số chỉ XONG khi tệp này được commit vào `docs/measurements/raw/` (luật
       # của sổ nợ) — artifact chỉ là đường mang về, như bước "kết quả E9".
       - name: kết quả đo

@@ -1106,6 +1106,11 @@ model FlagEvaluationStat {
 
   @@unique([flagId, environmentId, variantKey, bucketHour])
   @@index([bucketHour])
+  /// Index phủ cho câu gộp của Cleanup Center (`staleAggregatesOf`): đủ năm cột
+  /// câu đọc cần nên Postgres đi index-only scan, không chạm heap. Đo CI
+  /// 01/12/2026 (sổ nợ stale-perf): không có nó, `/flags/stale` p95 513,8 ms
+  /// ở 864 000 hàng, vượt ngưỡng 500 ms.
+  @@index([flagId, environmentId, variantKey, bucketHour, evalCount])
   @@map("flag_evaluation_stats")
 }
 

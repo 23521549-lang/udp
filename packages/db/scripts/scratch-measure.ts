@@ -78,6 +78,9 @@ const runId = process.env["GITHUB_RUN_ID"] ?? "local";
 // ném ERR_PARSE_ARGS_UNEXPECTED_POSITIONAL (đã vấp thật ở dispatch đầu tiên,
 // run 46707619961). Dùng dạng `--note=CI-run-<id>` không khoảng trắng.
 const note = `--note=CI-run-${runId}`;
+// `--stale-only`: chỉ đo stale-perf (đo lại sau một sửa chữa hẹp của route
+// stale, sổ nợ stale-perf) — bỏ E4 ~50 phút và portal-pagination.
+const staleOnly = process.argv.includes("--stale-only");
 
 // Mỗi phép đo chạy trong try/catch riêng: một phép đỏ không được làm mất số
 // của hai phép còn lại. Cuối cùng ném chung một lỗi liệt kê phép nào hỏng để
@@ -106,36 +109,40 @@ try {
     );
     step("2/5 seed", "tsx", ["prisma/seed.ts"], DB_PKG, childEnv);
 
-    measure("E4", () =>
-      step(
-        "3/5 E4 — lan truyền cấu hình ở hình học CI (sổ nợ E4-ci)",
-        "pnpm",
-        [
-          "--filter",
-          "@udp/experiments",
-          "e4",
-          "--runs",
-          "100",
-          "--baseline",
-          "120",
-          note,
-        ],
-        ROOT,
-        measureEnv,
-      ),
-    );
-    measure("portal-pagination", () =>
-      step(
-        "4/5 portal-pagination — p95 trang Flag 200 flag × 3 env",
-        "pnpm",
-        ["--filter", "@udp/core-backend", "measure:flag-list", note],
-        ROOT,
-        measureEnv,
-      ),
-    );
+    if (!staleOnly) {
+      measure("E4", () =>
+        step(
+          "3/5 E4 — lan truyền cấu hình ở hình học CI (sổ nợ E4-ci)",
+          "pnpm",
+          [
+            "--filter",
+            "@udp/experiments",
+            "e4",
+            "--runs",
+            "100",
+            "--baseline",
+            "120",
+            note,
+          ],
+          ROOT,
+          measureEnv,
+        ),
+      );
+      measure("portal-pagination", () =>
+        step(
+          "4/5 portal-pagination — p95 trang Flag 200 flag × 3 env",
+          "pnpm",
+          ["--filter", "@udp/core-backend", "measure:flag-list", note],
+          ROOT,
+          measureEnv,
+        ),
+      );
+    }
     measure("stale-perf", () =>
       step(
-        "5/5 stale-perf — p95 /flags/stale và /flags?include=stats ở 864 000 hàng",
+        staleOnly
+          ? "3/3 stale-perf — p95 /flags/stale và /flags?include=stats ở 864 000 hàng"
+          : "5/5 stale-perf — p95 /flags/stale và /flags?include=stats ở 864 000 hàng",
         "pnpm",
         ["--filter", "@udp/core-backend", "measure:stale", note],
         ROOT,

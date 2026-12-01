@@ -38,6 +38,9 @@ import {
  *
  * Các câu đọc chạy TUẦN TỰ, không `Promise.all`: pool của S2 có năm khe và dùng
  * chung với `/sdk/config`, nên một lời gọi của Portal không được chiếm cả pool.
+ * Ngoại lệ duy nhất là `staleFlags`: câu gộp của nó giữ một khe hàng trăm mili
+ * giây dù chạy kiểu gì, nên hai câu ngắn chạy cạnh nó không tăng áp lực pool
+ * mà còn rút ngắn tổng thời gian chiếm khe (đo CI 01/12/2026, sổ nợ stale-perf).
  */
 
 /** Không có `asOf` (production) thì "bây giờ" — xem `stats.types.ts` */
@@ -231,26 +234,28 @@ export async function staleFlags(
   query: InternalStaleFlagsQuery,
 ): Promise<StaleFlagsResponse> {
   const asOf = asOfOf(query.asOf);
-  const candidates = await flagRepository.staleCandidatesOf(
-    prisma,
-    query.projectId,
-  );
-  const telemetryStartedAt = await repository.firstReportAtOf(
-    prisma,
-    query.projectId,
-  );
+  // Hai đợt song song: đợt một hai câu độc lập nhau; đợt hai ba câu chỉ cần
+  // `flagIds`/`projectId`. Câu gộp là câu dài duy nhất và vốn đã giữ một khe
+  // pool suốt thời gian chạy, nên chạy hai câu ngắn cạnh nó không tăng áp lực
+  // lên `/sdk/config` so với tuần tự — tổng thời gian chiếm pool còn giảm.
+  const [candidates, telemetryStartedAt] = await Promise.all([
+    flagRepository.staleCandidatesOf(prisma, query.projectId),
+    repository.firstReportAtOf(prisma, query.projectId),
+  ]);
   const flagIds = candidates.map((flag) => flag.id);
-  const aggregates = await repository.staleAggregatesOf(prisma, flagIds, {
-    unusedSince: daysBefore(asOf, STALE_FLAG_THRESHOLDS.unusedDays),
-    settledSince: daysBefore(asOf, STALE_FLAG_THRESHOLDS.settledDays),
-    guardSince: archiveGuardSince(asOf),
-  });
-  const coverage = await repository.environmentTelemetryOf(
-    prisma,
-    query.projectId,
-    telemetryWindowOf(asOf),
-  );
-  const live = await liveRolloutsOf(prisma, flagIds);
+  const [aggregates, coverage, live] = await Promise.all([
+    repository.staleAggregatesOf(prisma, flagIds, {
+      unusedSince: daysBefore(asOf, STALE_FLAG_THRESHOLDS.unusedDays),
+      settledSince: daysBefore(asOf, STALE_FLAG_THRESHOLDS.settledDays),
+      guardSince: archiveGuardSince(asOf),
+    }),
+    repository.environmentTelemetryOf(
+      prisma,
+      query.projectId,
+      telemetryWindowOf(asOf),
+    ),
+    liveRolloutsOf(prisma, flagIds),
+  ]);
 
   const rowsOf = new Map<string, repository.StaleAggregateRow[]>();
   for (const row of aggregates) {
