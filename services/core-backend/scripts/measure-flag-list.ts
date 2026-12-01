@@ -3,7 +3,7 @@ import { parseArgs } from "node:util";
 import { env } from "@udp/config";
 import { createPrismaClient } from "@udp/db";
 import {
-  DEV_GEOMETRY,
+  measureGeometry,
   percentile,
   round,
   summarize,
@@ -143,7 +143,7 @@ async function main(): Promise<void> {
     }
     const file = writeResult(
       "portal-pagination",
-      DEV_GEOMETRY,
+      measureGeometry(),
       data,
       values.note,
     );

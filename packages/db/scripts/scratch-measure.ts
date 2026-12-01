@@ -15,6 +15,7 @@
 //   pnpm --filter @udp/db scratch-measure --segment   (chỉ E4-segment, 36 ô)
 //   (CI: pnpm db:generate trước — Prisma client bị gitignore.)
 
+import { readdirSync, renameSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { config as loadDotenv } from "dotenv";
@@ -89,6 +90,17 @@ const staleOnly = process.argv.includes("--stale-only");
 // bước CI riêng trên cùng một database scratch dùng-một-lần mỗi lượt.
 const segmentOnly = process.argv.includes("--segment");
 
+// [E3] `--e3` chạy RIÊNG bộ E3: E3-quiet (có remote arm trên database
+// scratch) rồi hai nhánh E3-stats liên tiếp trong cùng một bước — sổ nợ đòi
+// hai nhánh stats cùng một phiên, nên chúng không tách thành hai bước CI.
+const e3Only = process.argv.includes("--e3");
+if ([segmentOnly, staleOnly, e3Only].filter(Boolean).length > 1) {
+  console.error(
+    "--segment, --stale-only và --e3 loại trừ nhau: mỗi lượt chỉ một bộ đo.",
+  );
+  process.exit(1);
+}
+
 // Mỗi phép đo chạy trong try/catch riêng: một phép đỏ không được làm mất số
 // của hai phép còn lại. Cuối cùng ném chung một lỗi liệt kê phép nào hỏng để
 // job CI đỏ (không xanh-giả vì thiếu số).
@@ -123,7 +135,51 @@ try {
       childEnv,
     );
 
-    if (segmentOnly) {
+    if (e3Only) {
+      // Ba lượt e3 ghi cùng một tiền tố `E3-<stamp phút>.json`: đổi tên ngay
+      // sau mỗi lượt để hai lượt kết thúc trong cùng một phút không ghi đè
+      // nhau và để tên file tự nói nó là nhánh nào.
+      const rawDir = resolve(ROOT, "docs/measurements/raw");
+      const seen = new Set(readdirSync(rawDir));
+      const renameNewest = (suffix: string): void => {
+        for (const name of readdirSync(rawDir)) {
+          if (seen.has(name)) continue;
+          seen.add(name);
+          if (!name.startsWith("E3-") || !name.endsWith(".json")) continue;
+          const renamed = name.replace(/^E3-/, `E3-${suffix}-`);
+          renameSync(resolve(rawDir, name), resolve(rawDir, renamed));
+          console.log(`Đã đổi tên kết quả: ${name} → ${renamed}`);
+        }
+      };
+      const e3Run = (label: string, suffix: string, args: string[]): void => {
+        measure(label, () =>
+          step(
+            label,
+            "pnpm",
+            ["--filter", "@udp/experiments", "e3", ...args, note],
+            ROOT,
+            measureEnv,
+          ),
+        );
+        renameNewest(suffix);
+      };
+      e3Run("3/5 E3-quiet — p99 SDK ở máy yên (sổ nợ E3-quiet)", "quiet", [
+        "--rounds",
+        "5",
+      ]);
+      e3Run("4/5 E3-stats nhánh tắt (sổ nợ E3-stats)", "stats-off", [
+        "--report-stats=off",
+        "--rounds",
+        "5",
+        "--skip-remote",
+      ]);
+      e3Run("5/5 E3-stats nhánh bật (sổ nợ E3-stats)", "stats-on", [
+        "--report-stats=on",
+        "--rounds",
+        "5",
+        "--skip-remote",
+      ]);
+    } else if (segmentOnly) {
       measure("E4-segment", () =>
         step(
           "3/3 E4-segment — lan truyền segment 36 ô + burst V22 (sổ nợ E4-segment)",

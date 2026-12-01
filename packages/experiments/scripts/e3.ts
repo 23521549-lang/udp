@@ -26,7 +26,7 @@ import {
   type RunningService,
 } from "@udp/test-support/service";
 import {
-  DEV_GEOMETRY,
+  measureGeometry,
   IN_PROCESS,
   round,
   summarize,
@@ -323,7 +323,9 @@ if (remote !== undefined) {
 }
 const file = writeResult(
   "E3",
-  remote === undefined ? IN_PROCESS : `${IN_PROCESS}; remote: ${DEV_GEOMETRY}`,
+  remote === undefined
+    ? IN_PROCESS
+    : `${IN_PROCESS}; remote: ${measureGeometry()}`,
   {
     method: {
       iterationsPerCellPerRound: ITERATIONS,

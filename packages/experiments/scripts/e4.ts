@@ -17,7 +17,7 @@ import request from "supertest";
 import {
   buildSegmentUserIds,
   counterValue,
-  DEV_GEOMETRY,
+  measureGeometry,
   expectedPath,
   observedPath,
   round,
@@ -755,7 +755,7 @@ try {
 }
 const file = writeResult(
   WRITE === "segment" ? "E4-segment" : "E4",
-  DEV_GEOMETRY,
+  measureGeometry(),
   {
     method: {
       start:

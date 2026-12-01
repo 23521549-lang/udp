@@ -7,7 +7,7 @@ import {
   blastEstimate,
   clockOffsetMs,
   decompose,
-  DEV_GEOMETRY,
+  measureGeometry,
   errorRateBetween,
   PREREGISTRATION,
   preregistrationStatus,
@@ -253,7 +253,7 @@ try {
   console.log(
     JSON.stringify({ marks, breakdown, negativeControl, clock: result.clock }),
   );
-  const file = writeResult("E5", DEV_GEOMETRY, result, values.note);
+  const file = writeResult("E5", measureGeometry(), result, values.note);
   console.log(`Đã ghi ${file}`);
 } finally {
   await admin.$disconnect();

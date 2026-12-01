@@ -452,6 +452,7 @@ describe("Publish SDK (Plan #62)", () => {
       "pnpm db:generate",
       "pnpm --filter @udp/db scratch-measure",
       "pnpm --filter @udp/db scratch-measure --segment",
+      "pnpm --filter @udp/db scratch-measure --e3",
     ].map((command) => indexOfRun(measure, command));
     expect(order.every((i) => i > -1)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
@@ -472,14 +473,21 @@ describe("Publish SDK (Plan #62)", () => {
       "inputs.measure_stale_only && '--stale-only'",
     );
     // [E4-segment] Bước segment đứng SAU bộ ba Phase 1, trần riêng 150 phút
-    // trong trần job 270 (90 + 150 + dựng/tháo database); lượt stale-only
-    // bỏ qua nó.
+    // trong trần job 300 (90 + 150 + 30 E3 + dựng/tháo database); lượt
+    // stale-only bỏ qua nó.
     const segment = measure.steps.find((s) =>
       s.run?.includes("scratch-measure --segment"),
     );
     expect(segment?.["timeout-minutes"]).toBe(150);
     expect(segment?.if).toContain("!inputs.measure_stale_only");
-    expect(measure["timeout-minutes"]).toBe(270);
+    // [E3] Bước E3 đứng sau segment, trần riêng 30 phút: hai nhánh stats
+    // phải cùng một phiên nên chúng nằm trong một bước duy nhất này.
+    const e3 = measure.steps.find((s) =>
+      s.run?.includes("scratch-measure --e3"),
+    );
+    expect(e3?.["timeout-minutes"]).toBe(30);
+    expect(e3?.if).toContain("!inputs.measure_stale_only");
+    expect(measure["timeout-minutes"]).toBe(300);
     const upload = measure.steps.find((s) =>
       s.uses?.startsWith("actions/upload-artifact"),
     );
@@ -489,6 +497,9 @@ describe("Publish SDK (Plan #62)", () => {
     );
     expect(String(upload?.with?.["path"])).toContain(
       "docs/measurements/raw/E4-segment-*.json",
+    );
+    expect(String(upload?.with?.["path"])).toContain(
+      "docs/measurements/raw/E3-*.json",
     );
     expect(String(upload?.with?.["path"])).toContain(
       "docs/measurements/raw/stale-perf-*.json",

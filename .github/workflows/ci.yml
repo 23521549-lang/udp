@@ -208,8 +208,9 @@ jobs:
     name: measure — E4, flag-list, stale-perf on a scratch database
     runs-on: ubuntu-24.04
     if: github.event_name == 'workflow_dispatch'
-    # 90 (bộ ba Phase 1) + 150 (E4-segment) + dựng/tháo database và cài đặt
-    timeout-minutes: 270
+    # 90 (bộ ba Phase 1) + 150 (E4-segment) + 30 (E3) + dựng/tháo database
+    # và cài đặt
+    timeout-minutes: 300
     # Chung ngân sách 60 kết nối của project CI với job `test`: một lượt đã
     # dùng ~33 — xếp hàng sau nó, không chạy song song (xem job `test`).
     concurrency:
@@ -272,6 +273,16 @@ jobs:
         if: env.DATABASE_URL_DIRECT != '' && !inputs.measure_stale_only
         timeout-minutes: 150
         run: pnpm --filter @udp/db scratch-measure --segment
+      # [E3] E3-quiet (remote arm trên database scratch) rồi hai nhánh
+      # E3-stats liên tiếp trong cùng một bước — sổ nợ đòi hai nhánh stats
+      # cùng một phiên. Trần 30: quiet ~5 phút + 2 × ~2 phút stats + dựng
+      # database ~5 phút ≈ 14 phút, 30 = ×2 cho runner chậm.
+      - name: đo E3-quiet và E3-stats trên database scratch
+        id: measure-e3
+        # Lượt đo lại hẹp stale-only bỏ qua bước E3 như bước segment.
+        if: env.DATABASE_URL_DIRECT != '' && !inputs.measure_stale_only
+        timeout-minutes: 30
+        run: pnpm --filter @udp/db scratch-measure --e3
       # Số chỉ XONG khi tệp này được commit vào `docs/measurements/raw/` (luật
       # của sổ nợ) — artifact chỉ là đường mang về, như bước "kết quả E9".
       - name: kết quả đo
@@ -282,6 +293,7 @@ jobs:
           path: |
             docs/measurements/raw/E4-*.json
             docs/measurements/raw/E4-segment-*.json
+            docs/measurements/raw/E3-*.json
             docs/measurements/raw/portal-pagination-*.json
             docs/measurements/raw/stale-perf-*.json
           if-no-files-found: ignore

@@ -21,7 +21,7 @@ import {
   type RunningService,
 } from "@udp/test-support/service";
 import request from "supertest";
-import { DEV_GEOMETRY, round, writeResult } from "../src/index.js";
+import { measureGeometry, round, writeResult } from "../src/index.js";
 
 /**
  * **I34** (§13.3) [v4.8] — fail-static giữ ĐÚNG giá trị cuối trong 5 phút mất kết
@@ -339,7 +339,7 @@ try {
   await admin.$disconnect();
 }
 
-const file = writeResult("I34", DEV_GEOMETRY, {
+const file = writeResult("I34", measureGeometry(), {
   method: {
     evaluateEveryMs: EVALUATE_EVERY_MS,
     staleAfterSeconds: STALE_AFTER_SECONDS,
