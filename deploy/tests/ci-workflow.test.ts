@@ -25,6 +25,7 @@ interface Job {
   environment?: string;
   env?: Record<string, string>;
   "runs-on"?: string;
+  concurrency?: { group: string; "cancel-in-progress": boolean | string };
   steps: Step[];
 }
 
@@ -438,6 +439,37 @@ describe("Publish SDK (Plan #62)", () => {
     expect(
       gate?.steps.some((s) => s.run?.includes("gh run list") === true),
     ).toBe(true);
+  });
+
+  it("measure: chỉ chạy tay, trên database scratch cùng cơ chế job test; kết quả đo thành artifact từ raw/", () => {
+    const measure = job("measure");
+    expect(measure.if).toContain("workflow_dispatch");
+    expect(measure.if).not.toMatch(/push|pull_request|schedule/);
+    expect(measure.concurrency?.group).toBe("udp-ci-scratch-database");
+    expect(measure.concurrency?.["cancel-in-progress"]).toBe(false);
+    const order = [
+      "pnpm db:generate",
+      "pnpm --filter @udp/db scratch-measure",
+    ].map((command) => indexOfRun(measure, command));
+    expect(order.every((i) => i > -1)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    const upload = measure.steps.find((s) =>
+      s.uses?.startsWith("actions/upload-artifact"),
+    );
+    expect(upload?.if).toBe("always()");
+    expect(String(upload?.with?.["path"])).toContain(
+      "docs/measurements/raw/E4-*.json",
+    );
+    expect(String(upload?.with?.["path"])).toContain(
+      "docs/measurements/raw/stale-perf-*.json",
+    );
+    expect(upload?.with?.["retention-days"]).toBe(30);
+    const drop = measure.steps.find((s) =>
+      s.run?.includes("@udp/db scratch-drop"),
+    );
+    expect(drop?.if).toContain("always()");
+    // Không secret nào khác ngoài 7 chuỗi của job test
+    expect(JSON.stringify(measure.env)).toMatch(/secrets\.DATABASE_URL_DIRECT/);
   });
 });
 
