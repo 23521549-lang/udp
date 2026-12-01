@@ -25,6 +25,7 @@ interface Job {
   environment?: string;
   env?: Record<string, string>;
   "runs-on"?: string;
+  "timeout-minutes"?: number;
   concurrency?: { group: string; "cancel-in-progress": boolean | string };
   steps: Step[];
 }
@@ -450,6 +451,7 @@ describe("Publish SDK (Plan #62)", () => {
     const order = [
       "pnpm db:generate",
       "pnpm --filter @udp/db scratch-measure",
+      "pnpm --filter @udp/db scratch-measure --segment",
     ].map((command) => indexOfRun(measure, command));
     expect(order.every((i) => i > -1)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
@@ -469,12 +471,24 @@ describe("Publish SDK (Plan #62)", () => {
     expect(measureStep?.run).toContain(
       "inputs.measure_stale_only && '--stale-only'",
     );
+    // [E4-segment] Bước segment đứng SAU bộ ba Phase 1, trần riêng 150 phút
+    // trong trần job 270 (90 + 150 + dựng/tháo database); lượt stale-only
+    // bỏ qua nó.
+    const segment = measure.steps.find((s) =>
+      s.run?.includes("scratch-measure --segment"),
+    );
+    expect(segment?.["timeout-minutes"]).toBe(150);
+    expect(segment?.if).toContain("!inputs.measure_stale_only");
+    expect(measure["timeout-minutes"]).toBe(270);
     const upload = measure.steps.find((s) =>
       s.uses?.startsWith("actions/upload-artifact"),
     );
     expect(upload?.if).toBe("always()");
     expect(String(upload?.with?.["path"])).toContain(
       "docs/measurements/raw/E4-*.json",
+    );
+    expect(String(upload?.with?.["path"])).toContain(
+      "docs/measurements/raw/E4-segment-*.json",
     );
     expect(String(upload?.with?.["path"])).toContain(
       "docs/measurements/raw/stale-perf-*.json",
