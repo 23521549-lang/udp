@@ -2,9 +2,13 @@ import { execFile } from "node:child_process";
 import { get, type ClientRequest } from "node:http";
 import { parseArgs, promisify } from "node:util";
 import { RATE_LIMIT, SSE } from "@udp/config/constants";
-import { SEED_DEV_SERVER_KEY } from "@udp/db/seed-constants";
+import {
+  SEED_DEV_SERVER_KEY,
+  SEED_DEV_SERVER_KEY_2,
+} from "@udp/db/seed-constants";
 import { HOST_PORTS, KUBE_CONTEXT } from "@udp/deploy/cluster";
 import {
+  keyIndexForStream,
   parseSummary,
   perStreamKiB,
   retryAfterMs,
@@ -21,8 +25,9 @@ import { writeResult } from "../src/results.js";
  *   pnpm --filter @udp/experiments e9 [--streams 1000] [--settle 60] [--duration 180] [--interval 15]
  *
  * Nguồn số: Summary API của kubelet qua `kubectl get --raw` (xem `src/e9.ts`). Tải: stream `/sdk/stream` THẬT
- * bằng SERVER key của seed, qua NodePort — trần mở 1 000/phút và 1 000 stream/khoá của Service 2 đặt đúng
- * cho phép đo này; 429 ⇒ chờ `Retry-After` rồi mở lại. Không đủ số stream ⇒ thoát mã 1 và KHÔNG ghi kết quả:
+ * bằng HAI SERVER key của seed (mỗi khóa 500 stream, round-robin), qua NodePort — mỗi khóa nằm dưới
+ * trần mở 1 000/phút/khóa và trần 1 000 stream/khóa của Service 2; 429 ⇒ chờ `Retry-After` rồi mở lại.
+ * Không đủ số stream ⇒ thoát mã 1 và KHÔNG ghi kết quả:
  * một phép đo thiếu tải không được ghi như số của E9. Nhánh "100 rollout đồng thời" và hai pha ADR-05 không
  * đo ở đây. Sổ nợ: `E9`
  *
@@ -54,9 +59,15 @@ if (
     "--streams, --settle, --duration, --interval phải là số nguyên dương",
   );
 }
-if (streamsTarget > RATE_LIMIT.sdk.maxStreamsPerKey) {
+/** HAI SERVER key seed của E9 — mỗi khóa 500 stream. Chỉ ghi SỐ THỨ TỰ khóa (1, 2) vào log/kết quả, KHÔNG ghi giá trị khóa. */
+const SERVER_KEYS = [SEED_DEV_SERVER_KEY, SEED_DEV_SERVER_KEY_2] as const;
+/** Khóa của một stream — mở lại giữ nguyên khóa nên số 429 quy được theo từng khóa */
+const keyOf = (keyIndex: number): string =>
+  SERVER_KEYS[keyIndex] ?? SEED_DEV_SERVER_KEY;
+
+if (streamsTarget > SERVER_KEYS.length * RATE_LIMIT.sdk.maxStreamsPerKey) {
   throw new Error(
-    `--streams ${String(streamsTarget)} vượt trần ${String(RATE_LIMIT.sdk.maxStreamsPerKey)} stream/khoá của Service 2`,
+    `--streams ${String(streamsTarget)} vượt trần ${String(SERVER_KEYS.length * RATE_LIMIT.sdk.maxStreamsPerKey)} stream (${String(SERVER_KEYS.length)} khóa × ${String(RATE_LIMIT.sdk.maxStreamsPerKey)}/khóa) của Service 2`,
   );
 }
 
@@ -101,12 +112,22 @@ async function samplePhase(label: string): Promise<Usage[]> {
 
 interface Stream {
   request?: ClientRequest;
+  /** Số thứ tự khóa của stream (0, 1) — chỉ số này được ghi log, không ghi giá trị khóa */
+  keyIndex: number;
   accepted: boolean;
   snapshot: boolean;
   lastByteAt: number;
 }
 
-const counters = { rejected429: 0, errors: 0, reconnects: 0 };
+const counters = {
+  rejected429: 0,
+  /** 429 theo từng khóa, theo số thứ tự khóa — để quy trách nhiệm khi E9 thiếu stream */
+  rejected429ByKey: SERVER_KEYS.map(() => 0),
+  /** Retry-After (giây) đã nhận, theo từng khóa — chỉ số giây, không ghi giá trị khóa */
+  retryAfterSecondsByKey: SERVER_KEYS.map((): number[] => []),
+  errors: 0,
+  reconnects: 0,
+};
 /** Đang dọn cuối phép đo: stream đóng lúc này là do harness, không mở lại, không đếm lỗi */
 let closing = false;
 
@@ -120,16 +141,20 @@ function open(stream: Stream): void {
     `http://127.0.0.1:${String(HOST_PORTS.flagService)}/sdk/stream`,
     {
       headers: {
-        Authorization: `Bearer ${SEED_DEV_SERVER_KEY}`,
+        Authorization: `Bearer ${keyOf(stream.keyIndex)}`,
         Accept: "text/event-stream",
       },
     },
     (res) => {
       if (res.statusCode !== 200) {
-        if (res.statusCode === 429) counters.rejected429 += 1;
-        else counters.errors += 1;
         // Đọc hết body problem+json để socket về pool, rồi mở lại sau Retry-After — như SDK làm
         const wait = retryAfterMs(res.headers["retry-after"], 5);
+        if (res.statusCode === 429) {
+          counters.rejected429 += 1;
+          counters.rejected429ByKey[stream.keyIndex] =
+            (counters.rejected429ByKey[stream.keyIndex] ?? 0) + 1;
+          counters.retryAfterSecondsByKey[stream.keyIndex]?.push(wait / 1000);
+        } else counters.errors += 1;
         res.resume();
         res.on("end", () => reopenLater(stream, wait));
         return;
@@ -163,13 +188,17 @@ const idle = await (async () => {
   return samplePhase("rỗi");
 })();
 
-const streams: Stream[] = Array.from({ length: streamsTarget }, () => ({
+const streams: Stream[] = Array.from({ length: streamsTarget }, (_, i) => ({
+  keyIndex: keyIndexForStream(i, SERVER_KEYS.length),
   accepted: false,
   snapshot: false,
   lastByteAt: 0,
 }));
 const openedAt = Date.now();
-// 50 stream mỗi 0,5 s: 1 000 stream trong ~10 s — dưới trần mở 1 000/phút, không dồn một khối vào hub
+// 50 stream mỗi 0,5 s = 100 stream/giây: 1 000 lần mở trong ~10 s bằng đúng trần mở 1 000/phút của
+// MỘT khóa nên headroom bằng 0 (run 46489877730: 49 lần 429) — chia hai khóa thì mỗi khóa chỉ mở
+// 500 lần trong ~10 s, dưới trần mở của nó; đồng thời mỗi khóa chỉ giữ 500 stream, dưới trần
+// 1 000 stream/khóa dù sample-app đã giữ 2 stream bằng khóa đầu.
 for (let i = 0; i < streams.length; i += 50) {
   for (const s of streams.slice(i, i + 50)) open(s);
   await sleep(500);
@@ -183,13 +212,24 @@ const openSeconds = Math.round((Date.now() - openedAt) / 100) / 10;
 console.log(
   `SSE: ${String(snapshots)}/${String(streamsTarget)} stream nhận snapshot sau ${String(openSeconds)} s`,
 );
+// Quy 429 theo từng khóa (chỉ số thứ tự khóa + số đếm + số giây Retry-After — KHÔNG ghi giá trị khóa):
+// khóa nào nhận 429 mới là khóa chạm trần, khóa còn lại là đối chứng.
+for (let k = 0; k < SERVER_KEYS.length; k++) {
+  const waits = counters.retryAfterSecondsByKey[k] ?? [];
+  console.log(
+    `429 khóa ${String(k + 1)}: ${String(counters.rejected429ByKey[k] ?? 0)} lần` +
+      (waits.length > 0
+        ? `, Retry-After ${String(Math.min(...waits))}–${String(Math.max(...waits))} s`
+        : ""),
+  );
+}
 
 let loaded: Usage[] = [];
 let aliveAtEnd = 0;
 try {
   if (snapshots < streamsTarget) {
     throw new Error(
-      `chỉ ${String(snapshots)}/${String(streamsTarget)} stream mở được (429: ${String(counters.rejected429)}, lỗi: ${String(counters.errors)}) — không ghi kết quả`,
+      `chỉ ${String(snapshots)}/${String(streamsTarget)} stream mở được (429: ${String(counters.rejected429)} [${counters.rejected429ByKey.map((n, k) => `khóa ${String(k + 1)}: ${String(n)}`).join(", ")}], lỗi: ${String(counters.errors)}) — không ghi kết quả`,
     );
   }
   loaded = await samplePhase(`${String(streamsTarget)} SSE`);
@@ -216,6 +256,8 @@ const data = {
     aliveAtEnd,
     openSeconds,
     rejected429: counters.rejected429,
+    rejected429ByKey: counters.rejected429ByKey,
+    retryAfterSecondsByKey: counters.retryAfterSecondsByKey,
     errors: counters.errors,
     reconnects: counters.reconnects,
   },

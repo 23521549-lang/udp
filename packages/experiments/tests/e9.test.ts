@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  keyIndexForStream,
   NODE_SCOPE,
   parseSummary,
   perStreamKiB,
@@ -115,5 +116,20 @@ describe("perStreamKiB / retryAfterMs", () => {
     expect(retryAfterMs(undefined, 3)).toBe(3000);
     expect(retryAfterMs("", 3)).toBe(3000);
     expect(retryAfterMs("Wed, 21 Oct 2026 07:28:00 GMT", 3)).toBe(3000);
+  });
+});
+
+describe("keyIndexForStream", () => {
+  it("round-robin: stream 0 → khóa 0, 1 → khóa 1, 2 → khóa 0", () => {
+    expect([0, 1, 2].map((i) => keyIndexForStream(i, 2))).toEqual([0, 1, 0]);
+  });
+
+  it("1 000 stream qua 2 khóa ⇒ mỗi khóa đúng 500", () => {
+    const counts = [0, 0];
+    for (let i = 0; i < 1000; i++) {
+      const k = keyIndexForStream(i, 2);
+      counts[k] = (counts[k] ?? 0) + 1;
+    }
+    expect(counts).toEqual([500, 500]);
   });
 });
