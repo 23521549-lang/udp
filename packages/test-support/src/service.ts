@@ -47,6 +47,17 @@ export interface RunningService {
    * dòng request phải truyền `env: { LOG_LEVEL: "info" }`.
    */
   output(): string;
+  /**
+   * [E4-segment] PID của tiến trình con hiện tại, `undefined` khi đã thoát.
+   *
+   * Có để phép đo đóng băng được một replica bằng SIGSTOP (kịch bản replica tụt
+   * lại của V22: ghi qua replica khác trong lúc replica giữ stream đứng yên,
+   * rồi mở băng cho nó đuổi kịp một lô nhiều dòng). `stop()`/`start()` không
+   * thay được: restart mất cache trong bộ nhớ, replica mới nạp snapshot thay
+   * vì áp lô delta — đúng thứ phép đo cần tránh. Chỉ Linux mới có SIGSTOP;
+   * nơi gọi phải tự kiểm nền tảng.
+   */
+  pid(): number | undefined;
 }
 
 export interface ServiceSpec {
@@ -191,6 +202,7 @@ export async function startService(
     },
     /** Nối lúc ĐỌC, không nối lúc ghi: một service nói nhiều không thành O(n²) chuỗi */
     output: () => sink.join(""),
+    pid: () => (exited(child) ? undefined : child.pid),
   };
   return service;
 }

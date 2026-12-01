@@ -21,6 +21,13 @@ export {
 } from "./e5.js";
 export { counterValue, scrape } from "./prom.js";
 export {
+  buildSegmentUserIds,
+  expectedPath,
+  jsonbTextBytes,
+  observedPath,
+  type PropagationPath,
+} from "./segment-size.js";
+export {
   countByKind,
   diffNames,
   FILE_KINDS,

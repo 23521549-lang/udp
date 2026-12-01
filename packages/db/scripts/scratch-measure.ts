@@ -12,6 +12,7 @@
 // mọi chuỗi sang tên scratch (`scratchEnv`) rồi mới chạy. Chỗ đó là đây.
 //
 //   pnpm --filter @udp/db scratch-measure
+//   pnpm --filter @udp/db scratch-measure --segment   (chỉ E4-segment, 36 ô)
 //   (CI: pnpm db:generate trước — Prisma client bị gitignore.)
 
 import { dirname, resolve } from "node:path";
@@ -82,6 +83,12 @@ const note = `--note=CI-run-${runId}`;
 // stale, sổ nợ stale-perf) — bỏ E4 ~50 phút và portal-pagination.
 const staleOnly = process.argv.includes("--stale-only");
 
+// [E4-segment] `--segment` chạy RIÊNG phép đo segment (36 ô, ~105 phút) thay
+// vì bộ ba Phase 1: hai bộ đo có ngân sách thời gian khác nhau và kết quả của
+// chúng được commit vào sổ nợ ở hai thời điểm khác nhau, nên chúng là hai
+// bước CI riêng trên cùng một database scratch dùng-một-lần mỗi lượt.
+const segmentOnly = process.argv.includes("--segment");
+
 // Mỗi phép đo chạy trong try/catch riêng: một phép đỏ không được làm mất số
 // của hai phép còn lại. Cuối cùng ném chung một lỗi liệt kê phép nào hỏng để
 // job CI đỏ (không xanh-giả vì thiếu số).
@@ -100,16 +107,55 @@ try {
     await assertScratchIdentity(childEnv, scratch);
     console.log("Mọi chuỗi kết nối đã trỏ đúng database scratch và đúng role.");
 
+    const total = segmentOnly || staleOnly ? 3 : 5;
     step(
-      "1/5 áp toàn bộ migration lên database TRỐNG",
+      `1/${String(total)} áp toàn bộ migration lên database TRỐNG`,
       "prisma",
       ["migrate", "deploy"],
       DB_PKG,
       childEnv,
     );
-    step("2/5 seed", "tsx", ["prisma/seed.ts"], DB_PKG, childEnv);
+    step(
+      `2/${String(total)} seed`,
+      "tsx",
+      ["prisma/seed.ts"],
+      DB_PKG,
+      childEnv,
+    );
 
-    if (!staleOnly) {
+    if (segmentOnly) {
+      measure("E4-segment", () =>
+        step(
+          "3/3 E4-segment — lan truyền segment 36 ô + burst V22 (sổ nợ E4-segment)",
+          "pnpm",
+          [
+            "--filter",
+            "@udp/experiments",
+            "e4",
+            "--write=segment",
+            "--runs",
+            "50",
+            "--baseline",
+            "120",
+            "--segment-bytes=1024,1048576,4194304",
+            "--envs=1,5,10",
+            note,
+          ],
+          ROOT,
+          measureEnv,
+        ),
+      );
+    } else if (staleOnly) {
+      measure("stale-perf", () =>
+        step(
+          "3/3 stale-perf — p95 /flags/stale và /flags?include=stats ở 864 000 hàng",
+          "pnpm",
+          ["--filter", "@udp/core-backend", "measure:stale", note],
+          ROOT,
+          measureEnv,
+        ),
+      );
+    } else {
       measure("E4", () =>
         step(
           "3/5 E4 — lan truyền cấu hình ở hình học CI (sổ nợ E4-ci)",
@@ -137,18 +183,16 @@ try {
           measureEnv,
         ),
       );
+      measure("stale-perf", () =>
+        step(
+          "5/5 stale-perf — p95 /flags/stale và /flags?include=stats ở 864 000 hàng",
+          "pnpm",
+          ["--filter", "@udp/core-backend", "measure:stale", note],
+          ROOT,
+          measureEnv,
+        ),
+      );
     }
-    measure("stale-perf", () =>
-      step(
-        staleOnly
-          ? "3/3 stale-perf — p95 /flags/stale và /flags?include=stats ở 864 000 hàng"
-          : "5/5 stale-perf — p95 /flags/stale và /flags?include=stats ở 864 000 hàng",
-        "pnpm",
-        ["--filter", "@udp/core-backend", "measure:stale", note],
-        ROOT,
-        measureEnv,
-      ),
-    );
 
     if (failures.length > 0) {
       throw new Error(
