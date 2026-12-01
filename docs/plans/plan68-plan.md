@@ -61,6 +61,24 @@ rồi mã - luật của sổ nợ `I32-cluster`). Là bằng chứng cho I24, I
 `@udp/design-lint` xanh; cả 8 job CI xanh. Kiểm thoái cấp: thời gian `deploy:up` và kích thước audit log khi bật (đo, ghi
 vào plan); E9 và E2E của kind không đổi.
 
+Đã đo thoái cấp R11 (30/11/2026):
+
+- `deploy:up` kind trên CI: CÓ audit (run `46483006363`, PR #5) 214 s vs KHÔNG audit (run `46465209202`,
+  push `main`) 218 s — không chậm lại (chênh 4 s là nhiễu; mỗi điều kiện chỉ n=1; bước "dọn đĩa runner" không
+  liên quan đã lệch 47 s giữa hai lượt).
+- E2E kind: 249 s = 249 s, không đổi. `test:real` ở run có audit: 67 s.
+- Audit log envtest (`kube-apiserver` 1.35.0 + etcd 3.5.16, đúng policy Metadata của plan): sau một lượt
+  `test:real` đầy đủ (3 file, 11 passed / 2 skipped) = 562.564 byte (~0,54 MB), 616 dòng (phần `test:real`
+  đóng góp +386.201 byte / +409 dòng); 0 lần xuất hiện tiền tố `eyJ` (không ghi token). Nhỏ hơn nhiều so
+  với trần 50 MB (envtest) / 100 MB (kind).
+- Thời gian up envtest: có audit 22 s / 40 s, không audit 41 s — nằm trong phương sai.
+- Chưa đo được: (a) kích thước audit log trên kind (CI không ghi lại, cụm xóa sau job — cần thêm bước đo vào
+  workflow hoặc máy có Docker engine); (b) E9 "không đổi" (E9 bị skip theo thiết kế ở cả hai run so sánh;
+  chỉ đo được sau khi Plan #68 merge, từ lượt chạy đêm).
+- Phát hiện phụ (chỉ quan sát, không sửa ở đây): `deploy/envtest/up.sh` có 2 lỗi nhỏ — (1) vòng chờ
+  `/readyz` không kiểm thất bại; (2) `stop()` kill theo pidfile nhưng không chờ nên apiserver cũ giữ cổng 16443.
+- Kết luận: không thoái cấp — bật audit không làm chậm `deploy:up` hay E2E, audit log nhỏ hơn nhiều so với trần.
+
 ## Giả định phải đo (R6)
 
 1. `kube-apiserver` của envtest cấp `TokenRequest` (cần `--service-account-issuer`, khoá ký) và trả `jti`.
