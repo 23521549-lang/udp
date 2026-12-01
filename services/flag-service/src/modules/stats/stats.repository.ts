@@ -43,6 +43,13 @@ const FOREIGN_KEY_VIOLATION = "23503";
  * `gen_random_uuid()` vì cột `id` KHÔNG có default ở database (`@default(uuid())`
  * là của Prisma). Không đi qua `writeWithOutbox`: telemetry không phải cấu hình,
  * không tăng `config_version` (INV-23.4).
+ *
+ * Cùng một câu ghi luôn bảng gộp theo ngày `flag_evaluation_stats_daily` từ
+ * đúng `grouped` đó: bảng ngày là hàm thuần của bảng giờ nên duy trì tại ghi
+ * trong cùng transaction là cách duy nhất nó không bao giờ lệch — một job
+ * gộp định kỳ sẽ có cửa sổ lệch mà câu đọc stale không được phép thấy.
+ * `last_bucket_hour` chỉ nâng bởi hàng đếm dương (`FILTER` + `GREATEST` bỏ
+ * qua NULL), khớp `max(bucket_hour)` trên các hàng `eval_count > 0`.
  */
 export function upsertStatsSql(rows: readonly StatsRow[]): Prisma.Sql {
   return Prisma.sql`
@@ -59,18 +66,37 @@ export function upsertStatsSql(rows: readonly StatsRow[]): Prisma.Sql {
                ${rows.map((r) => String(r.count))}::text[],
                ${rows.map((r) => new Date(r.bucketHour).toISOString())}::text[]
              ) AS t(environment_id, flag_key, variant_key, eval_count, bucket_hour)
+    ), grouped AS (
+      SELECT f.id AS flag_id, i.environment_id, i.variant_key,
+             sum(i.eval_count)::bigint AS eval_count, i.bucket_hour
+        FROM input i
+        JOIN environments  e ON e.id = i.environment_id
+        JOIN feature_flags f ON f.project_id = e.project_id AND f.key = i.flag_key
+       GROUP BY f.id, i.environment_id, i.variant_key, i.bucket_hour
+    ), hourly AS (
+      INSERT INTO flag_evaluation_stats
+                  (id, flag_id, environment_id, variant_key, eval_count, bucket_hour)
+      SELECT gen_random_uuid(), flag_id, environment_id, variant_key,
+             eval_count, bucket_hour
+        FROM grouped
+       ORDER BY flag_id, environment_id, variant_key, bucket_hour
+      ON CONFLICT (flag_id, environment_id, variant_key, bucket_hour)
+      DO UPDATE SET eval_count = flag_evaluation_stats.eval_count + EXCLUDED.eval_count
+      RETURNING flag_id
     )
-    INSERT INTO flag_evaluation_stats
-                (id, flag_id, environment_id, variant_key, eval_count, bucket_hour)
-    SELECT gen_random_uuid(), f.id, i.environment_id, i.variant_key,
-           sum(i.eval_count)::bigint, i.bucket_hour
-      FROM input i
-      JOIN environments  e ON e.id = i.environment_id
-      JOIN feature_flags f ON f.project_id = e.project_id AND f.key = i.flag_key
-     GROUP BY f.id, i.environment_id, i.variant_key, i.bucket_hour
-     ORDER BY f.id, i.environment_id, i.variant_key, i.bucket_hour
-    ON CONFLICT (flag_id, environment_id, variant_key, bucket_hour)
-    DO UPDATE SET eval_count = flag_evaluation_stats.eval_count + EXCLUDED.eval_count`;
+    INSERT INTO flag_evaluation_stats_daily
+                (id, flag_id, environment_id, variant_key, eval_count, bucket_day, last_bucket_hour)
+    SELECT gen_random_uuid(), flag_id, environment_id, variant_key,
+           sum(eval_count)::bigint,
+           date_trunc('day', bucket_hour, 'UTC'),
+           max(bucket_hour) FILTER (WHERE eval_count > 0)
+      FROM grouped
+     GROUP BY flag_id, environment_id, variant_key, date_trunc('day', bucket_hour, 'UTC')
+     ORDER BY flag_id, environment_id, variant_key, date_trunc('day', bucket_hour, 'UTC')
+    ON CONFLICT (flag_id, environment_id, variant_key, bucket_day)
+    DO UPDATE SET eval_count = flag_evaluation_stats_daily.eval_count + EXCLUDED.eval_count,
+                  last_bucket_hour = GREATEST(flag_evaluation_stats_daily.last_bucket_hour,
+                                              EXCLUDED.last_bucket_hour)`;
 }
 
 /**
@@ -376,13 +402,34 @@ export interface StaleAggregateRow {
  * đem đổi lấy 0,2 ms. Sắp 1 200 hàng là chi phí đo được bằng 0.
  *
  * KHÔNG có index phủ `(flag_id, environment_id, variant_key, bucket_hour,
- * eval_count)`: đã dựng thật và đo, nó làm câu này CHẬM HƠN. Index 64 MB cho
- * `Index Only Scan` sạch (`Heap Fetches: 54`) nhưng Postgres chạy nó MỘT LUỒNG
- * mất 370 ms, còn `Parallel Seq Scan` trên heap 84 MB có thêm một worker nên chỉ
- * mất 260 ms — `max_parallel_workers_per_gather` = 1 vẫn là 2 tiến trình. Tệ hơn:
- * planner TƯỞNG index rẻ hơn (cost 29 186 < 32 355) nên hễ index tồn tại là nó tự
- * chọn kế hoạch chậm hơn. Thêm index ở đây vừa mất 64 MB, vừa thêm chi phí cho
- * UPSERT của telemetry, vừa làm trang chậm đi 32%.
+ * eval_count)` trên bảng giờ: đã dựng thật và đo, nó làm câu này CHẬM HƠN.
+ * Index 64 MB cho `Index Only Scan` sạch (`Heap Fetches: 54`) nhưng Postgres
+ * chạy nó MỘT LUỒNG mất 370 ms, còn `Parallel Seq Scan` trên heap 84 MB có
+ * thêm một worker nên chỉ mất 260 ms — `max_parallel_workers_per_gather` = 1
+ * vẫn là 2 tiến trình. Tệ hơn: planner TƯỞNG index rẻ hơn (cost 29 186 <
+ * 32 355) nên hễ index tồn tại là nó tự chọn kế hoạch chậm hơn. CI xác nhận
+ * lại 01/12/2026: p95 513,8 ms không index, 659,4 ms có index ở vòng đi-về
+ * database nhanh hơn — index đã bị bỏ ở migration `20261201230000`.
+ *
+ * Thay vào đó câu này đọc bảng gộp theo ngày `flag_evaluation_stats_daily`
+ * cho các ngày TRỌN và chỉ đọc bảng giờ ở ba ngày chứa ngưỡng. Ba ngưỡng
+ * (30/14/7 ngày tính từ `asOf`) không căn theo ngày nên ngày chứa mỗi
+ * ngưỡng phải đọc ở độ phân giải giờ mới giữ đúng ngữ nghĩa cũ:
+ *
+ *   - ngày của `unusedSince`: hàng giờ từ đúng `unusedSince` (hàng trước
+ *     ngưỡng không thuộc cửa sổ nào);
+ *   - ngày của `settledSince` và `guardSince`: TRỌN ngày ở độ phân giải
+ *     giờ — hàng trước ngưỡng trong hai ngày này vẫn thuộc cửa sổ unused,
+ *     và `FILTER` tự loại chúng khỏi hai cửa sổ trong;
+ *   - mọi ngày trọn còn lại: một hàng ngày cho mỗi nhóm. Với ngày trọn,
+ *     `last_bucket_hour >= ngưỡng` tương đương `bucket_day >= ngày sau
+ *     ngưỡng` (ngày chứa ngưỡng đã bị loại khỏi nhánh ngày) nên `FILTER`
+ *     trên `last_bucket_hour` cho đúng kết quả của hàng giờ, và
+ *     `max(last_bucket_hour)` là đúng `max(bucket_hour)` đếm dương.
+ *
+ * Hàng quét ở 200 flag × 3 env × 2 variant: ~92 000 thay vì 864 000. Kết
+ * quả trùng khớp tuyệt đối với câu quét thẳng bảng giờ — đã kiểm bằng
+ * `EXCEPT` hai chiều trên database probe 864 000 hàng (sổ nợ stale-perf).
  */
 export async function staleAggregatesOf(
   db: Reader,
@@ -390,6 +437,36 @@ export async function staleAggregatesOf(
   window: { unusedSince: Date; settledSince: Date; guardSince: Date },
 ): Promise<StaleAggregateRow[]> {
   if (flagIds.length === 0) return [];
+  const dayStartUtc = (d: Date): Date =>
+    new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  const nextDay = (d: Date): Date => new Date(d.getTime() + 86_400_000);
+  const unusedFull = nextDay(dayStartUtc(window.unusedSince));
+  const settledDay = dayStartUtc(window.settledSince);
+  const guardDay = dayStartUtc(window.guardSince);
+  const ids = Prisma.sql`${[...flagIds]}::text[]::uuid[]`;
+  const ts = (d: Date): Prisma.Sql =>
+    Prisma.sql`${d.toISOString()}::timestamptz`;
+  // Hai ngưỡng trong cùng một ngày (hằng số hiện tại 30/14/7 ngày không cho
+  // phép, nhưng câu đọc không được đếm đôi nếu hằng số đổi): ngày trọn chỉ
+  // vào nhánh giờ MỘT lần, và ngày của `unusedSince` đã được nhánh đầu phủ
+  // từ đúng ngưỡng nên không vào lại — hàng trước `unusedSince` thuộc về
+  // không cửa sổ nào.
+  const fullDayRanges = [settledDay, guardDay]
+    .filter(
+      (day, i, all) =>
+        day.getTime() >= unusedFull.getTime() &&
+        all.findIndex((d) => d.getTime() === day.getTime()) === i,
+    )
+    .map(
+      (day) => Prisma.sql`
+      UNION ALL
+      SELECT s.flag_id, s.environment_id, s.variant_key, s.eval_count, s.bucket_hour
+        FROM flag_evaluation_stats s
+       WHERE s.flag_id = ANY(${ids})
+         AND s.eval_count > 0
+         AND s.bucket_hour >= ${ts(day)}
+         AND s.bucket_hour < ${ts(nextDay(day))}`,
+    );
   const rows = await db.$queryRaw<
     {
       flagId: string;
@@ -401,22 +478,36 @@ export async function staleAggregatesOf(
       lastEvaluatedAt: Date;
     }[]
   >`
-    SELECT s.flag_id::text        AS "flagId",
-           s.environment_id::text AS "environmentId",
-           s.variant_key          AS "variantKey",
-           LEAST(sum(s.eval_count), ${SAFE_MAX})::text AS "countUnusedWindow",
-           LEAST(COALESCE(sum(s.eval_count) FILTER (
-                   WHERE s.bucket_hour >= ${window.settledSince.toISOString()}::timestamptz
+    WITH combined AS (
+      SELECT s.flag_id, s.environment_id, s.variant_key, s.eval_count, s.bucket_hour
+        FROM flag_evaluation_stats s
+       WHERE s.flag_id = ANY(${ids})
+         AND s.eval_count > 0
+         AND s.bucket_hour >= ${ts(window.unusedSince)}
+         AND s.bucket_hour < ${ts(unusedFull)}${Prisma.join(fullDayRanges, "")}
+      UNION ALL
+      SELECT d.flag_id, d.environment_id, d.variant_key, d.eval_count,
+             d.last_bucket_hour AS bucket_hour
+        FROM flag_evaluation_stats_daily d
+       WHERE d.flag_id = ANY(${ids})
+         AND d.eval_count > 0
+         AND d.bucket_day >= ${ts(unusedFull)}
+         AND d.bucket_day <> ${ts(settledDay)}
+         AND d.bucket_day <> ${ts(guardDay)}
+    )
+    SELECT c.flag_id::text        AS "flagId",
+           c.environment_id::text AS "environmentId",
+           c.variant_key          AS "variantKey",
+           LEAST(sum(c.eval_count), ${SAFE_MAX})::text AS "countUnusedWindow",
+           LEAST(COALESCE(sum(c.eval_count) FILTER (
+                   WHERE c.bucket_hour >= ${ts(window.settledSince)}
                  ), 0), ${SAFE_MAX})::text              AS "countSettledWindow",
-           LEAST(COALESCE(sum(s.eval_count) FILTER (
-                   WHERE s.bucket_hour >= ${window.guardSince.toISOString()}::timestamptz
+           LEAST(COALESCE(sum(c.eval_count) FILTER (
+                   WHERE c.bucket_hour >= ${ts(window.guardSince)}
                  ), 0), ${SAFE_MAX})::text              AS "countGuardWindow",
-           max(s.bucket_hour)     AS "lastEvaluatedAt"
-      FROM flag_evaluation_stats s
-     WHERE s.flag_id = ANY(${[...flagIds]}::text[]::uuid[])
-       AND s.eval_count > 0
-       AND s.bucket_hour >= ${window.unusedSince.toISOString()}::timestamptz
-     GROUP BY s.flag_id, s.environment_id, s.variant_key
+           max(c.bucket_hour)     AS "lastEvaluatedAt"
+      FROM combined c
+     GROUP BY c.flag_id, c.environment_id, c.variant_key
      ORDER BY 1, 2, 3`;
   return rows.map((row) => ({
     ...row,

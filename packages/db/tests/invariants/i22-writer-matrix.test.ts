@@ -101,6 +101,7 @@ const MATRIX: Record<string, Record<string, Grant>> = {
     segments: READ_ONLY,
     sdk_keys: READ_ONLY,
     flag_evaluation_stats: READ_ONLY,
+    flag_evaluation_stats_daily: READ_ONLY,
     config_change_log: READ_ONLY,
   },
   udp_s2: {
@@ -111,6 +112,7 @@ const MATRIX: Record<string, Record<string, Grant>> = {
     segments: FULL,
     sdk_keys: FULL,
     flag_evaluation_stats: FULL,
+    flag_evaluation_stats_daily: FULL,
     config_change_log: APPEND_ONLY,
     environments: { SELECT: "*", UPDATE: ["config_hash", "config_version"] },
     // [v4.1] ĐỌC đúng năm cột: T12 (lease) + I23 (fencing) trong một truy vấn (§1.2)

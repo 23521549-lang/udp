@@ -119,7 +119,24 @@ async function main(): Promise<void> {
         CROSS JOIN generate_series(0, 23) h
         WHERE f.project_id = ${projectId}::uuid`;
     }
+    // INSERT trực tiếp đi vòng qua ingest nên bảng gộp theo ngày chưa có
+    // hàng nào — chạy đúng câu backfill của migration để nó phản ánh điều
+    // `upsertStatsSql` sẽ duy trì ở production. Không có bước này, câu đọc
+    // stale đo trên dữ liệu thiếu và số p95 vô nghĩa.
+    await admin.$executeRaw`
+      INSERT INTO flag_evaluation_stats_daily
+                  (id, flag_id, environment_id, variant_key, eval_count, bucket_day, last_bucket_hour)
+      SELECT gen_random_uuid(), s.flag_id, s.environment_id, s.variant_key,
+             sum(s.eval_count)::bigint,
+             date_trunc('day', s.bucket_hour, 'UTC'),
+             max(s.bucket_hour) FILTER (WHERE s.eval_count > 0)
+        FROM flag_evaluation_stats s
+        JOIN feature_flags f ON f.id = s.flag_id
+       WHERE f.project_id = ${projectId}::uuid
+       GROUP BY s.flag_id, s.environment_id, s.variant_key,
+                date_trunc('day', s.bucket_hour, 'UTC')`;
     await admin.$executeRaw`VACUUM (ANALYZE) flag_evaluation_stats`;
+    await admin.$executeRaw`VACUUM (ANALYZE) flag_evaluation_stats_daily`;
     const counted = await admin.$queryRaw<{ count: bigint }[]>`
       SELECT count(*) AS count
       FROM flag_evaluation_stats s

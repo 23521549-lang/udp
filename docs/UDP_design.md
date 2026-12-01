@@ -107,7 +107,7 @@ graph TD
 | Bảng | Writer | Reader |
 | ---- | ------ | ------ |
 | `User`, `ProjectMember`, `Project`, `CloudCredential`, `DomainConfig`, `CapabilityBinding`, `CapabilityPreference`, `Environment` (trừ hai cột `config_version` và `config_hash`), `ProvisioningJob`, `ProvisionedResource`, `RefreshSession`, `IdempotencyKey`, **[v4.11, Plan #55]** `Team`, `TeamMember`, `ProjectTeamGrant`, `Invitation`, **[v4.12, Plan #61 61d-2a]** `WebhookTokenUse` (append-only: `SELECT` + `INSERT`, không `UPDATE` vì một hàng là bằng chứng "token này đã tiêu", không `DELETE` vì dọn đi qua `udp_prune_webhook_token_uses` với retention viết cứng trong thân hàm) | Service 1 | S2 (`Project`, `Environment`), S3 (`Project`, `DomainConfig`, `CapabilityBinding`). S3 **không** đọc `CloudCredential`: quyền vào cluster được cấp qua endpoint nội bộ của S1 (ADR-06). S2 và S3 **không** có quyền nào trên `WebhookTokenUse`, kể cả `SELECT`: bảng mang mã định danh của token, cùng lập luận với `RefreshSession` |
-| `Environment.config_version`, `FeatureFlag`, `FlagVariant`, `FlagEnvConfig`, `FlagTargetingRule`, `Segment`, `SdkKey`, `FlagEvaluationStat`, `ConfigChangeLog` | Service 2 | S1 (hiển thị), S3 (đọc rule đang rollout). **Một ngoại lệ có chủ đích:** để dùng làm kill-switch **chỉ** khi Service 2 không phản hồi (nhánh `DEPENDENCY_DOWN`, §7.6), S3 được cấp **đúng bốn quyền hẹp**, không hơn: `UPDATE` mức cột trên `flag_targeting_rules.serve`, `UPDATE` mức cột trên `environments.config_version` và `config_hash`, `INSERT` trên `config_change_log`, và **[v4.3]** `UPDATE` mức cột trên `flag_env_configs.updated_at` — kill-switch đẩy mốc optimistic lock như đường ramp của S2, để người đang mở danh sách rule từ trước nhận 409 thay vì lưu đè baseline vừa đặt. Ba quyền đầu là **tối thiểu để chạy được kỷ luật transaction của ADR-05** — thiếu quyền cấp version thì S3 ghi `serve` mà replica của S2 không bao giờ thấy, tức là kill-switch im lặng không có tác dụng. Không có ngoại lệ này thì hành động *an toàn* nhất của hệ thống lại phụ thuộc vào availability của một service khác. S3 vẫn phải theo đúng kỷ luật transaction của ADR-05 (khóa `Environment` trước, ghi outbox cuối) để replica của S2 lan truyền đúng khi hồi phục. Bất biến I30 |
+| `Environment.config_version`, `FeatureFlag`, `FlagVariant`, `FlagEnvConfig`, `FlagTargetingRule`, `Segment`, `SdkKey`, `FlagEvaluationStat`, `FlagEvaluationStatDaily`, `ConfigChangeLog` | Service 2 | S1 (hiển thị), S3 (đọc rule đang rollout). **Một ngoại lệ có chủ đích:** để dùng làm kill-switch **chỉ** khi Service 2 không phản hồi (nhánh `DEPENDENCY_DOWN`, §7.6), S3 được cấp **đúng bốn quyền hẹp**, không hơn: `UPDATE` mức cột trên `flag_targeting_rules.serve`, `UPDATE` mức cột trên `environments.config_version` và `config_hash`, `INSERT` trên `config_change_log`, và **[v4.3]** `UPDATE` mức cột trên `flag_env_configs.updated_at` — kill-switch đẩy mốc optimistic lock như đường ramp của S2, để người đang mở danh sách rule từ trước nhận 409 thay vì lưu đè baseline vừa đặt. Ba quyền đầu là **tối thiểu để chạy được kỷ luật transaction của ADR-05** — thiếu quyền cấp version thì S3 ghi `serve` mà replica của S2 không bao giờ thấy, tức là kill-switch im lặng không có tác dụng. Không có ngoại lệ này thì hành động *an toàn* nhất của hệ thống lại phụ thuộc vào availability của một service khác. S3 vẫn phải theo đúng kỷ luật transaction của ADR-05 (khóa `Environment` trước, ghi outbox cuối) để replica của S2 lan truyền đúng khi hồi phục. Bất biến I30 |
 | `RolloutSession` | **Chia theo cột**: S1 tạo hàng và ghi các cột cấu hình; **[v4.4]** lúc INSERT (và chỉ lúc đó), S1 đặt giá trị KHỞI TẠO của hai nhóm cột của S3 — `current_traffic_percentage = baseline_percentage` (traffic thật đang ở đó) và **lease khai sinh** `claimed_by = 's1-create:<uuid>'`, `claimed_until = now + birthLeaseSeconds` (đồng hồ của S1, không của database — INSERT qua Prisma giữ nguyên hình dạng lỗi P2002 mà `uniqueViolationIndexOf` đọc; lệch đồng hồ chỉ ăn vào biên 15 giây, hết biên thì bù trừ rơi sang huỷ bằng intent; **[v4.x — Plan #61 61d-1]** biên đó lần đầu được ĐO: 02/10/2026, máy dev so với Supabase `ap-southeast-1` lệch 1 567 ms, tức ~10% của biên và theo chiều an toàn (app chạy NHANH hơn database ⇒ lease khai sinh hết hạn muộn hơn). Chiều ngược lại, cùng độ lớn, không có gì chặn: app chậm hơn database thì lease khai sinh trông như đã hết hạn sớm và S3 claim được session TRONG cửa sổ mà S1 đang gọi sang S2. Biên còn đủ, nhưng độ lệch phải được theo dõi, không được giả định bằng 0) (S3 không claim được session trong lúc S1 gọi track sang S2, nên S1 bù trừ bằng DELETE chắc chắn không đụng thứ S3 đã chạm, §8.5) — rồi không bao giờ UPDATE chúng; S3 là writer duy nhất của `status`, `current_traffic_percentage`, `fail_reason`, `last_decision`, `last_step_at`, `claimed_by`, `claimed_until`, `version` | **[v4.1]** S2 **đọc đúng năm cột** — `id`, `targeting_rule_id`, `status`, `version`, `claimed_until` — để `PATCH /internal/rules/:id` kiểm lease (T12) và so fencing token (I23) trong **một** truy vấn. **[v4.3]** Thêm cột thứ sáu `flag_env_config_id`: `track` nhận id session và phải biết flag nào, và `untrack` (theo env-config) bỏ qua khi config còn session đang chạy (§6.6). Chỉ SELECT. Bản trước định lưu thêm một `rollout_lock` trên rule; bỏ, vì `RolloutSession.version` đã **là** fencing token, và một bản sao trên rule sẽ ôi thiu đúng ở nhánh kill-switch §7.6 — S3 ghi thẳng `serve` mà không có quyền ghi cột đó |
 | `RolloutEvent` | S1 ghi `is_intent = true`; S3 ghi `is_intent = false` | **[v4.2]** S3 có thêm `UPDATE` mức cột trên `rollout_events.processed_at`, và trigger writer chỉ cho đặt nó **trên hàng intent, một lần, từ NULL sang khác NULL** — S3 đánh dấu intent đã xử lý trong cùng transaction với hiệu lực của nó, nên không có cửa sổ "intent chạy hai lần" và cũng không có đường sửa lại lịch sử |
 | `AuditLog`, `DeploymentEvent` | **Append-only, nhiều writer**: S1, S2, S3 đều INSERT trực tiếp | |
@@ -527,6 +527,7 @@ erDiagram
     FlagEnvConfig ||--o{ FlagTargetingRule : "has"
     FlagTargetingRule }o--|| FlagVariant : "returns variant"
     FeatureFlag ||--o{ FlagEvaluationStat : "usage telemetry"
+    FeatureFlag ||--o{ FlagEvaluationStatDaily : "daily rollup of usage telemetry"
     RolloutSession ||--o{ RolloutEvent : "has"
     RolloutSession }o--o| FlagEnvConfig : "flag-level rollout target"
     RolloutSession }o--o| FlagTargetingRule : "rule whose distribution is ramped"
@@ -818,6 +819,16 @@ erDiagram
         string variant_key
         bigint eval_count "rolled up hourly from SDK reports"
         timestamp bucket_hour
+    }
+
+    FlagEvaluationStatDaily {
+        uuid id PK
+        uuid flag_id FK
+        uuid environment_id FK
+        string variant_key
+        bigint eval_count "daily rollup of FlagEvaluationStat"
+        timestamp bucket_day "UTC day start"
+        timestamp last_bucket_hour "latest positive-count hour of the day, nullable"
     }
 
     ConfigChangeLog {
@@ -1624,6 +1635,25 @@ ON FlagEvaluationStat (flag_id, environment_id, variant_key, bucket_hour);
 
 > **Ứng dụng:** (1) Portal cảnh báo *stale flag* — flag `ACTIVE` nhưng 30 ngày không có lượt đánh giá nào, hoặc 100% lượt đánh giá rơi vào cùng một variant trong 14 ngày ⇒ đề xuất cleanup, đúng bước cuối trong vòng đời flag mà đề cương đã nêu. (2) **[v4.9]** Chặn **archive** nhầm flag còn được code gọi (409 `FLAG_RECENTLY_EVALUATED`, §6.7). (3) Là cơ sở cho biểu đồ phân bố variant trong Rollout Dashboard.
 
+#### `FlagEvaluationStatDaily` — bảng gộp theo ngày của `FlagEvaluationStat`
+
+Một hàng cho mỗi (flag, environment, variant, ngày UTC), là hàm thuần của bảng giờ: `eval_count` là tổng các hàng giờ trong ngày, `last_bucket_hour` là `bucket_hour` lớn nhất trong ngày có `eval_count > 0`. Bảng được duy trì trong **cùng một câu UPSERT** với bảng giờ (`upsertStatsSql`) nên không bao giờ lệch khỏi nó — một job gộp định kỳ sẽ có cửa sổ lệch mà câu đọc stale không được phép thấy. Lý do tồn tại: câu gộp của Cleanup Center quét cửa sổ 30 ngày ở độ phân giải giờ (864 000 hàng ở 200 flag × 3 env × 2 variant) và đo CI 01/12/2026 cho p95 `/flags/stale` 513,8 ms, vượt ngưỡng 500 ms; index phủ làm nó chậm hơn (planner chọn index-only scan một luồng thay vì quét song song). Câu đọc nay lấy các ngày trọn từ bảng này và chỉ đọc hàng giờ ở ba ngày chứa ngưỡng 30/14/7 ngày — ngưỡng không căn theo ngày nên ngày chứa mỗi ngưỡng phải giữ độ phân giải giờ mới đúng ngữ nghĩa cũ. Hàng quét giảm còn ~92 000 và kết quả trùng khớp tuyệt đối với câu quét thẳng bảng giờ (sổ nợ `stale-perf`). Job rollup retention (gộp hàng giờ quá 92 ngày) không chạm bảng này: ngày bị gộp đã có tổng đúng từ lúc ghi.
+
+| Cột              | Kiểu         | Constraint                                   | Ghi chú                                                                 |
+| ---------------- | ------------ | -------------------------------------------- | ----------------------------------------------------------------------- |
+| id               | UUID         | PK                                           |                                                                         |
+| flag_id          | UUID         | FK → FeatureFlag ON DELETE CASCADE, NOT NULL |                                                                         |
+| environment_id   | UUID         | FK → Environment ON DELETE CASCADE, NOT NULL |                                                                         |
+| variant_key      | VARCHAR(100) | NOT NULL                                     |                                                                         |
+| eval_count       | BIGINT       | NOT NULL, DEFAULT 0                          | Tổng `eval_count` của các hàng giờ trong ngày                           |
+| bucket_day       | TIMESTAMPTZ  | NOT NULL                                     | 00:00 UTC của ngày (`date_trunc('day', bucket_hour, 'UTC')`)            |
+| last_bucket_hour | TIMESTAMPTZ  | NULLABLE                                     | `bucket_hour` lớn nhất trong ngày có `eval_count > 0`; NULL khi cả ngày toàn đếm 0 — câu đọc lọc `eval_count > 0` nên hàng đó không xuất hiện |
+
+```sql
+CREATE UNIQUE INDEX idx_evalstat_daily_bucket
+ON FlagEvaluationStatDaily (flag_id, environment_id, variant_key, bucket_day);
+```
+
 #### `ConfigChangeLog` — [ADR-05: outbox lan truyền cấu hình flag; v4: con trỏ là `config_version`]
 
 Append-only. Mỗi thay đổi cấu hình flag ghi **một dòng ở đây trong cùng transaction** với thay đổi thật, **sau** khi đã tăng `Environment.config_version` (thứ tự bắt buộc — ADR-05).
@@ -1887,6 +1917,7 @@ CREATE UNIQUE INDEX deployment_events_once_per_kind ON DeploymentEvent
 | FlagEnvConfig      | CASCADE theo FeatureFlag            |
 | FlagTargetingRule  | CASCADE theo FlagEnvConfig          |
 | FlagEvaluationStat | CASCADE theo FeatureFlag            |
+| FlagEvaluationStatDaily | CASCADE theo FeatureFlag       |
 | Segment            | ON DELETE CASCADE                   |
 | CapabilityBinding  | CASCADE theo DomainConfig           |
 | CapabilityPreference | ON DELETE CASCADE                 |

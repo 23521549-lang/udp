@@ -151,6 +151,75 @@ export async function seedEvalStats(
       bucketHour: row.bucketHour,
     })),
   });
+  // Bảng gộp theo ngày là hàm thuần của bảng giờ và ở production được
+  // `upsertStatsSql` duy trì trong cùng câu ghi — chèn thẳng bảng giờ mà
+  // không gộp ngày sẽ dựng một trạng thái production không bao giờ có, và
+  // câu đọc stale (đọc ngày trọn từ bảng ngày) sẽ không thấy dữ liệu này.
+  const byDay = new Map<
+    string,
+    {
+      flagId: string;
+      environmentId: string;
+      variantKey: string;
+      bucketDay: Date;
+      evalCount: bigint;
+      lastBucketHour: Date | null;
+    }
+  >();
+  for (const row of rows) {
+    const bucketDay = new Date(
+      Date.UTC(
+        row.bucketHour.getUTCFullYear(),
+        row.bucketHour.getUTCMonth(),
+        row.bucketHour.getUTCDate(),
+      ),
+    );
+    const key = `${row.flagId}|${row.environmentId}|${row.variantKey}|${bucketDay.toISOString()}`;
+    const group = byDay.get(key) ?? {
+      flagId: row.flagId,
+      environmentId: row.environmentId,
+      variantKey: row.variantKey,
+      bucketDay,
+      evalCount: 0n,
+      lastBucketHour: null,
+    };
+    group.evalCount += BigInt(row.evalCount);
+    if (
+      row.evalCount > 0 &&
+      (group.lastBucketHour === null || row.bucketHour > group.lastBucketHour)
+    ) {
+      group.lastBucketHour = row.bucketHour;
+    }
+    byDay.set(key, group);
+  }
+  for (const group of byDay.values()) {
+    const where = {
+      flagId_environmentId_variantKey_bucketDay: {
+        flagId: group.flagId,
+        environmentId: group.environmentId,
+        variantKey: group.variantKey,
+        bucketDay: group.bucketDay,
+      },
+    };
+    const existing = await admin.flagEvaluationStatDaily.findUnique({
+      where,
+      select: { lastBucketHour: true },
+    });
+    const lastBucketHour =
+      existing?.lastBucketHour != null &&
+      (group.lastBucketHour === null ||
+        existing.lastBucketHour > group.lastBucketHour)
+        ? existing.lastBucketHour
+        : group.lastBucketHour;
+    await admin.flagEvaluationStatDaily.upsert({
+      where,
+      create: { ...group, lastBucketHour },
+      update: {
+        evalCount: { increment: group.evalCount },
+        lastBucketHour,
+      },
+    });
+  }
 }
 
 /**

@@ -672,6 +672,7 @@ model Environment {
   sdkKeys            SdkKey[]
   flagEnvConfigs     FlagEnvConfig[]
   evaluationStats    FlagEvaluationStat[]
+  evaluationStatsDaily FlagEvaluationStatDaily[]
   rolloutSessions    RolloutSession[]
   changeLog          ConfigChangeLog[]
   capabilityBindings CapabilityBinding[]
@@ -985,6 +986,7 @@ model FeatureFlag {
   defaultVariant FlagVariant?         @relation("FlagDefaultVariant", fields: [defaultVariantId], references: [id], onDelete: Restrict)
   envConfigs     FlagEnvConfig[]
   evalStats      FlagEvaluationStat[]
+  evalStatsDaily FlagEvaluationStatDaily[]
 
   @@unique([projectId, key])
   @@index([projectId, lifecycleStatus])
@@ -1106,12 +1108,43 @@ model FlagEvaluationStat {
 
   @@unique([flagId, environmentId, variantKey, bucketHour])
   @@index([bucketHour])
-  /// Index phủ cho câu gộp của Cleanup Center (`staleAggregatesOf`): đủ năm cột
-  /// câu đọc cần nên Postgres đi index-only scan, không chạm heap. Đo CI
-  /// 01/12/2026 (sổ nợ stale-perf): không có nó, `/flags/stale` p95 513,8 ms
-  /// ở 864 000 hàng, vượt ngưỡng 500 ms.
-  @@index([flagId, environmentId, variantKey, bucketHour, evalCount])
   @@map("flag_evaluation_stats")
+}
+
+/// Bảng gộp theo NGÀY UTC của `flag_evaluation_stats` — một hàng cho mỗi
+/// (flag, environment, variant, ngày), duy trì trong cùng câu ghi với bảng
+/// giờ (`upsertStatsSql`) nên không bao giờ lệch khỏi nó.
+///
+/// Vì sao có bảng này: câu gộp của Cleanup Center (`staleAggregatesOf`) quét
+/// cửa sổ 30 ngày ở độ phân giải giờ — 864 000 hàng ở 200 flag × 3 env ×
+/// 2 variant. Đo CI 01/12/2026 (sổ nợ stale-perf): p95 `/flags/stale`
+/// 513,8 ms khi quét thẳng bảng giờ, và index phủ 5 cột làm nó CHẬM HƠN
+/// (659,4 ms ở vòng đi-về database nhanh hơn) vì planner chọn index-only
+/// scan một luồng thay vì quét song song — đúng cảnh báo đã ghi ở
+/// `staleAggregatesOf`. Bảng ngày rút hàng quét xuống ~92 000: các ngày
+/// trọn đọc từ đây, chỉ ba ngày chứa ngưỡng 30/14/7 ngày đọc hàng giờ.
+///
+/// `lastBucketHour` là `bucket_hour` lớn nhất trong ngày có `eval_count > 0`
+/// (NULL khi cả ngày toàn đếm 0) — câu đọc cần `max(bucket_hour)` trên các
+/// hàng đếm dương, và hàng ngày toàn đếm 0 bị lọc bởi `eval_count > 0`
+/// nên NULL không bao giờ lọt vào kết quả.
+model FlagEvaluationStatDaily {
+  id             String    @id @default(uuid()) @db.Uuid
+  flagId         String    @map("flag_id") @db.Uuid
+  environmentId  String    @map("environment_id") @db.Uuid
+  variantKey     String    @map("variant_key") @db.VarChar(100)
+  evalCount      BigInt    @default(0) @map("eval_count")
+  bucketDay      DateTime  @map("bucket_day") @db.Timestamptz(3)
+  lastBucketHour DateTime? @map("last_bucket_hour") @db.Timestamptz(3)
+
+  flag        FeatureFlag @relation(fields: [flagId], references: [id], onDelete: Cascade)
+  environment Environment @relation(fields: [environmentId], references: [id], onDelete: Cascade)
+
+  @@unique([flagId, environmentId, variantKey, bucketDay])
+  /// Index phủ cho nhánh ngày của `staleAggregatesOf`: đủ cột câu đọc cần
+  /// nên Postgres đi index-only scan trên ~35 000 hàng thay vì chạm heap.
+  @@index([flagId, environmentId, variantKey, bucketDay, evalCount, lastBucketHour])
+  @@map("flag_evaluation_stats_daily")
 }
 
 /// ADR-05 tầng 2 — Outbox lan truyền thay đổi cấu hình.
