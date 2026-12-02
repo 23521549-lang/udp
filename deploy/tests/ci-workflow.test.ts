@@ -472,13 +472,14 @@ describe("Publish SDK (Plan #62)", () => {
     expect(measureStep?.run).toContain(
       "inputs.measure_stale_only && '--stale-only'",
     );
-    // [E4-segment] Bước segment đứng SAU bộ ba Phase 1, trần riêng 150 phút
-    // trong trần job 300 (90 + 150 + 30 E3 + dựng/tháo database); lượt
-    // stale-only bỏ qua nó.
+    // [E4-segment] Bước segment đứng SAU bộ ba Phase 1, trần riêng 210 phút
+    // trong trần job 360 (90 + 210 + 30 E3 + dựng/tháo database); lượt
+    // stale-only bỏ qua nó. Trần 210 theo số thật run 46874274143: 34/36 ô
+    // trong 150 phút, tổng cần ≈165 phút trên runner.
     const segment = measure.steps.find((s) =>
       s.run?.includes("scratch-measure --segment"),
     );
-    expect(segment?.["timeout-minutes"]).toBe(150);
+    expect(segment?.["timeout-minutes"]).toBe(210);
     expect(segment?.if).toContain("!inputs.measure_stale_only");
     // [E3] Bước E3 đứng sau segment, trần riêng 30 phút: hai nhánh stats
     // phải cùng một phiên nên chúng nằm trong một bước duy nhất này.
@@ -487,7 +488,7 @@ describe("Publish SDK (Plan #62)", () => {
     );
     expect(e3?.["timeout-minutes"]).toBe(30);
     expect(e3?.if).toContain("!inputs.measure_stale_only");
-    expect(measure["timeout-minutes"]).toBe(300);
+    expect(measure["timeout-minutes"]).toBe(360);
     const upload = measure.steps.find((s) =>
       s.uses?.startsWith("actions/upload-artifact"),
     );

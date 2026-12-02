@@ -208,9 +208,9 @@ jobs:
     name: measure — E4, flag-list, stale-perf on a scratch database
     runs-on: ubuntu-24.04
     if: github.event_name == 'workflow_dispatch'
-    # 90 (bộ ba Phase 1) + 150 (E4-segment) + 30 (E3) + dựng/tháo database
+    # 90 (bộ ba Phase 1) + 210 (E4-segment) + 30 (E3) + dựng/tháo database
     # và cài đặt
-    timeout-minutes: 300
+    timeout-minutes: 360
     # Chung ngân sách 60 kết nối của project CI với job `test`: một lượt đã
     # dùng ~33 — xếp hàng sau nó, không chạy song song (xem job `test`).
     concurrency:
@@ -262,16 +262,15 @@ jobs:
         timeout-minutes: 90
         run: pnpm --filter @udp/db scratch-measure ${{ inputs.measure_stale_only && '--stale-only' || '' }}
       # [E4-segment] 36 ô (3 env × 3 cỡ × 2 mode × 2 notify, R6) × 50 lần +
-      # burst V22 ở các ô delta. Trần theo số đo tại chỗ 01/12/2026: nền rỗi
-      # 36 × 120 s = 72 phút là phần lớn nhất; ô 4 MiB p50 ~1,7 s/lần nên
-      # 12 ô × 50 ≈ 20 phút; 1 MiB ≈ 13 phút, 1 KiB ≈ 7 phút; dựng fixture,
-      # khởi động S2 và burst ≈ 6 phút — tổng ≈ 118 phút, 150 = ×1,27.
-      # Sửa theo số thật sau dispatch đầu.
+      # burst V22 ở các ô delta. Trần theo số thật của dispatch đầu (run
+      # 46874274143, 02/12/2026): trần cũ 150 (suy từ số tại chỗ ≈118 phút)
+      # bị chạm khi mới xong 34/36 ô — nhịp ô cuối 5–5,5 phút/ô nên tổng
+      # cần ≈165 phút trên runner; 210 = ×1,27 trên số thật đó.
       - name: đo E4-segment trên database scratch
         id: measure-segment
-        # Lượt đo lại hẹp stale-only bỏ qua bước segment (~118 phút).
+        # Lượt đo lại hẹp stale-only bỏ qua bước segment (~165 phút).
         if: env.DATABASE_URL_DIRECT != '' && !inputs.measure_stale_only
-        timeout-minutes: 150
+        timeout-minutes: 210
         run: pnpm --filter @udp/db scratch-measure --segment
       # [E3] E3-quiet (remote arm trên database scratch) rồi hai nhánh
       # E3-stats liên tiếp trong cùng một bước — sổ nợ đòi hai nhánh stats
