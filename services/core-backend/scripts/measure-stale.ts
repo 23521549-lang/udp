@@ -20,7 +20,7 @@
 
 import { performance } from "node:perf_hooks";
 import { parseArgs } from "node:util";
-import { env } from "@udp/config";
+import { env, RATE_LIMIT } from "@udp/config";
 import { createPrismaClient } from "@udp/db";
 import {
   measureGeometry,
@@ -178,7 +178,22 @@ async function main(): Promise<void> {
       warmup: WARMUP,
       thresholdMs: THRESHOLD_MS,
     };
+    let firstShape = true;
     for (const [name, call] of Object.entries(shapes)) {
+      if (!firstShape) {
+        // Limiter chung của app là RATE_LIMIT.general (300 request/60 s): mỗi
+        // phép đo 205 request, hai phép đo nối nhau trong cùng một cửa sổ sẽ
+        // vượt trần và route thứ hai nhận 429 thay vì số đo. Route càng
+        // nhanh, request càng dồn trong một cửa sổ — lỗi này chỉ lộ khi
+        // stale xuống ~100 ms (dispatch 46806584528). Chờ hết một cửa sổ để
+        // mỗi phép đo bắt đầu ở bucket trống; khoảng chờ nằm ngoài mọi mẫu.
+        const waitMs = RATE_LIMIT.general.windowMs + 1_000;
+        console.log(
+          `chờ ${String(waitMs)} ms cho cửa sổ rate-limit trống trước phép đo ${name}`,
+        );
+        await new Promise((resolve) => setTimeout(resolve, waitMs));
+      }
+      firstShape = false;
       for (let i = 0; i < WARMUP; i += 1) await call();
       const samples: number[] = [];
       for (let i = 0; i < RUNS; i += 1) {
