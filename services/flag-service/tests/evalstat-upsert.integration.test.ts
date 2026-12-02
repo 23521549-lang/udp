@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "../src/core/db.js";
 import {
   createStatsRepository,
+  staleAggregatesOf,
   upsertStatsSql,
 } from "../src/modules/stats/stats.repository.js";
 import type { StatsRow } from "../src/modules/stats/stats.aggregator.js";
@@ -223,5 +224,130 @@ describe("upsertStatsSql trên database thật", () => {
       ["1"],
       [BUCKET.toISOString()],
     ]);
+  });
+});
+
+const rowAt = (
+  environmentId: string,
+  variant: string,
+  count: number,
+  bucketHourIso: string,
+): StatsRow => ({
+  environmentId,
+  flagKey: FLAG_KEY,
+  variant,
+  count,
+  bucketHour: new Date(bucketHourIso).getTime(),
+});
+
+const dailyRowsOf = (fixture: Fixture) =>
+  admin.flagEvaluationStatDaily.findMany({
+    where: { flagId: fixture.flagId },
+    select: {
+      environmentId: true,
+      variantKey: true,
+      evalCount: true,
+      bucketDay: true,
+      lastBucketHour: true,
+    },
+    orderBy: [{ bucketDay: "asc" }, { variantKey: "asc" }],
+  });
+
+describe("bảng gộp theo ngày đi cùng câu ghi giờ", () => {
+  it("lô qua hai ngày: bảng ngày khớp tổng bảng giờ, lastBucketHour là giờ đếm dương cuối", async () => {
+    const solo = await makeFixture("daily");
+    await repository.upsertBatch([
+      rowAt(solo.envIds[0], "on", 3, "2026-09-20T04:00:00.000Z"),
+      rowAt(solo.envIds[0], "on", 4, "2026-09-20T23:00:00.000Z"),
+      rowAt(solo.envIds[0], "on", 5, "2026-09-21T00:00:00.000Z"),
+      // Hàng đếm 0 ở giờ muộn nhất của ngày 21: không được kéo
+      // lastBucketHour qua nó, và không cộng gì vào tổng.
+      rowAt(solo.envIds[0], "on", 0, "2026-09-21T09:00:00.000Z"),
+      rowAt(solo.envIds[0], "zero", 0, "2026-09-21T10:00:00.000Z"),
+    ]);
+    // Lô sau cộng dồn vào cùng ngày 20.
+    await repository.upsertBatch([
+      rowAt(solo.envIds[0], "on", 10, "2026-09-20T05:00:00.000Z"),
+    ]);
+
+    const daily = await dailyRowsOf(solo);
+    const onDay20 = daily.find(
+      (r) =>
+        r.variantKey === "on" &&
+        r.bucketDay.toISOString() === "2026-09-20T00:00:00.000Z",
+    );
+    expect(onDay20?.evalCount).toBe(17n);
+    expect(onDay20?.lastBucketHour?.toISOString()).toBe(
+      "2026-09-20T23:00:00.000Z",
+    );
+    const onDay21 = daily.find(
+      (r) =>
+        r.variantKey === "on" &&
+        r.bucketDay.toISOString() === "2026-09-21T00:00:00.000Z",
+    );
+    expect(onDay21?.evalCount).toBe(5n);
+    expect(onDay21?.lastBucketHour?.toISOString()).toBe(
+      "2026-09-21T00:00:00.000Z",
+    );
+    const zeroDay21 = daily.find((r) => r.variantKey === "zero");
+    expect(zeroDay21?.evalCount).toBe(0n);
+    expect(zeroDay21?.lastBucketHour).toBeNull();
+
+    // CASCADE như bảng giờ.
+    await admin.featureFlag.delete({ where: { id: solo.flagId } });
+    expect(await dailyRowsOf(solo)).toEqual([]);
+    await disposeProject(admin, solo.projectId);
+  });
+});
+
+describe("staleAggregatesOf trên bảng ngày + giờ biên", () => {
+  it("ba ngưỡng không căn ngày: tổng ba cửa sổ và lastEvaluatedAt khớp phép tính tay", async () => {
+    const solo = await makeFixture("stale-agg");
+    const env = solo.envIds[0];
+    // Cửa sổ: unused 01/09 12:30, settled 17/09 12:30, guard 24/09 12:30.
+    const window = {
+      unusedSince: new Date("2026-09-01T12:30:00.000Z"),
+      settledSince: new Date("2026-09-17T12:30:00.000Z"),
+      guardSince: new Date("2026-09-24T12:30:00.000Z"),
+    };
+    await repository.upsertBatch([
+      // Trước unusedSince cùng ngày: thuộc về không cửa sổ nào.
+      rowAt(env, "edge", 100, "2026-09-01T12:00:00.000Z"),
+      // Sau unusedSince cùng ngày: chỉ cửa sổ unused.
+      rowAt(env, "edge", 1, "2026-09-01T13:00:00.000Z"),
+      // Ngày trọn giữa unused và settled: chỉ cửa sổ unused.
+      rowAt(env, "edge", 2, "2026-09-10T05:00:00.000Z"),
+      // Ngày settled, trước ngưỡng: cửa sổ unused, không settled.
+      rowAt(env, "edge", 4, "2026-09-17T12:00:00.000Z"),
+      // Ngày settled, sau ngưỡng: unused + settled.
+      rowAt(env, "edge", 8, "2026-09-17T13:00:00.000Z"),
+      // Ngày trọn giữa settled và guard: unused + settled.
+      rowAt(env, "edge", 16, "2026-09-20T05:00:00.000Z"),
+      // Ngày guard, trước ngưỡng: unused + settled, không guard.
+      rowAt(env, "edge", 32, "2026-09-24T12:00:00.000Z"),
+      // Ngày guard, sau ngưỡng: cả ba cửa sổ.
+      rowAt(env, "edge", 64, "2026-09-24T13:00:00.000Z"),
+      // Ngày trọn sau guard: cả ba cửa sổ.
+      rowAt(env, "edge", 128, "2026-09-30T05:00:00.000Z"),
+      // Đếm 0 ở giờ muộn nhất: lastEvaluatedAt không được qua nó.
+      rowAt(env, "edge", 0, "2026-10-01T05:00:00.000Z"),
+      // Nhóm toàn đếm 0: không xuất hiện.
+      rowAt(env, "zero", 0, "2026-09-20T05:00:00.000Z"),
+    ]);
+
+    const rows = await staleAggregatesOf(prisma, [solo.flagId], window);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      flagId: solo.flagId,
+      environmentId: env,
+      variantKey: "edge",
+      countUnusedWindow: 1 + 2 + 4 + 8 + 16 + 32 + 64 + 128,
+      countSettledWindow: 8 + 16 + 32 + 64 + 128,
+      countGuardWindow: 64 + 128,
+    });
+    expect(rows[0]?.lastEvaluatedAt.toISOString()).toBe(
+      "2026-09-30T05:00:00.000Z",
+    );
+    await disposeProject(admin, solo.projectId);
   });
 });
