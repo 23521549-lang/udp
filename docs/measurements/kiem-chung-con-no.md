@@ -1482,16 +1482,31 @@ vm-restore`; (8) sau 7 ngày, đọc Metrics của máy trên Console: bộ nh�
 
 ## sdk-publish-real — hai gói SDK thật sự nằm trên npm và PyPI, và Golden Path cài được từ registry
 
-- **Vì sao nợ:** Plan #62 đo được mọi thứ đo được **không cần tài khoản registry**: artifact npm dựng bằng
-  `scripts/pack.ts` và **khẳng định hợp đồng** (11 tệp, manifest không `private`, không `@udp/*`, không `scripts`,
-  `exports` đúng `.` và `./metrics`), `npm publish --dry-run` trên chính tarball đó nhận (`total files: 11`),
-  artifact PyPI qua `twine check --strict` và bốn phép kiểm giấy phép, `THIRD_PARTY_NOTICES` khớp `metafile` của
-  bundle, và cấu trúc hai workflow được `deploy/tests/ci-workflow.test.ts` canh. Chưa đo: **một lượt publish thật**.
+- **Vì sao VẪN nợ:** không còn — lượt publish thật đã chạy xong và cả năm thứ (a)–(e) dưới đây đã được chứng
+  minh trên registry thật (bullet kế tiếp). Trước đó, Plan #62 đo được mọi thứ đo được **không cần tài khoản
+  registry**: artifact npm dựng bằng `scripts/pack.ts` và **khẳng định hợp đồng** (11 tệp, manifest không
+  `private`, không `@udp/*`, không `scripts`, `exports` đúng `.` và `./metrics`), `npm publish --dry-run` trên
+  chính tarball đó nhận (`total files: 11`), artifact PyPI qua `twine check --strict` và bốn phép kiểm giấy
+  phép, `THIRD_PARTY_NOTICES` khớp `metafile` của bundle, và cấu trúc hai workflow được
+  `deploy/tests/ci-workflow.test.ts` canh. Thứ còn thiếu khi ấy: **một lượt publish thật**.
   Năm thứ chỉ tài khoản chủ repo chứng minh được: (a) tên `udp-openfeature` trên npm còn trống và lấy được — **bản trước của dòng này nói "scope `@udp`", và phép đo ngày 04/10 đã **bác** nó: npm trả `The organization name 'udp' is not available` vì đã có package `udp@1.0.0`, và org với package dùng chung một không gian tên. Bài học: **cả bốn phép kiểm hôm 03/10 đều mù** đúng thứ đã chặn — chúng hỏi "scope này có gói nào chưa", không hỏi "có package KHÔNG SCOPE nào tên `udp` chưa";** (b) provenance
   của npm **được registry nhận** — phép khớp `repository.url` với repo đã build là ở registry và **case-sensitive**,
   client không kiểm được; (c) attestation PEP 740 của PyPI sinh ra thật; (d) `pip install udp-openfeature` và
   `npm install` trên cây Golden Path sinh ra **chạy được** từ registry; (e) chốt duyệt tay của hai environment hoạt
   động.
+- **Đã phát hành (02/12/2026):** tag `sdk-v0.1.0` trỏ `1682a6d`; lượt `publish.yml` `46676812350` kết luận
+  **success** toàn bộ (`gate` → `build-npm`/`build-pypi` → `npm` → `pypi`), npm lên registry 07:52 UTC, PyPI
+  07:54 UTC — trước hạn trusted publisher 20:01 UTC cùng ngày. Đối chiếu năm thứ: (a) tên lấy được — bootstrap
+  `0.0.1` giữ tên ngày 30/11/2026 rồi `npm deprecate`, `0.1.0` nay là `latest`; (b) provenance được registry
+  nhận — `npm view udp-openfeature version` → `0.1.0`, `dist.attestations` mang SLSA
+  `https://slsa.dev/provenance/v1`; (c) attestation PEP 740 sinh ra thật — endpoint integrity của PyPI cho
+  wheel `udp_openfeature-0.1.0-py3-none-any.whl` trả 200; (d) cài đặt từ registry chạy được, kiểm lại ngày
+  02/12/2026: `npm install udp-openfeature@0.1.0` trong project trắng chạy, `npm audit signatures` xác minh
+  được cả chữ ký registry lẫn attestation (3 gói mỗi loại), `require('udp-openfeature')` nạp được
+  `UDPFeatureFlagProvider`; `pip install udp-openfeature==0.1.0` trong venv trắng chạy và `import
+udp_openfeature` được — không 404 ở cả hai phía; (e) chốt duyệt tay hoạt động — hai job phát hành đứng chờ
+  Required reviewers của `release-npm`/`release-pypi` rồi mới chạy sau khi chủ repo duyệt. **ĐẠT** theo đúng
+  tiêu chí ở trường Đạt dưới đây.
 - **Tiền đề:** một tài khoản npm (bật 2FA) và một tài khoản PyPI của chủ repo. **Và một bất đối xứng của hai
   registry phải nhớ:** npm **không** cho đăng ký trusted publisher cho một gói **chưa tồn tại**, nên lượt đầu phải
   là một `npm publish` **bằng tay**; PyPI thì có "pending publisher" nên không cần bước tay nào — nhưng pending
@@ -1560,10 +1575,10 @@ vm-restore`; (8) sau 7 ngày, đọc Metrics của máy trên Console: bộ nh�
 - **Tài nguyên:** hai tài khoản miễn phí, không máy nào. Chi phí thật là **không thu hồi được**: một version đã
   đăng thì không xoá sạch được ở cả hai registry, nên bước 3 và lượt tag chỉ làm sau khi `publish-rehearsal.yml`
   (chạy tay, cùng số version) đã xanh.
-- **Ảnh hưởng tới kết luận:** câu "Golden Path phủ Node.js và Python" (§6.8) hiện đúng về **mã**, chưa đúng về
-  **cài đặt**: `PROVIDER_RELEASE = "^0.1.0"` và `udp-openfeature[metrics]>=0.1,<1` trỏ tới hai gói chưa tồn tại,
-  nên một người dùng đi hết Golden Path hôm nay nhận 404 ở `npm install`. Đó là một đường đi của sản phẩm đang
-  đứt, và nó chỉ liền sau món nợ này. Mọi mệnh đề khác của §6.8 về đóng gói thì đã đo xong.
+- **Ảnh hưởng tới kết luận:** câu "Golden Path phủ Node.js và Python" (§6.8) nay đúng cả về **cài đặt**:
+  `PROVIDER_RELEASE = "^0.1.0"` và `udp-openfeature[metrics]>=0.1,<1` phân giải tới hai gói thật trên registry,
+  nên một người dùng đi hết Golden Path cài được mà không nhận 404. Đường đi của sản phẩm đã liền; mọi mệnh đề
+  khác của §6.8 về đóng gói thì đã đo xong từ trước.
 
 ## ci-github-green — CI xanh thật trên runner GitHub, trên PR rồi sau merge
 
