@@ -276,12 +276,8 @@ có địa chỉ.
 
 ## stale-perf — p95 của `/flags/stale` và `/flags?include=stats` ở 864 000 hàng
 
-- **Vì sao VẪN nợ:** số chính thức đầu-cuối HTTP ở hình học triển khai đã có
-  (01/12/2026, dưới đây): `/flags?include=stats` đạt, nhưng `/flags/stale` p95
-  513,8 ms vượt ngưỡng 500 ms. Lần sửa đầu (song song hoá + index phủ, PR #13)
-  đã đo lại hai lượt và vẫn chưa đạt (659,4 ms ở hình học database nhanh hơn
-  lượt gốc) nên đã leo thang sang bảng gộp theo ngày theo verdict đăng ký
-  trước — phần còn nợ là verdict của lượt đo sau bảng gộp đó.
+- **Vì sao VẪN nợ:** không còn — bảng gộp theo ngày (PR #15) đã đo ở hình
+  học chính thức và **ĐẠT** cả hai route (02/12/2026, dưới đây).
 - **Đã đo (23/09/2026, 864 000 hàng = 200 flag × 3 env × 2 variant × 30 ngày × 24 giờ,
   `VACUUM (ANALYZE)` xong, mỗi câu 6 lần):**
 
@@ -355,6 +351,22 @@ có địa chỉ.
   bảng gộp theo ngày — đã leo thang (đề xuất
   `docs/ban-giao/de-xuat-stale-daily-rollup-2026-12-01.md`); index phủ bị
   bỏ trong cùng thay đổi đó.
+- **Đã đo (02/12/2026, sau PR #15 — bảng `flag_evaluation_stats_daily` duy
+  trì trong cùng câu ghi, câu đọc chỉ quét hàng giờ ở ba ngày chứa ngưỡng;
+  ba dispatch stale-only trên `e6bbe00`, `rowsSeeded` đúng 864 000 cả ba):**
+  run `46806584528` cho `/flags/stale` p95 **107,3 ms** nhưng script đo chết
+  ở phép đo thứ hai vì 429 (limiter chung 300 request/60 s; route nhanh hơn
+  làm request dồn trong một cửa sổ) nên không có file raw — script đã sửa
+  chờ hết một cửa sổ giữa hai phép đo (PR #16). Run `46823257913`
+  (`raw/stale-perf-20261202-0628.json`, round-trip 68,4 ms): stale p95
+  569,3 ms, stats p95 552,7 ms — hình học suy giảm (round-trip gấp 26 lần
+  lượt verdict), không so được. Run `46830207364`
+  (`raw/stale-perf-20261202-0722.json`, round-trip 2,6 ms — bằng lượt
+  2223): `/flags/stale` p50 108,1 ms, p95 **136,6 ms — ĐẠT** (p99 150,8
+  ms); `/flags?include=stats` p50 139,8 ms, p95 **158,4 ms — ĐẠT**. So
+  cùng hình học 2,6 ms: stale 659,4 → 136,6 ms (nhanh hơn 4,8 lần); câu
+  gộp không còn quét 864 000 hàng giờ mà đọc ngày trọn từ bảng ngày
+  (~36 000 hàng) cộng ba ngày biên ở độ phân giải giờ.
 - **Tiền đề:** runner cùng vùng với database (project `udp-ci`, như E4-ci) và một
   công cụ lấy phân vị HTTP.
 - **Lệnh:** dựng dữ liệu bằng 30 câu (mỗi câu một ngày) trên một project dùng-một-lần:
