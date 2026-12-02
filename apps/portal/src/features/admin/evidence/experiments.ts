@@ -138,7 +138,7 @@ export const EXPERIMENTS: readonly Experiment[] = [
     group: "extra",
     supports: [],
     source: "raw",
-    debts: ["stale-perf"],
+    debts: [],
   },
   /**
    * [Plan #61 61d-3b] Policy admission sinh ra có hợp lệ theo CRD THẬT của Kyverno không — bằng chứng của C2 (lớp
