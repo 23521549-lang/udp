@@ -773,9 +773,19 @@ function RecentFailedJobs() {
       <ErrorState error={failed.error} onRetry={() => void failed.refetch()} />
     );
   }
+  // Hai danh sách lấy riêng (hai query, hai thời điểm — khoá cache chung với tab Job lỗi, `staleTime`
+  // 30s): một job đổi state giữa hai lần lấy sẽ có mặt ở cả hai danh sách. Gộp phải khử trùng theo id,
+  // giữ bản mới nhất (đã sort `updatedAt` giảm dần nên bản đầu tiên là mới nhất). Đổi key thành
+  // `${id}-${state}` chỉ giấu cảnh báo React mà vẫn render cùng job hai lần.
+  const seen = new Set<string>();
   const recent = lists
     .flatMap((q) => q.data?.jobs ?? [])
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .filter((j) => {
+      if (seen.has(j.id)) return false;
+      seen.add(j.id);
+      return true;
+    })
     .slice(0, RECENT_FAILED_JOBS);
   if (recent.length === 0) return <p className="c3">{m.noFailedJobs}</p>;
   return (

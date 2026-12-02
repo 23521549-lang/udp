@@ -395,6 +395,24 @@ describe("Bảng điều khiển: Tổng quan", () => {
       ),
     ).toBeInTheDocument();
   });
+
+  it("cùng job ở cả hai danh sách (hai snapshot lệch nhau) ⇒ mỗi job chỉ hiện một lần", async () => {
+    useAdminHandlers();
+    // Hai snapshot lệch nhau: mock không lọc theo state, trả cùng một danh sách cho cả hai lượt hỏi
+    // (như khi một job đổi state giữa hai lần lấy, hoặc một danh sách lấy từ cache cũ) — không có
+    // bản sửa, cùng job render hai lần và React báo trùng key `52ea9adb-…` (job đầu tiên của golden).
+    server.use(
+      http.get(`${API}/admin/jobs`, () =>
+        HttpResponse.json(golden("GET /admin/jobs")),
+      ),
+    );
+    renderApp("/admin/overview", { user: ADMIN });
+    const list = await screen.findByRole("list", {
+      name: "Job lỗi gần nhất",
+    });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(5);
+    expect(within(list).getAllByText("p-3914a67c")).toHaveLength(1);
+  });
 });
 
 describe("danh sách quản trị: trang và bộ lọc trên URL", () => {
