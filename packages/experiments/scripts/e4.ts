@@ -17,13 +17,13 @@ import request from "supertest";
 import {
   buildSegmentUserIds,
   counterValue,
+  createResultWriter,
   measureGeometry,
   expectedPath,
   observedPath,
   round,
   scrape,
   summarize,
-  writeResult,
 } from "../src/index.js";
 
 /**
@@ -737,8 +737,41 @@ async function cell(
   }
 }
 
+const method = {
+  start:
+    WRITE === "segment"
+      ? "gửi PUT /internal/segments/:id (S2), luân phiên hai biến thể cùng cỡ byte"
+      : "gửi PATCH /internal/flag-envs/:id (S2)",
+  end: "provider phát CONFIGURATION_CHANGED chứa f0",
+  runsPerCell: RUNS,
+  eventTimeoutMs,
+  jitter: "U(0, 1 s) giữa hai lần",
+  idleBaselineSeconds: BASELINE_SECONDS,
+  queries:
+    "delta udp_flag_db_queries_total trong [t0, t2+300ms] trừ tốc độ nền × độ dài cửa sổ (sự kiện Prisma: COMMIT có, BEGIN không; kênh LISTEN không đếm)",
+  serverBytes: "delta udp_flag_sse_bytes_total{event=snapshot|flag_changed}",
+  sdkBytes: "byte body provider nhận qua fetch (SSE + /sdk/config)",
+  ...(WRITE === "segment"
+    ? {
+        segmentBytes:
+          "octet_length(conditions::text) đúng bằng cỡ ô (kiểm bằng SQL lúc dựng fixture)",
+        path: "đường đi đọc từ delta hai bộ đếm SSE (snapshot tăng = snapshot; chỉ flag_changed tăng = delta); kỳ vọng theo luật ngân sách CHANGE_FEED.maxDeltaBytes trên byte lô đo bằng SQL (SUM octet_length(payload::text) của (vBefore, vAfter])",
+        burst:
+          "ô delta: SIGSTOP replica giữ stream, hai PUT qua replica thứ hai cùng cấu hình, SIGCONT; kỳ vọng too-large khi lô vượt ngân sách, changefeed_fallback_total đứng yên (V22), lần ghi flag nhỏ sau đó vẫn đi delta; freezeTooLong (>40 s) thì bằng chứng burst không dùng được",
+      }
+    : {}),
+};
+// Ghi từng phần sau mỗi ô: lượt đo bị giết giữa chừng (trần thời gian của CI)
+// vẫn còn raw các ô đã xong với `complete: false` — run 46874274143 mất trắng
+// 34/36 ô vì kết quả chỉ được ghi sau khi hết vòng lặp.
+const writer = createResultWriter(
+  WRITE === "segment" ? "E4-segment" : "E4",
+  measureGeometry(),
+  values.note,
+);
 const made: Fixture[] = [];
-const cells = [];
+const cells: Awaited<ReturnType<typeof cell>>[] = [];
+writer.writePartial({ method, cells });
 try {
   if (WRITE === "segment") await segmentFixtures(made);
   else await fixtures(made);
@@ -746,6 +779,7 @@ try {
     for (const mode of ["snapshot", "delta"] as const) {
       for (const notify of [true, false]) {
         cells.push(await cell(fixture, mode, notify));
+        writer.writePartial({ method, cells });
       }
     }
   }
@@ -753,37 +787,5 @@ try {
   for (const f of made) await f.project.dispose();
   await admin.$disconnect();
 }
-const file = writeResult(
-  WRITE === "segment" ? "E4-segment" : "E4",
-  measureGeometry(),
-  {
-    method: {
-      start:
-        WRITE === "segment"
-          ? "gửi PUT /internal/segments/:id (S2), luân phiên hai biến thể cùng cỡ byte"
-          : "gửi PATCH /internal/flag-envs/:id (S2)",
-      end: "provider phát CONFIGURATION_CHANGED chứa f0",
-      runsPerCell: RUNS,
-      eventTimeoutMs,
-      jitter: "U(0, 1 s) giữa hai lần",
-      idleBaselineSeconds: BASELINE_SECONDS,
-      queries:
-        "delta udp_flag_db_queries_total trong [t0, t2+300ms] trừ tốc độ nền × độ dài cửa sổ (sự kiện Prisma: COMMIT có, BEGIN không; kênh LISTEN không đếm)",
-      serverBytes:
-        "delta udp_flag_sse_bytes_total{event=snapshot|flag_changed}",
-      sdkBytes: "byte body provider nhận qua fetch (SSE + /sdk/config)",
-      ...(WRITE === "segment"
-        ? {
-            segmentBytes:
-              "octet_length(conditions::text) đúng bằng cỡ ô (kiểm bằng SQL lúc dựng fixture)",
-            path: "đường đi đọc từ delta hai bộ đếm SSE (snapshot tăng = snapshot; chỉ flag_changed tăng = delta); kỳ vọng theo luật ngân sách CHANGE_FEED.maxDeltaBytes trên byte lô đo bằng SQL (SUM octet_length(payload::text) của (vBefore, vAfter])",
-            burst:
-              "ô delta: SIGSTOP replica giữ stream, hai PUT qua replica thứ hai cùng cấu hình, SIGCONT; kỳ vọng too-large khi lô vượt ngân sách, changefeed_fallback_total đứng yên (V22), lần ghi flag nhỏ sau đó vẫn đi delta; freezeTooLong (>40 s) thì bằng chứng burst không dùng được",
-          }
-        : {}),
-    },
-    cells,
-  },
-  values.note,
-);
+const file = writer.writeFinal({ method, cells });
 console.log(`Đã ghi ${file}`);

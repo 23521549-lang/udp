@@ -104,6 +104,54 @@ const stamp = (d: Date): string => {
   return `${String(d.getFullYear())}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`;
 };
 
+export interface ResultWriter {
+  /** Đường dẫn tệp kết quả — cố định từ lúc tạo, mọi lần ghi đều ghi đè đúng tệp này */
+  file: string;
+  /** Ghi trạng thái dở dang (`complete: false`); trả đường dẫn file */
+  writePartial(data: unknown): string;
+  /** Ghi kết quả cuối (`complete: true`); trả đường dẫn file */
+  writeFinal(data: unknown): string;
+}
+
+/**
+ * Người ghi kết quả có ghi TỪNG PHẦN: tệp được chốt tên và môi trường một lần
+ * lúc tạo; mỗi lần ghi từng phần ghi đè cùng tệp với `complete: false`, lần ghi
+ * cuối đặt `complete: true`. Lượt đo dài bị giết giữa chừng (run 46874274143:
+ * trần 150 phút của bước segment) vẫn còn raw các ô đã xong trong artifact,
+ * thay vì mất trắng vì kết quả chỉ nằm trong bộ nhớ tới cuối vòng lặp. Chỉ
+ * tệp `complete: true` mới là bằng chứng verdict; tệp dở dang đọc được số ô
+ * đã xong nhưng không bao giờ được tính là lượt đo hoàn chỉnh.
+ *
+ * `dir` chỉ để test ghi vào thư mục tạm; mặc định là `RAW_DIR`.
+ */
+export function createResultWriter(
+  experiment: string,
+  geometry: string,
+  note?: string,
+  dir: string = RAW_DIR,
+): ResultWriter {
+  mkdirSync(dir, { recursive: true });
+  const at = new Date();
+  const file = join(dir, `${experiment}-${stamp(at)}.json`);
+  const env = environment(geometry, note);
+  const write = (data: unknown, complete: boolean): string => {
+    const body = {
+      experiment,
+      at: at.toISOString(),
+      environment: env,
+      complete,
+      data,
+    };
+    writeFileSync(file, `${JSON.stringify(body, null, 2)}\n`);
+    return file;
+  };
+  return {
+    file,
+    writePartial: (data) => write(data, false),
+    writeFinal: (data) => write(data, true),
+  };
+}
+
 /** Ghi kết quả; trả đường dẫn file. `note`: ghi chú của người đo (cờ `--note`) */
 export function writeResult(
   experiment: string,
@@ -111,17 +159,7 @@ export function writeResult(
   data: unknown,
   note?: string,
 ): string {
-  mkdirSync(RAW_DIR, { recursive: true });
-  const at = new Date();
-  const file = join(RAW_DIR, `${experiment}-${stamp(at)}.json`);
-  const body = {
-    experiment,
-    at: at.toISOString(),
-    environment: environment(geometry, note),
-    data,
-  };
-  writeFileSync(file, `${JSON.stringify(body, null, 2)}\n`);
-  return file;
+  return createResultWriter(experiment, geometry, note).writeFinal(data);
 }
 
 /** Hình học của mọi phép đo chạy trên máy dev này */
