@@ -466,20 +466,29 @@ describe("Publish SDK (Plan #62)", () => {
       }
     ).workflow_dispatch;
     expect(dispatch?.inputs?.["measure_stale_only"]?.default).toBe(false);
+    // Tách lượt đo theo phép đo: segment-only/E3-only bỏ qua bộ ba Phase 1
+    // (run 46874274143 đã có raw bộ ba success; đo lại chỉ tốn thời gian).
+    // Ba input loại trừ lẫn nhau, mặc định tắt hết nên dispatch thường đo đủ.
+    expect(dispatch?.inputs?.["measure_segment_only"]?.default).toBe(false);
+    expect(dispatch?.inputs?.["measure_e3_only"]?.default).toBe(false);
     const measureStep = measure.steps.find((s) =>
       s.run?.includes("scratch-measure"),
     );
     expect(measureStep?.run).toContain(
       "inputs.measure_stale_only && '--stale-only'",
     );
-    // [E4-segment] Bước segment đứng SAU bộ ba Phase 1, trần riêng 150 phút
-    // trong trần job 300 (90 + 150 + 30 E3 + dựng/tháo database); lượt
-    // stale-only bỏ qua nó.
+    expect(measureStep?.if).toContain("!inputs.measure_segment_only");
+    expect(measureStep?.if).toContain("!inputs.measure_e3_only");
+    // [E4-segment] Bước segment đứng SAU bộ ba Phase 1, trần riêng 210 phút
+    // trong trần job 360 (90 + 210 + 30 E3 + dựng/tháo database); lượt
+    // stale-only bỏ qua nó. Trần 210 theo số thật run 46874274143: 34/36 ô
+    // trong 150 phút, tổng cần ≈165 phút trên runner.
     const segment = measure.steps.find((s) =>
       s.run?.includes("scratch-measure --segment"),
     );
-    expect(segment?.["timeout-minutes"]).toBe(150);
+    expect(segment?.["timeout-minutes"]).toBe(210);
     expect(segment?.if).toContain("!inputs.measure_stale_only");
+    expect(segment?.if).toContain("!inputs.measure_e3_only");
     // [E3] Bước E3 đứng sau segment, trần riêng 30 phút: hai nhánh stats
     // phải cùng một phiên nên chúng nằm trong một bước duy nhất này.
     const e3 = measure.steps.find((s) =>
@@ -487,7 +496,8 @@ describe("Publish SDK (Plan #62)", () => {
     );
     expect(e3?.["timeout-minutes"]).toBe(30);
     expect(e3?.if).toContain("!inputs.measure_stale_only");
-    expect(measure["timeout-minutes"]).toBe(300);
+    expect(e3?.if).toContain("!inputs.measure_segment_only");
+    expect(measure["timeout-minutes"]).toBe(360);
     const upload = measure.steps.find((s) =>
       s.uses?.startsWith("actions/upload-artifact"),
     );
@@ -509,6 +519,10 @@ describe("Publish SDK (Plan #62)", () => {
       s.run?.includes("@udp/db scratch-drop"),
     );
     expect(drop?.if).toContain("always()");
+    // Lượt tách segment-only/E3-only skip bước bộ ba nhưng vẫn dựng database
+    // scratch — lưới dọn phải nhìn cả ba bước đo, không chỉ bước bộ ba.
+    expect(drop?.if).toContain("steps.measure-segment.outcome");
+    expect(drop?.if).toContain("steps.measure-e3.outcome");
     // Không secret nào khác ngoài 7 chuỗi của job test
     expect(JSON.stringify(measure.env)).toMatch(/secrets\.DATABASE_URL_DIRECT/);
   });

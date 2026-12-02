@@ -1,6 +1,7 @@
 export { percentile, round, summarize, type Summary } from "./stats.js";
 export {
   CI_GEOMETRY,
+  createResultWriter,
   DEV_GEOMETRY,
   environment,
   IN_PROCESS,
@@ -8,6 +9,7 @@ export {
   RAW_DIR,
   writeResult,
   type Environment,
+  type ResultWriter,
 } from "./results.js";
 export {
   blastEstimate,

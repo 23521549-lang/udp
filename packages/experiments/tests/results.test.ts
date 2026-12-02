@@ -1,0 +1,54 @@
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { createResultWriter } from "../src/results.js";
+
+/**
+ * Ghi kết quả từng phần: lượt đo dài bị giết giữa chừng vẫn còn raw các ô đã
+ * xong (`complete: false`) thay vì mất trắng — run 46874274143 bị trần 150
+ * phút giết ở ô 35/36 và không còn raw nào.
+ */
+
+interface ResultBody {
+  experiment: string;
+  at: string;
+  complete: boolean;
+  environment: { commit: string };
+  data: { cells: { n: number }[] };
+}
+
+const read = (file: string): ResultBody =>
+  JSON.parse(readFileSync(file, "utf8")) as ResultBody;
+
+describe("createResultWriter", () => {
+  it("dừng sau ô thứ 2: tệp còn đúng 2 ô với complete:false; ghi cuối đặt complete:true trên cùng tệp", () => {
+    const dir = mkdtempSync(join(tmpdir(), "udp-results-"));
+    const writer = createResultWriter("E4", "test", undefined, dir);
+    const cells: { n: number }[] = [];
+
+    writer.writePartial({ cells });
+    cells.push({ n: 1 });
+    writer.writePartial({ cells });
+    cells.push({ n: 2 });
+    const partialFile = writer.writePartial({ cells });
+
+    // Tiến trình bị giết tại đây: tệp trên đĩa phải giữ đúng trạng thái đã ghi
+    const partial = read(partialFile);
+    expect(partial.experiment).toBe("E4");
+    expect(partial.complete).toBe(false);
+    expect(partial.data.cells).toEqual([{ n: 1 }, { n: 2 }]);
+    expect(partial.environment.commit.length).toBeGreaterThanOrEqual(7);
+
+    // Ô tiếp theo vào bộ nhớ nhưng chưa ghi thì tệp vẫn là bản 2 ô
+    cells.push({ n: 3 });
+    expect(read(partialFile).data.cells).toHaveLength(2);
+
+    const finalFile = writer.writeFinal({ cells });
+    expect(finalFile).toBe(partialFile);
+    const final = read(finalFile);
+    expect(final.complete).toBe(true);
+    expect(final.data.cells).toEqual([{ n: 1 }, { n: 2 }, { n: 3 }]);
+    expect(final.at).toBe(partial.at);
+  });
+});
