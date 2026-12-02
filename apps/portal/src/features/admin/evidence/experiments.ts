@@ -38,6 +38,7 @@ export type ExperimentId =
   | "E16"
   | "I34"
   | "portal-pagination"
+  | "stale-perf"
   | "kyverno-crd"
   | "chart-values";
 
@@ -86,7 +87,7 @@ export const EXPERIMENTS: readonly Experiment[] = [
     group: "base",
     supports: [],
     source: "raw",
-    debts: ["E4-ci", "E4-segment"],
+    debts: ["E4-segment"],
   },
   { id: "E7", group: "base", supports: [], source: "raw", debts: [] },
   { id: "E9", group: "base", supports: [], source: "raw", debts: ["E9"] },
@@ -130,7 +131,14 @@ export const EXPERIMENTS: readonly Experiment[] = [
     group: "extra",
     supports: [],
     source: "raw",
-    debts: ["portal-pagination"],
+    debts: [],
+  },
+  {
+    id: "stale-perf",
+    group: "extra",
+    supports: [],
+    source: "raw",
+    debts: ["stale-perf"],
   },
   /**
    * [Plan #61 61d-3b] Policy admission sinh ra có hợp lệ theo CRD THẬT của Kyverno không — bằng chứng của C2 (lớp

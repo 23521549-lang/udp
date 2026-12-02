@@ -158,7 +158,12 @@ export const evidenceMessages = defineMessages({
       "portal-pagination": {
         title: "Danh sách flag của Portal",
         proves:
-          "Một trang danh sách (200 flag × 3 env) trả trong 500 ms. Số hiện tại CHƯA ĐẠT, ghi đúng như đo.",
+          "Một trang danh sách (200 flag × 3 env) trả trong 500 ms. Đo ở hình học CI: p95 98,9 ms, đạt.",
+      },
+      "stale-perf": {
+        title: "Flag lâu không dùng ở 864 000 hàng thống kê",
+        proves:
+          "Hai route thống kê trả p95 trong 500 ms khi bảng giờ có 864 000 hàng. Số hiện tại CHƯA ĐẠT, ghi đúng như đo.",
       },
       "kyverno-crd": {
         title: "Policy admission hợp lệ theo CRD thật",
@@ -424,7 +429,12 @@ export const evidenceMessages = defineMessages({
       "portal-pagination": {
         title: "Portal flag list",
         proves:
-          "One list page (200 flags × 3 environments) answers within 500 ms. The current figure does NOT meet it, and is shown as measured.",
+          "One list page (200 flags × 3 environments) answers within 500 ms. Measured at CI geometry: p95 98.9 ms, meets it.",
+      },
+      "stale-perf": {
+        title: "Stale flags at 864,000 statistic rows",
+        proves:
+          "Both statistics routes answer at p95 within 500 ms with 864,000 hourly rows. The current figure does NOT meet it, and is shown as measured.",
       },
       "kyverno-crd": {
         title: "Admission policy valid against the real CRD",

@@ -98,16 +98,23 @@ có địa chỉ.
 
 ## E4-ci — lan truyền cấu hình ở hình học CI
 
-- **Vì sao nợ:** trên máy dev, RTT tới database Singapore (40–60 ms mỗi truy vấn)
-  chiếm phần lớn độ trễ và lấn át khác biệt NOTIFY/không NOTIFY mà E4 muốn chứng minh.
-  Số dev-geometry nằm ở `raw/E4-*.json`.
+- **Vì sao VẪN nợ:** không còn — mục này đã trả xong ở hình học CI (số dưới đây).
+  Phần segment của E4 nằm ở mục `E4-segment` riêng.
+- **Đã đo (01/12/2026, runner CI cùng vùng với database, run 46710386629, commit
+  `6f8339c`, round-trip database 13,9 ms; `raw/E4-20261201-1904.json`):** 12/12 ô
+  đủ 100 lần, `timeouts` = 0 mọi ô — **ĐẠT**. Độ trễ sau commit (`afterCommitMs`
+  p50): NOTIFY bật 40,5–69,5 ms; NOTIFY tắt 288–415 ms (chu kỳ poll 500 ms).
+  Byte mỗi lần đổi: nhánh delta 361 B hằng số ở cả ba cỡ (1/10/100 flag), nhánh
+  snapshot 348 → 1 753 → 15 884 B — câu "delta rẻ hơn snapshot" đứng ở hình học
+  chính thức. Truy vấn mỗi lần đổi ~13–15, truy vấn rỗi ~1,8/s mọi ô.
 - **Tiền đề:** runner cùng vùng với database (project `udp-ci`, us-east-1) — một job
   `workflow_dispatch` (CI hoàn tất là #26) với secret đã có.
 - **Lệnh:** `pnpm --filter @udp/experiments e4 --runs 100 --baseline 120`
 - **Đạt:** 12 ô đủ 100 lần, `timeouts` = 0; báo cáo p50/p99 từng ô, truy vấn và byte
   mỗi lần. **Không đạt:** ô nào có `timeouts` > 0 ⇒ điều tra trước khi dùng số.
 - **Tài nguyên:** 1 Service 2 mỗi lúc (~300 MiB), ~50 phút.
-- **Ảnh hưởng tới kết luận:** số chính thức của **E4** và câu "delta rẻ hơn snapshot". Số dev-geometry đủ để so hai nhánh với nhau nhưng không đủ để nêu như độ trễ của hệ thống.
+- **Ảnh hưởng tới kết luận:** số chính thức của **E4** đã có ở hình học CI; kết luận
+  NOTIFY/delta trong luận văn nêu được bằng số này thay cho số dev-geometry.
 
 ## E4-segment — lan truyền cấu hình khi delta mang payload segment
 
@@ -269,11 +276,12 @@ có địa chỉ.
 
 ## stale-perf — p95 của `/flags/stale` và `/flags?include=stats` ở 864 000 hàng
 
-- **Vì sao nợ:** phần SQL đã đo thật (số dưới đây), nhưng con số CHÍNH THỨC của
-  AC-1.13 là p95 **end-to-end HTTP** trên hình học triển khai (service cùng vùng với
-  database). Máy đo ở Việt Nam, database Supabase `ap-southeast-1`: mỗi lời gọi tốn
-  ~52 ms RTT, và `/flags/stale` chạy 5 truy vấn tuần tự nên riêng RTT đã ~260 ms.
-  Không có k6/autocannon trên máy đo để lấy phân vị thật.
+- **Vì sao VẪN nợ:** số chính thức đầu-cuối HTTP ở hình học triển khai đã có
+  (01/12/2026, dưới đây): `/flags?include=stats` đạt, nhưng `/flags/stale` p95
+  513,8 ms vượt ngưỡng 500 ms. Lần sửa đầu (song song hoá + index phủ, PR #13)
+  đã đo lại hai lượt và vẫn chưa đạt (659,4 ms ở hình học database nhanh hơn
+  lượt gốc) nên đã leo thang sang bảng gộp theo ngày theo verdict đăng ký
+  trước — phần còn nợ là verdict của lượt đo sau bảng gộp đó.
 - **Đã đo (23/09/2026, 864 000 hàng = 200 flag × 3 env × 2 variant × 30 ngày × 24 giờ,
   `VACUUM (ANALYZE)` xong, mỗi câu 6 lần):**
 
@@ -322,6 +330,31 @@ có địa chỉ.
   47%. Phần còn thiếu khi đo TỪ VIỆT NAM (~538 ms) là 5 × ~55 ms RTT tới Singapore,
   thuộc tính của máy đo chứ không của mã. Hướng "đọc Cleanup Center từ hàng rollup
   theo ngày" KHÔNG còn cần thiết và đã rút khỏi bàn.
+- **Đã đo (01/12/2026, runner CI cùng vùng với database, run 46710386629, commit
+  `6f8339c`, round-trip 13,9 ms, `rowsSeeded` đúng 864 000, 200 lần mỗi route;
+  `raw/stale-perf-20261201-1910.json`):** `/flags?include=stats` p95 **220,3 ms —
+  ĐẠT**; `/flags/stale` p50 457,7 ms, p95 **513,8 ms — CHƯA ĐẠT** ngưỡng 500 ms
+  (vượt 2,8%; p99 592,8 ms, max 711,3 ms). Dự phòng 238 ms dự đoán từ số SQL
+  (262 ms DB) không thành hiện thực ở đầu-cuối HTTP trên database scratch CI:
+  phần ngoài SQL tốn ~195 ms ở p50. Mục này còn nợ đúng phần `/flags/stale`:
+  chẩn đoán phần chênh (kế hoạch truy vấn trên database scratch, số truy vấn
+  tuần tự của route, xử lý HTTP) rồi sửa và đo lại.
+- **Đã đo (01/12/2026, sau PR #13 — song song hoá 5 câu đọc của `staleFlags`
+  và index phủ 5 cột; hai dispatch stale-only trên `095fe44`, `rowsSeeded`
+  đúng 864 000 cả hai):** run `46743589684` (`raw/stale-perf-20261201-2120.json`,
+  round-trip 58,3 ms): `/flags/stale` p95 **838,7 ms**, `/flags?include=stats`
+  p95 439,2 ms — hình học database suy giảm (round-trip gấp 4,2 lần lượt gốc)
+  nên lượt này không so được. Run `46758406718`
+  (`raw/stale-perf-20261201-2223.json`, round-trip 2,6 ms — nhanh hơn lượt
+  gốc): `/flags/stale` p50 374,5 ms, p95 **659,4 ms — CHƯA ĐẠT** (p99
+  1 453,9 ms); `/flags?include=stats` p95 87,8 ms — ĐẠT. Song song hoá có
+  tác dụng (route stats nhanh hơn 2,5 lần) nhưng câu gộp quét 864 000 hàng
+  vẫn chi phối route stale, và index phủ làm nó chậm hơn như cảnh báo cũ
+  trong sổ này đã ghi (planner chọn index-only scan một luồng). Verdict đã
+  đăng ký trước khi sửa: p95 ≤ 500 ms thì đóng mục, không thì leo thang
+  bảng gộp theo ngày — đã leo thang (đề xuất
+  `docs/ban-giao/de-xuat-stale-daily-rollup-2026-12-01.md`); index phủ bị
+  bỏ trong cùng thay đổi đó.
 - **Tiền đề:** runner cùng vùng với database (project `udp-ci`, như E4-ci) và một
   công cụ lấy phân vị HTTP.
 - **Lệnh:** dựng dữ liệu bằng 30 câu (mỗi câu một ngày) trên một project dùng-một-lần:
@@ -1189,18 +1222,19 @@ vm-restore`; (8) sau 7 ngày, đọc Metrics của máy trên Console: bộ nh�
 
 ## portal-pagination — phân trang cho danh sách project và flag
 
-- **Vì sao VẪN nợ:** [v4.11, Plan #41] đã phân trang (`GET /flags` và `GET /projects` trả
-  `total`; Portal không bao giờ xin quá 50 hàng, số đếm bằng `limit=1`) và đã đo ở hình học
-  dev: trang Flag (50 + stats) p95 839,5 ms, `limit=1` p95 381 ms, cách tải trọn cũ p95
-  1 058,3 ms (`raw/portal-pagination-20260926-2345.json`). Trang có stats CHƯA ĐẠT ngưỡng ở hình
-  học này: mỗi lượt đi về database ~100 ms, và lượt Service 2 đọc số đếm nối tiếp sau trang.
+- **Vì sao VẪN nợ:** không còn — đã đo ở hình học chính thức và **ĐẠT** (số dưới đây).
+- **Đã đo (01/12/2026, runner CI cùng vùng với database, run 46710386629, commit
+  `6f8339c`; `raw/portal-pagination-20261201-1906.json`):** trang Flag (50 + stats)
+  p95 **98,9 ms**, `limit=1` (count) p95 70,9 ms, tải trọn cũ p95 204,5 ms — cả ba
+  dưới ngưỡng 500 ms. Số dev-geometry cũ (839,5 ms) là hệ quả của RTT ~100 ms/lượt
+  từ máy đo, không phải của mã.
 - **Tiền đề:** runner CI cùng vùng với database (hình học chính thức §14).
 - **Lệnh:** `pnpm --filter @udp/core-backend measure:flag-list` trên runner đó.
 - **Đạt:** p95 trang Flag ≤ 500 ms. **Không đạt:** vượt cả ở hình học chính thức ⇒ tách stats
   khỏi trang (danh sách hiện trước, sparkline đọc sau).
 - **Tài nguyên:** không.
-- **Ảnh hưởng tới kết luận:** câu "Portal dùng được khi project lớn" — cùng họ với
-  `stale-perf`, và phải đọc cùng nó.
+- **Ảnh hưởng tới kết luận:** câu "Portal dùng được khi project lớn" đứng được ở hình
+  học chính thức; không cần tách stats khỏi trang.
 
 ## portal-e2e — end-to-end trên trình duyệt thật
 

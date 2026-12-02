@@ -1,0 +1,392 @@
+{
+  "experiment": "E4",
+  "at": "2026-12-01T19:04:12.818Z",
+  "environment": {
+    "commit": "6f8339c928959976de16e5589a5365be94f3ec30",
+    "sourceDirty": false,
+    "sourceDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "node": "v22.23.5",
+    "os": "linux 7.0.0-1020-azure",
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cpuCount": 4,
+    "memoryGiB": 15.6,
+    "freeMemoryGiB": 14.4,
+    "geometry": "dev-box (Windows, cùng máy) → Supabase ap-southeast-1",
+    "note": "CI-run-46710386629"
+  },
+  "data": {
+    "method": {
+      "start": "gửi PATCH /internal/flag-envs/:id (S2)",
+      "end": "provider phát CONFIGURATION_CHANGED chứa f0",
+      "runsPerCell": 100,
+      "eventTimeoutMs": 15000,
+      "jitter": "U(0, 1 s) giữa hai lần",
+      "idleBaselineSeconds": 120,
+      "queries": "delta udp_flag_db_queries_total trong [t0, t2+300ms] trừ tốc độ nền × độ dài cửa sổ (sự kiện Prisma: COMMIT có, BEGIN không; kênh LISTEN không đếm)",
+      "serverBytes": "delta udp_flag_sse_bytes_total{event=snapshot|flag_changed}",
+      "sdkBytes": "byte body provider nhận qua fetch (SSE + /sdk/config)"
+    },
+    "cells": [
+      {
+        "flags": 1,
+        "mode": "snapshot",
+        "notify": true,
+        "runs": 100,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 213.6,
+          "p90": 227.1,
+          "p99": 248.7,
+          "max": 259.6
+        },
+        "afterCommitMs": {
+          "p50": 40.5,
+          "p90": 42.4,
+          "p99": 44.4,
+          "max": 44.8
+        },
+        "idleQueriesPerSecond": 1.825,
+        "queriesPerChange": {
+          "median": 14.1,
+          "iqr": 1
+        },
+        "serverBytesPerChange": {
+          "median": 348
+        },
+        "sdkBytesPerChange": {
+          "median": 348
+        }
+      },
+      {
+        "flags": 1,
+        "mode": "snapshot",
+        "notify": false,
+        "runs": 100,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 516.5,
+          "p90": 734.1,
+          "p99": 795.5,
+          "max": 846.5
+        },
+        "afterCommitMs": {
+          "p50": 341.1,
+          "p90": 552.3,
+          "p99": 619.2,
+          "max": 671.2
+        },
+        "idleQueriesPerSecond": 1.85,
+        "queriesPerChange": {
+          "median": 12.9,
+          "iqr": 0.5
+        },
+        "serverBytesPerChange": {
+          "median": 350
+        },
+        "sdkBytesPerChange": {
+          "median": 351
+        }
+      },
+      {
+        "flags": 1,
+        "mode": "delta",
+        "notify": true,
+        "runs": 100,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 218.9,
+          "p90": 230.4,
+          "p99": 374,
+          "max": 406
+        },
+        "afterCommitMs": {
+          "p50": 40.7,
+          "p90": 42.8,
+          "p99": 50.6,
+          "max": 164.3
+        },
+        "idleQueriesPerSecond": 1.833,
+        "queriesPerChange": {
+          "median": 14.1,
+          "iqr": 1
+        },
+        "serverBytesPerChange": {
+          "median": 361
+        },
+        "sdkBytesPerChange": {
+          "median": 362
+        }
+      },
+      {
+        "flags": 1,
+        "mode": "delta",
+        "notify": false,
+        "runs": 100,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 592.1,
+          "p90": 795.3,
+          "p99": 847.5,
+          "max": 853.8
+        },
+        "afterCommitMs": {
+          "p50": 414.9,
+          "p90": 608.9,
+          "p99": 672.8,
+          "max": 677.7
+        },
+        "idleQueriesPerSecond": 1.817,
+        "queriesPerChange": {
+          "median": 13,
+          "iqr": 0.5
+        },
+        "serverBytesPerChange": {
+          "median": 361
+        },
+        "sdkBytesPerChange": {
+          "median": 362
+        }
+      },
+      {
+        "flags": 10,
+        "mode": "snapshot",
+        "notify": true,
+        "runs": 100,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 231.9,
+          "p90": 236.8,
+          "p99": 257.5,
+          "max": 283.4
+        },
+        "afterCommitMs": {
+          "p50": 44,
+          "p90": 45.4,
+          "p99": 47.8,
+          "max": 48
+        },
+        "idleQueriesPerSecond": 1.808,
+        "queriesPerChange": {
+          "median": 14,
+          "iqr": 1
+        },
+        "serverBytesPerChange": {
+          "median": 1753
+        },
+        "sdkBytesPerChange": {
+          "median": 1753
+        }
+      },
+      {
+        "flags": 10,
+        "mode": "snapshot",
+        "notify": false,
+        "runs": 100,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 507.9,
+          "p90": 751.8,
+          "p99": 890.5,
+          "max": 896.1
+        },
+        "afterCommitMs": {
+          "p50": 330.7,
+          "p90": 570.6,
+          "p99": 708.5,
+          "max": 716.1
+        },
+        "idleQueriesPerSecond": 1.825,
+        "queriesPerChange": {
+          "median": 13,
+          "iqr": 0.6
+        },
+        "serverBytesPerChange": {
+          "median": 1754
+        },
+        "sdkBytesPerChange": {
+          "median": 1755
+        }
+      },
+      {
+        "flags": 10,
+        "mode": "delta",
+        "notify": true,
+        "runs": 100,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 228.2,
+          "p90": 232.9,
+          "p99": 254.2,
+          "max": 377.4
+        },
+        "afterCommitMs": {
+          "p50": 42,
+          "p90": 43,
+          "p99": 45.4,
+          "max": 158.4
+        },
+        "idleQueriesPerSecond": 1.8,
+        "queriesPerChange": {
+          "median": 14.1,
+          "iqr": 1
+        },
+        "serverBytesPerChange": {
+          "median": 361
+        },
+        "sdkBytesPerChange": {
+          "median": 362
+        }
+      },
+      {
+        "flags": 10,
+        "mode": "delta",
+        "notify": false,
+        "runs": 100,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 539.2,
+          "p90": 787.7,
+          "p99": 862.7,
+          "max": 888.5
+        },
+        "afterCommitMs": {
+          "p50": 368.9,
+          "p90": 610.9,
+          "p99": 686.8,
+          "max": 713.1
+        },
+        "idleQueriesPerSecond": 1.825,
+        "queriesPerChange": {
+          "median": 13,
+          "iqr": 0.7
+        },
+        "serverBytesPerChange": {
+          "median": 361
+        },
+        "sdkBytesPerChange": {
+          "median": 362
+        }
+      },
+      {
+        "flags": 100,
+        "mode": "snapshot",
+        "notify": true,
+        "runs": 100,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 279,
+          "p90": 286.2,
+          "p99": 333.6,
+          "max": 334.4
+        },
+        "afterCommitMs": {
+          "p50": 69.5,
+          "p90": 72.2,
+          "p99": 75.4,
+          "max": 75.5
+        },
+        "idleQueriesPerSecond": 1.833,
+        "queriesPerChange": {
+          "median": 14.9,
+          "iqr": 1
+        },
+        "serverBytesPerChange": {
+          "median": 15884
+        },
+        "sdkBytesPerChange": {
+          "median": 15885
+        }
+      },
+      {
+        "flags": 100,
+        "mode": "snapshot",
+        "notify": false,
+        "runs": 100,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 487.1,
+          "p90": 767.6,
+          "p99": 905.5,
+          "max": 928.8
+        },
+        "afterCommitMs": {
+          "p50": 288.3,
+          "p90": 585.3,
+          "p99": 700.2,
+          "max": 737.3
+        },
+        "idleQueriesPerSecond": 1.833,
+        "queriesPerChange": {
+          "median": 12.9,
+          "iqr": 0.5
+        },
+        "serverBytesPerChange": {
+          "median": 15884
+        },
+        "sdkBytesPerChange": {
+          "median": 15885
+        }
+      },
+      {
+        "flags": 100,
+        "mode": "delta",
+        "notify": true,
+        "runs": 100,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 248.9,
+          "p90": 259.7,
+          "p99": 342.9,
+          "max": 392.7
+        },
+        "afterCommitMs": {
+          "p50": 42.9,
+          "p90": 45.1,
+          "p99": 138.4,
+          "max": 141.7
+        },
+        "idleQueriesPerSecond": 1.808,
+        "queriesPerChange": {
+          "median": 15,
+          "iqr": 1
+        },
+        "serverBytesPerChange": {
+          "median": 361
+        },
+        "sdkBytesPerChange": {
+          "median": 362
+        }
+      },
+      {
+        "flags": 100,
+        "mode": "delta",
+        "notify": false,
+        "runs": 100,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 591.5,
+          "p90": 811.6,
+          "p99": 930.2,
+          "max": 1377.2
+        },
+        "afterCommitMs": {
+          "p50": 404.9,
+          "p90": 626.4,
+          "p99": 700,
+          "max": 731.7
+        },
+        "idleQueriesPerSecond": 1.808,
+        "queriesPerChange": {
+          "median": 13,
+          "iqr": 0.3
+        },
+        "serverBytesPerChange": {
+          "median": 361
+        },
+        "sdkBytesPerChange": {
+          "median": 361
+        }
+      }
+    ]
+  }
+}
