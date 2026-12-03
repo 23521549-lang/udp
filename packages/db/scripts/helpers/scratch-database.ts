@@ -1,6 +1,10 @@
 import { execFileSync } from "node:child_process";
 import { Client } from "pg";
-import { DB_TLS_OPTIONS, sanitizeConnectionString } from "../../src/adapter.js";
+import {
+  resolveTlsOptions,
+  sanitizeConnectionString,
+  type TlsMode,
+} from "../../src/adapter.js";
 
 /**
  * Database dùng-một-lần ("scratch") — nơi DUY NHẤT định nghĩa nó là gì, đặt tên
@@ -170,9 +174,13 @@ export function maskForGitHub(
 const ADMIN_TIMEOUT_MS = 30_000;
 
 function adminClient(connectionString: string): Client {
+  // Cùng chế độ TLS với runtime (`UDP_DB_TLS_MODE`, mặc định verify-full): kết nối quản trị
+  // của scratch đi qua đúng rào fail-closed — `disable` chỉ cho host nội bộ (Postgres local).
+  const tlsMode: TlsMode =
+    process.env["UDP_DB_TLS_MODE"] === "disable" ? "disable" : "verify-full";
   return new Client({
     connectionString: sanitizeConnectionString(connectionString),
-    ssl: DB_TLS_OPTIONS,
+    ssl: resolveTlsOptions(tlsMode, connectionString),
     connectionTimeoutMillis: ADMIN_TIMEOUT_MS,
     query_timeout: ADMIN_TIMEOUT_MS,
   });

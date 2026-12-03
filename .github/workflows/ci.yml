@@ -199,6 +199,39 @@ jobs:
         timeout-minutes: 90
         run: pnpm test:scratch
 
+      # [I24-cluster] Bộ real-db: API server envtest thật + database scratch, chứng minh
+      # `expiresAt` của route cấp token trên đường thật và token vắng mặt trong database/log
+      # Service 1. setup-envtest (deploy/envtest/up.sh) cần Go — ghim đúng bản nó đòi
+      # (v0.25.2 cần go >= 1.26.0; ghim 1.26.11 để không tải toolchain giữa chừng).
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.11"
+      - name: "envtest up (API server thật cho test:real-db)"
+        if: env.DATABASE_URL_DIRECT !=<redacted>
+        timeout-minutes: 10
+        run: bash deploy/envtest/up.sh
+      - name: "pnpm test:real-db — I24-cluster trên API server thật + database scratch"
+        if: env.DATABASE_URL_DIRECT !=<redacted>
+        timeout-minutes: 15
+        env:
+          UDP_I24_RAW_OUT: ${{ github.workspace }}/docs/measurements/raw/I24-ci.json
+        run: |
+          set -a
+          . "$HOME/.udp-envtest/real.env"
+          set +a
+          pnpm test:real-db
+      - name: kết quả I24 (raw bằng chứng của lượt này)
+        if: always() && env.DATABASE_URL_DIRECT != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: I24-${{ github.run_id }}
+          path: docs/measurements/raw/I24-ci.json
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: envtest down
+        if: always()
+        run: bash deploy/envtest/up.sh stop
+
       # Lưới cho ca huỷ giữa chừng: khi job bị huỷ (`cancel-in-progress` ở trên,
       # hoặc runner chết), runner gửi tín hiệu cho bash gốc của step rồi giết cả
       # cây sau 10 giây — `finally` của test-scratch KHÔNG chạy, database ở lại
