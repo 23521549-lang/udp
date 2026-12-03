@@ -153,9 +153,14 @@ export function E3Chart({ data }: { data: E3Data }) {
         groupHeader={m.cell}
         csvFileName={t.csvName("E3", "latency-us")}
       />
-      <p className="c3">
-        {m.remote(ms(data.remote.latencyMs.p50), ms(data.remote.latencyMs.p99))}
-      </p>
+      {data.remote !== undefined && (
+        <p className="c3">
+          {m.remote(
+            ms(data.remote.latencyMs.p50),
+            ms(data.remote.latencyMs.p99),
+          )}
+        </p>
+      )}
     </>
   );
 }

@@ -37,6 +37,7 @@ export type ExperimentId =
   | "E15"
   | "E16"
   | "I34"
+  | "E4-segment"
   | "portal-pagination"
   | "stale-perf"
   | "kyverno-crd"
@@ -80,14 +81,26 @@ export const EXPERIMENTS: readonly Experiment[] = [
     group: "base",
     supports: [],
     source: "raw",
-    debts: ["E3-quiet", "E3-stats"],
+    debts: [],
   },
   {
     id: "E4",
     group: "base",
     supports: [],
     source: "raw",
-    debts: ["E4-segment"],
+    debts: [],
+  },
+  /**
+   * Phần segment của E4 (sổ nợ E4-segment): delta mang payload segment đầy
+   * đủ tới mọi environment, gồm phép đo phụ burst cho ngưỡng too-large và
+   * bảo đảm V22. Tệp thô riêng tiền tố E4-segment nên có thẻ riêng.
+   */
+  {
+    id: "E4-segment",
+    group: "base",
+    supports: [],
+    source: "raw",
+    debts: [],
   },
   { id: "E7", group: "base", supports: [], source: "raw", debts: [] },
   { id: "E9", group: "base", supports: [], source: "raw", debts: ["E9"] },

@@ -44,28 +44,54 @@ có địa chỉ.
 
 ## E3-quiet — độ trễ đánh giá trên máy rảnh
 
-- **Vì sao nợ:** lần đo E3 trong `raw/` chạy lúc máy dev thiếu RAM (`freeMemoryGiB`
-  trong file) — micro-benchmark nhiễu. Kết luận "< 1 ms" đứng được (mọi p99 SDK
-  < 1 ms), nhưng số µs chính thức phải từ máy yên.
+- **Vì sao VẪN nợ:** không còn — đã đo trên runner CI và **ĐẠT** cả hai thanh
+  (02/12/2026, dưới đây).
+- **Đã đo (02/12/2026, runner CI, run `46966618469`, commit `0aac4e9`, RAM trống
+  lúc bắt đầu 14,4 GiB, 4 luồng; `raw/E3-quiet-20261202-2047.json`):** 9 ô
+  (1/10/100 flag × 1/10/50 rule, 5 vòng × 20 000 lần mỗi ô) — p99 SDK
+  19,7–36,0 µs, mọi ô dưới thanh 1 000 µs; p50 SDK của từng vòng lệch nhau tối
+  đa 13,6% (ô 10 flag × 50 rule: 12,068–13,711 µs), dưới thanh 20% — **ĐẠT**.
+  Số chính thức: p50 SDK gộp 10,4–13,6 µs theo ô, p99 lõi trần ≤ 10,4 µs,
+  thông lượng SDK 59 221–76 980 lần/giây. Đối chứng remote OFREP cùng lượt:
+  p50 71,54 ms, p99 73,51 ms (400 mẫu, gồm tra SDK key trong database;
+  round-trip database của lượt 64,3 ms).
 - **Tiền đề:** ≥ 4 GiB RAM trống, không phân trang (`\Memory\Pages/sec` < 100), đóng
   trình duyệt/IDE nặng; hoặc runner CI.
-- **Lệnh:** `pnpm --filter @udp/experiments e3 --rounds 5`
+- **Lệnh:** `pnpm --filter @udp/experiments e3 --rounds 5` (trên CI: bước E3 của
+  job `measure`, `scratch-measure --e3`, chạy nhánh này trước hai nhánh
+  E3-stats trong cùng một phiên).
 - **Đạt:** mọi ô p99 SDK < 1 000 µs; p50 của từng vòng lệch nhau < 20%.
   **Không đạt:** bất kỳ ô nào p99 SDK ≥ 1 000 µs trên máy yên ⇒ "< 1 ms" bị bác bỏ.
-- **Tài nguyên:** 1 tiến trình Node + 1 Service 2 (~300 MiB).
-- **Ảnh hưởng tới kết luận:** số µs chính thức của **E3**. Kết luận "đánh giá cục bộ dưới 1 ms" vẫn đứng (mọi p99 SDK đo được đều < 1 ms), nhưng con số nêu trong luận văn phải từ máy yên, nếu không nó là một con số về máy đo chứ không về hệ thống.
+- **Tài nguyên:** 1 tiến trình Node + 1 Service 2 (~300 MiB); bước E3 trên CI
+  (nhánh này cộng hai nhánh E3-stats) chạy 3 phút 45 giây ở lượt verdict.
+- **Ảnh hưởng tới kết luận:** số µs chính thức của **E3** đã có từ máy yên:
+  kết luận "đánh giá cục bộ dưới 1 ms" đứng bằng số đo trên runner CI
+  (p99 SDK cao nhất 36,0 µs), và con số nêu trong luận văn lấy từ tệp
+  `E3-quiet-20261202-2047.json` thay cho số máy dev ngày 22/09/2026.
 
 ## E3-stats — độ trễ đánh giá khi `reportStats` BẬT (ngưỡng hồi quy R21)
 
-- **Vì sao nợ:** đây là phép đo SO SÁNH hai nhánh của cùng một lưới ô, nên nó thừa
-  hưởng đúng vấn đề của E3-quiet: khác biệt cần đo (một `Map.get` + một `Map.set`
-  mỗi lượt, không cấp phát chuỗi khoá) ở mức chục nano-giây, còn nhiễu của máy đo
-  thiếu RAM đã làm p50 giữa các vòng lệch tới 20%. Đo trên máy nhiễu thì cả hai
-  chiều kết luận đều không đứng được. Đường nóng đã được canh bằng CẤU TRÚC thay
-  vì bằng số: bộ đếm là `Map<flagKey, Map<variant, number>>` (không nối chuỗi
-  `flagKey + "|" + variant` mỗi lượt), và việc đếm nằm SAU khi `ResolutionDetails`
-  đã dựng xong, trong `try/catch` riêng (`packages/openfeature-provider/src/stats.ts`,
-  `provider.ts` `resolve`).
+- **Vì sao VẪN nợ:** không còn — hai nhánh đã đo trong cùng một phiên trên
+  runner CI và **ĐẠT** ngưỡng R21 ở mọi ô (02/12/2026, dưới đây).
+- **Đã đo (02/12/2026, cùng run `46966618469` và cùng bước CI với E3-quiet,
+  commit `0aac4e9`; nhánh tắt `raw/E3-stats-off-20261202-2047.json` ghi lúc
+  20:47:41Z, nhánh bật `raw/E3-stats-on-20261202-2048.json` ghi lúc
+  20:48:12Z):** E3-quiet cùng bước đạt độ yên (p50 từng vòng lệch tối đa
+  13,6%) nên số stats của lượt này được dùng để kết luận. Mọi ô: p50 SDK khi
+  bật ≤ khi tắt × 1,10 (tỉ số bật/tắt 0,967–1,007, cao nhất ở ô 10 flag ×
+  50 rule) và p99 SDK khi bật ≤ khi tắt × 1,10 (tỉ số 0,881–1,032, cao nhất
+  ở ô 100 flag × 1 rule) — **ĐẠT R21**. Ghi thật một nhiễu của lượt: nhánh
+  tắt ở ô 100 flag × 50 rule có vòng 4 p50 SDK 21,413 µs (bốn vòng còn lại
+  13,250–15,975 µs), làm p50 từng vòng của riêng ô đó lệch 61,6%; thanh R21
+  chấm trên p50/p99 gộp 100 000 mẫu nên ô này vẫn đạt với biên rộng (bật
+  14,252 µs ≤ tắt 14,743 µs × 1,10; p99 bật 28,724 µs ≤ tắt 32,580 µs ×
+  1,10), và nhiễu nằm ở nhánh tắt chứ không che một hồi quy của nhánh bật.
+  Tên tệp trong artifact của run bị wrapper đổi tên chồng hậu tố (log:
+  `E3-quiet-…` thành `E3-stats-on-stats-off-quiet-…`, nhánh tắt giữ tên trần);
+  ba tệp commit vào `raw/` mang tên nhánh đúng dự định
+  (`E3-quiet-…`, `E3-stats-off-…`, `E3-stats-on-…`), nội dung nguyên byte,
+  nhánh của mỗi tệp đọc từ `method.reportStats` và trường `at` trong chính
+  tệp; wrapper đã sửa để lượt sau không chồng hậu tố nữa.
 - **Tiền đề:** như E3-quiet (≥ 4 GiB RAM trống, không phân trang, không IDE nặng),
   và hai nhánh phải chạy TRONG CÙNG một phiên, xen kẽ, không khởi động lại máy
   giữa hai lần — nếu không thì phần chênh đo được là chênh giữa hai trạng thái máy.
@@ -80,7 +106,8 @@ có địa chỉ.
   mảng đếm theo CHỈ SỐ variant dựng sẵn trong `prepared`, bỏ hẳn tra cứu theo
   chuỗi variant).
 - **Tài nguyên:** 1 tiến trình Node (`--skip-remote` nên không cần Service 2 và
-  không truy vấn database), ~2 phút mỗi nhánh với `--rounds 5`.
+  không truy vấn database); số thật của lượt verdict: ~33 giây nhánh tắt và
+  ~31 giây nhánh bật trên runner CI với `--rounds 5`.
 - **Ảnh hưởng tới kết luận:** ngưỡng hồi quy **R21**. Nó KHÔNG treo quyết định "có bật `reportStats` mặc định":
   sản phẩm đã bật mặc định từ v4.9 (`provider.ts`: chỉ `reportStats === false` mới tắt; §6.8 "mặc định bật"), và
   **[04/10/2026] quyết định đó được giữ**, với ba lý do và một điều kiện đảo lại.
@@ -95,6 +122,9 @@ có địa chỉ.
   Câu trước ở chỗ này — _"chưa đo thì mặc định phải là TẮT"_ — được viết ở `ce96a9f` (24/09), **sau** commit
   `b8a40ed` đã ship mặc định BẬT cùng ngày, nên nó là một điều kiện mà sản phẩm chưa bao giờ thoả. Giữ nguyên nó là
   để sổ nợ nói sai về sản phẩm — đúng thứ sổ này tồn tại để chống.
+  **[02/12/2026] Số đo đã có và đạt:** điều kiện đảo lại không kích hoạt, quyết
+  định giữ mặc định bật nay đứng trên cả cấu trúc lẫn số đo R21 của lượt
+  `46966618469`.
 
 ## E4-ci — lan truyền cấu hình ở hình học CI
 
@@ -118,25 +148,45 @@ có địa chỉ.
 
 ## E4-segment — lan truyền cấu hình khi delta mang payload segment
 
-- **Vì sao nợ:** E4 trong `raw/` đo delta của một lần BẬT/TẮT flag — payload vài
-  trăm byte — nên câu "delta rẻ hơn snapshot" được chứng minh ở đầu NHẸ NHẤT của
-  trục. [v4.9] thêm một loại delta có hình dạng ngược lại: `segment.updated` mang
-  payload ĐẦY ĐỦ của segment tới MỌI environment của project (§16), tới 4 MiB một
-  dòng, và có ngưỡng `CHANGE_FEED.maxDeltaBytes` (8 MiB) để rơi về snapshot với lý
-  do `too-large`. Ba con số của E4 — độ trễ, byte trên dây, truy vấn mỗi lần — vì
-  thế chưa nói gì về đúng trường hợp mà ngưỡng đó được đặt ra để xử lý. Đo trên máy
-  dev thì vô nghĩa với cùng lý do E4-ci, và ở đây còn nặng hơn: phần bị RTT và băng
-  thông tải lên lấn át KHÔNG phải một hằng số cộng vào mọi ô — nó tỉ lệ với kích
-  thước payload, tức là tỉ lệ với chính biến độc lập của phép đo.
+- **Vì sao VẪN nợ:** không còn — đã đo ở hình học CI và **ĐẠT** mọi thanh
+  (02–03/12/2026, dưới đây).
+- **Đã đo (02–03/12/2026, runner CI, run `46972080715`, commit `0aac4e9`,
+  round-trip database 57,9 ms; `raw/E4-segment-20261202-2128.json`,
+  `complete: true`):** 36/36 ô (segment 1 KiB/1 MiB/4 MiB × project 1/5/10
+  environment × mode snapshot/delta × NOTIFY bật/tắt), mỗi ô 50 lần,
+  `timeouts` = 0 mọi ô, `pathMismatches` = 0, `fallbackDeltaTotal` = 0,
+  `hashMismatchDeltaTotal` = 0 — **ĐẠT**. Ô 1 KiB ở mode delta đi DELTA
+  50/50 ở mọi tổ hợp environment/NOTIFY, byte SDK trung vị 1 277 B, nhỏ hơn
+  snapshot cùng ô (1 651 B). Ô 4 MiB: một lần ghi có lô 4 194 363 B, dưới
+  ngân sách 8 MiB, nên đi delta 50/50 đúng luật ngân sách; phép đo phụ
+  burst (SIGSTOP replica giữ stream, hai PUT segment qua replica thứ hai
+  cùng cấu hình, rồi SIGCONT) dồn lô thành 8 388 726 B, vượt 8 MiB
+  (8 388 608 B) đúng 118 B, và cả 6 ô delta 4 MiB (1/5/10 environment ×
+  NOTIFY bật/tắt) đều rơi về snapshot với `logTooLarge: true`,
+  `fallbackDelta: 0`, `breakerClosed: true` — lần rơi `too-large` không gọi
+  `breaker.recordFallback` (V22 đứng, mạch không mở). Burst khớp kỳ vọng ở
+  cả 18 ô delta (`pathMatches: true`, `freezeTooLong: false`,
+  `timedOut: false`; thời gian đóng băng 1 674–9 925 ms, dưới ngưỡng 40 s
+  làm bằng chứng burst mất giá trị). Độ trễ p50 theo cỡ segment: 1 KiB
+  1 007–3 060 ms; 1 MiB 1 654–3 971 ms; 4 MiB 2 797–5 370 ms (p99 cao nhất
+  12 352 ms ở ô 4 MiB × 1 environment, delta, NOTIFY bật). Truy vấn mỗi lần
+  đổi (trung vị) tăng theo số environment: ~13–16 ở 1 environment, ~26–28
+  ở 5, ~40–43 ở 10; truy vấn rỗi ~1,7/giây mọi ô. Byte trên dây đọc thật:
+  delta segment mang payload đầy đủ nên ở cỡ lớn nó chỉ rẻ hơn snapshot
+  đúng phần khung sự kiện (1 MiB: 1 047 447 B so với 1 047 821 B; 4 MiB:
+  4 189 025 B so với 4 189 399 B, chênh 374 B) — câu "delta rẻ hơn
+  snapshot" có độ lớn thật ở payload nhỏ, còn ở đầu nặng giá trị của delta
+  nằm ở ngưỡng ngân sách và đường rơi `too-large`, không nằm ở byte.
 - **Tiền đề:** như E4-ci (runner cùng vùng với database, một job `workflow_dispatch`
   khi CI xong ở #26). Harness cần thêm một trục: lần ghi là `PUT /internal/segments/:id`
   thay vì `PATCH /internal/flag-envs/:id`, trên project 1/5/10 environment × segment
   1 KiB / 1 MiB / ở ĐÚNG trần 4 MiB (`octet_length(conditions::text)`, dựng theo
   đúng cách của `segment-cap-perf` bên dưới).
-- **Lệnh:** `pnpm --filter @udp/experiments e4 --runs 50 --baseline 120` sau khi thêm
-  cờ `--write=segment --segment-bytes=1024,1048576,4194304 --envs=1,5,10`. Cờ đó CHƯA
-  CÓ: `packages/experiments/scripts/e4.ts` hôm nay chỉ có đường ghi flag, và thêm nó
-  là phần việc đầu tiên của lần đo này.
+- **Lệnh:** `pnpm --filter @udp/experiments e4 --write=segment --runs 50 --baseline 120 --segment-bytes=1024,1048576,4194304 --envs=1,5,10`
+  (trên CI: bước segment của job `measure`, `scratch-measure --segment`;
+  lượt verdict dispatch riêng segment-only sau khi PR #20 nâng trần bước lên
+  210 phút — lượt đầu `46874274143` chạm trần cũ 150 phút ở 34/36 ô nên
+  không có raw hoàn chỉnh để chấm).
 - **Đạt:** mọi ô có `timeouts` = 0; ô 1 KiB đi bằng DELTA ở chế độ `delta`; ô 4 MiB ×
   10 environment rơi về snapshot với lý do `too-large` ĐÚNG khi tổng `payload` của lô
   vượt 8 MiB, và lần rơi đó KHÔNG gọi `breaker.recordFallback` (V22,
@@ -148,9 +198,17 @@ có địa chỉ.
   phải phép đo này, nên hai mục phải được đọc cùng nhau.
 - **Tài nguyên:** 1 Service 2 mỗi lúc (~300 MiB) và tới ~45 MiB dữ liệu tạm cho mỗi ô
   lớn (4 MiB × 10 environment nằm trong `config_change_log`, giữ 7 ngày) — phải xoá
-  theo ID ngay sau khi đo, như `segment-cap-perf` đã làm, chứ không chờ job dọn; ~30
-  phút.
-- **Ảnh hưởng tới kết luận:** phạm vi của kết luận **E4**: hiện nó chỉ được chứng minh ở đầu nhẹ nhất của trục payload, tức chưa nói gì về đúng trường hợp mà ngưỡng `maxDeltaBytes` được đặt ra để xử lý.
+  theo ID ngay sau khi đo, như `segment-cap-perf` đã làm, chứ không chờ job dọn.
+  Số thật của lượt verdict: bước segment chạy 200 phút 26 giây
+  (21:27:14Z–00:47:40Z), nhịp ô 3,9–7,9 phút/ô theo log từng ô — trần bước
+  210 phút của PR #20 còn dư ~9,5 phút, và ước "~30 phút" cũ thấp hơn số
+  thật gần bảy lần.
+- **Ảnh hưởng tới kết luận:** phạm vi của kết luận **E4** nay phủ cả đầu nặng
+  của trục payload: ngưỡng `maxDeltaBytes` xử lý đúng trường hợp nó được đặt
+  ra để xử lý (lô burst vượt 8 MiB rơi về snapshot `too-large` mà không mở
+  mạch breaker), và kết luận byte phải đọc kèm cỡ payload: delta rẻ hơn
+  snapshot rõ rệt ở 1 KiB, còn ở 4 MiB chênh lệch chỉ là 374 B vì delta
+  segment mang payload đầy đủ.
 
 ## E5 — MTTD/MTTR của auto-rollback (ba nhánh)
 

@@ -15,7 +15,7 @@
 //   pnpm --filter @udp/db scratch-measure --segment   (chỉ E4-segment, 36 ô)
 //   (CI: pnpm db:generate trước — Prisma client bị gitignore.)
 
-import { readdirSync, renameSync } from "node:fs";
+import { readdirSync, renameSync, statSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { config as loadDotenv } from "dotenv";
@@ -139,19 +139,42 @@ try {
       // Ba lượt e3 ghi cùng một tiền tố `E3-<stamp phút>.json`: đổi tên ngay
       // sau mỗi lượt để hai lượt kết thúc trong cùng một phút không ghi đè
       // nhau và để tên file tự nói nó là nhánh nào.
+      //
+      // Nhận diện tệp của lượt vừa chạy bằng mốc sửa đổi so với ảnh chụp
+      // trước lượt, và chỉ đổi tên tệp dạng trần `E3-<stamp>.json` mà
+      // harness vừa ghi. Bản trước theo dõi theo TÊN đã thấy: tệp đã đổi tên
+      // không nằm trong tập đã thấy nên bị đổi tên chồng hậu tố ở lượt sau,
+      // còn tệp mới trùng tên gốc của lượt trước thì bị bỏ qua (run
+      // 46966618469: quiet thành `E3-stats-on-stats-off-quiet-…`, nhánh tắt
+      // giữ nguyên tên trần).
       const rawDir = resolve(ROOT, "docs/measurements/raw");
-      const seen = new Set(readdirSync(rawDir));
-      const renameNewest = (suffix: string): void => {
-        for (const name of readdirSync(rawDir)) {
-          if (seen.has(name)) continue;
-          seen.add(name);
-          if (!name.startsWith("E3-") || !name.endsWith(".json")) continue;
-          const renamed = name.replace(/^E3-/, `E3-${suffix}-`);
-          renameSync(resolve(rawDir, name), resolve(rawDir, renamed));
-          console.log(`Đã đổi tên kết quả: ${name} → ${renamed}`);
-        }
+      const snapshotMtimes = (): Map<string, number> =>
+        new Map(
+          readdirSync(rawDir).map((name) => [
+            name,
+            statSync(resolve(rawDir, name)).mtimeMs,
+          ]),
+        );
+      const renameNewest = (
+        suffix: string,
+        before: Map<string, number>,
+      ): void => {
+        const candidates = readdirSync(rawDir)
+          .filter((name) => /^E3-\d{8}-\d{4}\.json$/.test(name))
+          .map((name) => ({
+            name,
+            mtimeMs: statSync(resolve(rawDir, name)).mtimeMs,
+          }))
+          .filter((f) => before.get(f.name) !== f.mtimeMs)
+          .sort((a, b) => b.mtimeMs - a.mtimeMs);
+        const newest = candidates[0];
+        if (newest === undefined) return;
+        const renamed = newest.name.replace(/^E3-/, `E3-${suffix}-`);
+        renameSync(resolve(rawDir, newest.name), resolve(rawDir, renamed));
+        console.log(`Đã đổi tên kết quả: ${newest.name} → ${renamed}`);
       };
       const e3Run = (label: string, suffix: string, args: string[]): void => {
+        const before = snapshotMtimes();
         measure(label, () =>
           step(
             label,
@@ -161,7 +184,7 @@ try {
             measureEnv,
           ),
         );
-        renameNewest(suffix);
+        renameNewest(suffix, before);
       };
       e3Run("3/5 E3-quiet — p99 SDK ở máy yên (sổ nợ E3-quiet)", "quiet", [
         "--rounds",

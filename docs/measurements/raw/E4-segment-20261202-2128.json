@@ -1,0 +1,1998 @@
+{
+  "experiment": "E4-segment",
+  "at": "2026-12-02T21:28:02.084Z",
+  "environment": {
+    "commit": "0aac4e9c4b09134983d2e5dea774adc70f61b61e",
+    "sourceDirty": false,
+    "sourceDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "node": "v22.23.5",
+    "os": "linux 7.0.0-1018-aws",
+    "cpu": "Intel(R) Xeon(R) 6975P-C",
+    "cpuCount": 4,
+    "memoryGiB": 15.3,
+    "freeMemoryGiB": 14.1,
+    "geometry": "CI runner (ubuntu-24.04) → database scratch cùng vùng",
+    "note": "CI-run-46972080715"
+  },
+  "complete": true,
+  "data": {
+    "method": {
+      "start": "gửi PUT /internal/segments/:id (S2), luân phiên hai biến thể cùng cỡ byte",
+      "end": "provider phát CONFIGURATION_CHANGED chứa f0",
+      "runsPerCell": 50,
+      "eventTimeoutMs": 60000,
+      "jitter": "U(0, 1 s) giữa hai lần",
+      "idleBaselineSeconds": 120,
+      "queries": "delta udp_flag_db_queries_total trong [t0, t2+300ms] trừ tốc độ nền × độ dài cửa sổ (sự kiện Prisma: COMMIT có, BEGIN không; kênh LISTEN không đếm)",
+      "serverBytes": "delta udp_flag_sse_bytes_total{event=snapshot|flag_changed}",
+      "sdkBytes": "byte body provider nhận qua fetch (SSE + /sdk/config)",
+      "segmentBytes": "octet_length(conditions::text) đúng bằng cỡ ô (kiểm bằng SQL lúc dựng fixture)",
+      "path": "đường đi đọc từ delta hai bộ đếm SSE (snapshot tăng = snapshot; chỉ flag_changed tăng = delta); kỳ vọng theo luật ngân sách CHANGE_FEED.maxDeltaBytes trên byte lô đo bằng SQL (SUM octet_length(payload::text) của (vBefore, vAfter])",
+      "burst": "ô delta: SIGSTOP replica giữ stream, hai PUT qua replica thứ hai cùng cấu hình, SIGCONT; kỳ vọng too-large khi lô vượt ngân sách, changefeed_fallback_total đứng yên (V22), lần ghi flag nhỏ sau đó vẫn đi delta; freezeTooLong (>40 s) thì bằng chứng burst không dùng được"
+    },
+    "cells": [
+      {
+        "flags": 1024,
+        "mode": "snapshot",
+        "notify": true,
+        "runs": 50,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 1007,
+          "p90": 1111.3,
+          "p99": 1175.6,
+          "max": 1175.6
+        },
+        "afterCommitMs": {
+          "p50": 181.4,
+          "p90": 182.3,
+          "p99": 191.4,
+          "max": 191.4
+        },
+        "idleQueriesPerSecond": 1.692,
+        "queriesPerChange": {
+          "median": 15.6,
+          "iqr": 1
+        },
+        "serverBytesPerChange": {
+          "median": 1651
+        },
+        "sdkBytesPerChange": {
+          "median": 1651
+        },
+        "write": "segment",
+        "envs": 1,
+        "segmentBytes": 1024,
+        "pathCounts": {
+          "delta": 0,
+          "snapshot": 50,
+          "none": 0
+        },
+        "pathMismatches": 0,
+        "pathMismatchDetails": [],
+        "batchBytes": {
+          "min": 1083,
+          "max": 1083
+        },
+        "fallbackDeltaTotal": 0,
+        "hashMismatchDeltaTotal": 0,
+        "burst": null
+      },
+      {
+        "flags": 1024,
+        "mode": "snapshot",
+        "notify": false,
+        "runs": 50,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 1268,
+          "p90": 1555.4,
+          "p99": 1628.3,
+          "max": 1628.3
+        },
+        "afterCommitMs": {
+          "p50": 463,
+          "p90": 709.7,
+          "p99": 811.7,
+          "max": 811.7
+        },
+        "idleQueriesPerSecond": 1.692,
+        "queriesPerChange": {
+          "median": 13.9,
+          "iqr": 0.8
+        },
+        "serverBytesPerChange": {
+          "median": 1651
+        },
+        "sdkBytesPerChange": {
+          "median": 1651
+        },
+        "write": "segment",
+        "envs": 1,
+        "segmentBytes": 1024,
+        "pathCounts": {
+          "delta": 0,
+          "snapshot": 50,
+          "none": 0
+        },
+        "pathMismatches": 0,
+        "pathMismatchDetails": [],
+        "batchBytes": {
+          "min": 1083,
+          "max": 1083
+        },
+        "fallbackDeltaTotal": 0,
+        "hashMismatchDeltaTotal": 0,
+        "burst": null
+      },
+      {
+        "flags": 1024,
+        "mode": "delta",
+        "notify": true,
+        "runs": 50,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 1052.7,
+          "p90": 1134.3,
+          "p99": 1143.5,
+          "max": 1143.5
+        },
+        "afterCommitMs": {
+          "p50": 186.2,
+          "p90": 200.2,
+          "p99": 201.4,
+          "max": 201.4
+        },
+        "idleQueriesPerSecond": 1.7,
+        "queriesPerChange": {
+          "median": 15.6,
+          "iqr": 1
+        },
+        "serverBytesPerChange": {
+          "median": 1277
+        },
+        "sdkBytesPerChange": {
+          "median": 1277
+        },
+        "write": "segment",
+        "envs": 1,
+        "segmentBytes": 1024,
+        "pathCounts": {
+          "delta": 50,
+          "snapshot": 0,
+          "none": 0
+        },
+        "pathMismatches": 0,
+        "pathMismatchDetails": [],
+        "batchBytes": {
+          "min": 1083,
+          "max": 1083
+        },
+        "fallbackDeltaTotal": 0,
+        "hashMismatchDeltaTotal": 0,
+        "burst": {
+          "batchBytes": 2166,
+          "path": "delta",
+          "expected": "delta",
+          "pathMatches": true,
+          "logTooLarge": false,
+          "fallbackDelta": 0,
+          "hashMismatchDelta": 0,
+          "snapshotDelta": 0,
+          "flagChangedDelta": 2391,
+          "catchUpMs": 185.7,
+          "timedOut": false,
+          "freezeMs": 1673.6,
+          "freezeTooLong": false,
+          "breakerClosed": true
+        }
+      },
+      {
+        "flags": 1024,
+        "mode": "delta",
+        "notify": false,
+        "runs": 50,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 1236.5,
+          "p90": 1427.7,
+          "p99": 1579,
+          "max": 1579
+        },
+        "afterCommitMs": {
+          "p50": 458.9,
+          "p90": 654.4,
+          "p99": 794,
+          "max": 794
+        },
+        "idleQueriesPerSecond": 1.7,
+        "queriesPerChange": {
+          "median": 13.9,
+          "iqr": 0.7
+        },
+        "serverBytesPerChange": {
+          "median": 1277
+        },
+        "sdkBytesPerChange": {
+          "median": 1277
+        },
+        "write": "segment",
+        "envs": 1,
+        "segmentBytes": 1024,
+        "pathCounts": {
+          "delta": 50,
+          "snapshot": 0,
+          "none": 0
+        },
+        "pathMismatches": 0,
+        "pathMismatchDetails": [],
+        "batchBytes": {
+          "min": 1083,
+          "max": 1083
+        },
+        "fallbackDeltaTotal": 0,
+        "hashMismatchDeltaTotal": 0,
+        "burst": {
+          "batchBytes": 2166,
+          "path": "delta",
+          "expected": "delta",
+          "pathMatches": true,
+          "logTooLarge": false,
+          "fallbackDelta": 0,
+          "hashMismatchDelta": 0,
+          "snapshotDelta": 0,
+          "flagChangedDelta": 2391,
+          "catchUpMs": 180.6,
+          "timedOut": false,
+          "freezeMs": 1704.4,
+          "freezeTooLong": false,
+          "breakerClosed": true
+        }
+      },
+      {
+        "flags": 1048576,
+        "mode": "snapshot",
+        "notify": true,
+        "runs": 50,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 1654.3,
+          "p90": 2477.5,
+          "p99": 2831,
+          "max": 2831
+        },
+        "afterCommitMs": {
+          "p50": 207.1,
+          "p90": 591.4,
+          "p99": 934.1,
+          "max": 934.1
+        },
+        "idleQueriesPerSecond": 1.692,
+        "queriesPerChange": {
+          "median": 15.2,
+          "iqr": 0.9
+        },
+        "serverBytesPerChange": {
+          "median": 1047821
+        },
+        "sdkBytesPerChange": {
+          "median": 1047821
+        },
+        "write": "segment",
+        "envs": 1,
+        "segmentBytes": 1048576,
+        "pathCounts": {
+          "delta": 0,
+          "snapshot": 50,
+          "none": 0
+        },
+        "pathMismatches": 0,
+        "pathMismatchDetails": [],
+        "batchBytes": {
+          "min": 1048635,
+          "max": 1048635
+        },
+        "fallbackDeltaTotal": 0,
+        "hashMismatchDeltaTotal": 0,
+        "burst": null
+      },
+      {
+        "flags": 1048576,
+        "mode": "snapshot",
+        "notify": false,
+        "runs": 50,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 1843.4,
+          "p90": 2621.4,
+          "p99": 3038,
+          "max": 3038
+        },
+        "afterCommitMs": {
+          "p50": 532.2,
+          "p90": 857.9,
+          "p99": 1060.1,
+          "max": 1060.1
+        },
+        "idleQueriesPerSecond": 1.708,
+        "queriesPerChange": {
+          "median": 13.8,
+          "iqr": 1.2
+        },
+        "serverBytesPerChange": {
+          "median": 1047821
+        },
+        "sdkBytesPerChange": {
+          "median": 1047821
+        },
+        "write": "segment",
+        "envs": 1,
+        "segmentBytes": 1048576,
+        "pathCounts": {
+          "delta": 0,
+          "snapshot": 50,
+          "none": 0
+        },
+        "pathMismatches": 0,
+        "pathMismatchDetails": [],
+        "batchBytes": {
+          "min": 1048635,
+          "max": 1048635
+        },
+        "fallbackDeltaTotal": 0,
+        "hashMismatchDeltaTotal": 0,
+        "burst": null
+      },
+      {
+        "flags": 1048576,
+        "mode": "delta",
+        "notify": true,
+        "runs": 50,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 1863.1,
+          "p90": 2401.8,
+          "p99": 2866.2,
+          "max": 2866.2
+        },
+        "afterCommitMs": {
+          "p50": 498.2,
+          "p90": 600.7,
+          "p99": 646.2,
+          "max": 646.2
+        },
+        "idleQueriesPerSecond": 1.7,
+        "queriesPerChange": {
+          "median": 15.2,
+          "iqr": 0.8
+        },
+        "serverBytesPerChange": {
+          "median": 1047447
+        },
+        "sdkBytesPerChange": {
+          "median": 1047447
+        },
+        "write": "segment",
+        "envs": 1,
+        "segmentBytes": 1048576,
+        "pathCounts": {
+          "delta": 50,
+          "snapshot": 0,
+          "none": 0
+        },
+        "pathMismatches": 0,
+        "pathMismatchDetails": [],
+        "batchBytes": {
+          "min": 1048635,
+          "max": 1048635
+        },
+        "fallbackDeltaTotal": 0,
+        "hashMismatchDeltaTotal": 0,
+        "burst": {
+          "batchBytes": 2097270,
+          "path": "delta",
+          "expected": "delta",
+          "pathMatches": true,
+          "logTooLarge": false,
+          "fallbackDelta": 0,
+          "hashMismatchDelta": 0,
+          "snapshotDelta": 0,
+          "flagChangedDelta": 2094731,
+          "catchUpMs": 633.7,
+          "timedOut": false,
+          "freezeMs": 3293.6,
+          "freezeTooLong": false,
+          "breakerClosed": true
+        }
+      },
+      {
+        "flags": 1048576,
+        "mode": "delta",
+        "notify": false,
+        "runs": 50,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 1812.9,
+          "p90": 2212.6,
+          "p99": 2775,
+          "max": 2775
+        },
+        "afterCommitMs": {
+          "p50": 518.5,
+          "p90": 775.7,
+          "p99": 894,
+          "max": 894
+        },
+        "idleQueriesPerSecond": 1.708,
+        "queriesPerChange": {
+          "median": 13.8,
+          "iqr": 1
+        },
+        "serverBytesPerChange": {
+          "median": 1047447
+        },
+        "sdkBytesPerChange": {
+          "median": 1047447
+        },
+        "write": "segment",
+        "envs": 1,
+        "segmentBytes": 1048576,
+        "pathCounts": {
+          "delta": 50,
+          "snapshot": 0,
+          "none": 0
+        },
+        "pathMismatches": 0,
+        "pathMismatchDetails": [],
+        "batchBytes": {
+          "min": 1048635,
+          "max": 1048635
+        },
+        "fallbackDeltaTotal": 0,
+        "hashMismatchDeltaTotal": 0,
+        "burst": {
+          "batchBytes": 2097270,
+          "path": "delta",
+          "expected": "delta",
+          "pathMatches": true,
+          "logTooLarge": false,
+          "fallbackDelta": 0,
+          "hashMismatchDelta": 0,
+          "snapshotDelta": 0,
+          "flagChangedDelta": 2094731,
+          "catchUpMs": 1236.1,
+          "timedOut": false,
+          "freezeMs": 3110.8,
+          "freezeTooLong": false,
+          "breakerClosed": true
+        }
+      },
+      {
+        "flags": 4194304,
+        "mode": "snapshot",
+        "notify": true,
+        "runs": 50,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 3249.2,
+          "p90": 4162.2,
+          "p99": 5233.4,
+          "max": 5233.4
+        },
+        "afterCommitMs": {
+          "p50": 810.9,
+          "p90": 967.9,
+          "p99": 1485.8,
+          "max": 1485.8
+        },
+        "idleQueriesPerSecond": 1.692,
+        "queriesPerChange": {
+          "median": 14.4,
+          "iqr": 0.8
+        },
+        "serverBytesPerChange": {
+          "median": 4189399
+        },
+        "sdkBytesPerChange": {
+          "median": 4189399
+        },
+        "write": "segment",
+        "envs": 1,
+        "segmentBytes": 4194304,
+        "pathCounts": {
+          "delta": 0,
+          "snapshot": 50,
+          "none": 0
+        },
+        "pathMismatches": 0,
+        "pathMismatchDetails": [],
+        "batchBytes": {
+          "min": 4194363,
+          "max": 4194363
+        },
+        "fallbackDeltaTotal": 0,
+        "hashMismatchDeltaTotal": 0,
+        "burst": null
+      },
+      {
+        "flags": 4194304,
+        "mode": "snapshot",
+        "notify": false,
+        "runs": 50,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 2817.6,
+          "p90": 4423.7,
+          "p99": 9175.6,
+          "max": 9175.6
+        },
+        "afterCommitMs": {
+          "p50": 771.5,
+          "p90": 1092.1,
+          "p99": 1483.7,
+          "max": 1483.7
+        },
+        "idleQueriesPerSecond": 1.708,
+        "queriesPerChange": {
+          "median": 13.4,
+          "iqr": 1
+        },
+        "serverBytesPerChange": {
+          "median": 4189399
+        },
+        "sdkBytesPerChange": {
+          "median": 4189399
+        },
+        "write": "segment",
+        "envs": 1,
+        "segmentBytes": 4194304,
+        "pathCounts": {
+          "delta": 0,
+          "snapshot": 50,
+          "none": 0
+        },
+        "pathMismatches": 0,
+        "pathMismatchDetails": [],
+        "batchBytes": {
+          "min": 4194363,
+          "max": 4194363
+        },
+        "fallbackDeltaTotal": 0,
+        "hashMismatchDeltaTotal": 0,
+        "burst": null
+      },
+      {
+        "flags": 4194304,
+        "mode": "delta",
+        "notify": true,
+        "runs": 50,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 3198.6,
+          "p90": 5224.9,
+          "p99": 12352.1,
+          "max": 12352.1
+        },
+        "afterCommitMs": {
+          "p50": 775.8,
+          "p90": 890.5,
+          "p99": 951.7,
+          "max": 951.7
+        },
+        "idleQueriesPerSecond": 1.7,
+        "queriesPerChange": {
+          "median": 14.6,
+          "iqr": 0.8
+        },
+        "serverBytesPerChange": {
+          "median": 4189025
+        },
+        "sdkBytesPerChange": {
+          "median": 4189025
+        },
+        "write": "segment",
+        "envs": 1,
+        "segmentBytes": 4194304,
+        "pathCounts": {
+          "delta": 50,
+          "snapshot": 0,
+          "none": 0
+        },
+        "pathMismatches": 0,
+        "pathMismatchDetails": [],
+        "batchBytes": {
+          "min": 4194363,
+          "max": 4194363
+        },
+        "fallbackDeltaTotal": 0,
+        "hashMismatchDeltaTotal": 0,
+        "burst": {
+          "batchBytes": 8388726,
+          "path": "snapshot",
+          "expected": "snapshot",
+          "pathMatches": true,
+          "logTooLarge": true,
+          "fallbackDelta": 0,
+          "hashMismatchDelta": 0,
+          "snapshotDelta": 4189401,
+          "flagChangedDelta": 0,
+          "catchUpMs": 1047.6,
+          "timedOut": false,
+          "freezeMs": 5007.6,
+          "freezeTooLong": false,
+          "breakerClosed": true
+        }
+      },
+      {
+        "flags": 4194304,
+        "mode": "delta",
+        "notify": false,
+        "runs": 50,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 2796.9,
+          "p90": 3336.7,
+          "p99": 4299.2,
+          "max": 4299.2
+        },
+        "afterCommitMs": {
+          "p50": 774.3,
+          "p90": 957.5,
+          "p99": 1429.7,
+          "max": 1429.7
+        },
+        "idleQueriesPerSecond": 1.708,
+        "queriesPerChange": {
+          "median": 13.7,
+          "iqr": 1.1
+        },
+        "serverBytesPerChange": {
+          "median": 4189025
+        },
+        "sdkBytesPerChange": {
+          "median": 4189025
+        },
+        "write": "segment",
+        "envs": 1,
+        "segmentBytes": 4194304,
+        "pathCounts": {
+          "delta": 50,
+          "snapshot": 0,
+          "none": 0
+        },
+        "pathMismatches": 0,
+        "pathMismatchDetails": [],
+        "batchBytes": {
+          "min": 4194363,
+          "max": 4194363
+        },
+        "fallbackDeltaTotal": 0,
+        "hashMismatchDeltaTotal": 0,
+        "burst": {
+          "batchBytes": 8388726,
+          "path": "snapshot",
+          "expected": "snapshot",
+          "pathMatches": true,
+          "logTooLarge": true,
+          "fallbackDelta": 0,
+          "hashMismatchDelta": 0,
+          "snapshotDelta": 4189401,
+          "flagChangedDelta": 0,
+          "catchUpMs": 1588.4,
+          "timedOut": false,
+          "freezeMs": 4882.5,
+          "freezeTooLong": false,
+          "breakerClosed": true
+        }
+      },
+      {
+        "flags": 1024,
+        "mode": "snapshot",
+        "notify": true,
+        "runs": 50,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 1686.7,
+          "p90": 2025.7,
+          "p99": 2088.8,
+          "max": 2088.8
+        },
+        "afterCommitMs": {
+          "p50": 174.1,
+          "p90": 190.1,
+          "p99": 517.3,
+          "max": 517.3
+        },
+        "idleQueriesPerSecond": 1.7,
+        "queriesPerChange": {
+          "median": 27.6,
+          "iqr": 1
+        },
+        "serverBytesPerChange": {
+          "median": 1651
+        },
+        "sdkBytesPerChange": {
+          "median": 1651
+        },
+        "write": "segment",
+        "envs": 5,
+        "segmentBytes": 1024,
+        "pathCounts": {
+          "delta": 0,
+          "snapshot": 50,
+          "none": 0
+        },
+        "pathMismatches": 0,
+        "pathMismatchDetails": [],
+        "batchBytes": {
+          "min": 1083,
+          "max": 1083
+        },
+        "fallbackDeltaTotal": 0,
+        "hashMismatchDeltaTotal": 0,
+        "burst": null
+      },
+      {
+        "flags": 1024,
+        "mode": "snapshot",
+        "notify": false,
+        "runs": 50,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 2009.6,
+          "p90": 2253.1,
+          "p99": 2431.1,
+          "max": 2431.1
+        },
+        "afterCommitMs": {
+          "p50": 431.4,
+          "p90": 685.8,
+          "p99": 851.9,
+          "max": 851.9
+        },
+        "idleQueriesPerSecond": 1.708,
+        "queriesPerChange": {
+          "median": 26,
+          "iqr": 1
+        },
+        "serverBytesPerChange": {
+          "median": 1651
+        },
+        "sdkBytesPerChange": {
+          "median": 1651
+        },
+        "write": "segment",
+        "envs": 5,
+        "segmentBytes": 1024,
+        "pathCounts": {
+          "delta": 0,
+          "snapshot": 50,
+          "none": 0
+        },
+        "pathMismatches": 0,
+        "pathMismatchDetails": [],
+        "batchBytes": {
+          "min": 1083,
+          "max": 1083
+        },
+        "fallbackDeltaTotal": 0,
+        "hashMismatchDeltaTotal": 0,
+        "burst": null
+      },
+      {
+        "flags": 1024,
+        "mode": "delta",
+        "notify": true,
+        "runs": 50,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 1710.7,
+          "p90": 1877.8,
+          "p99": 1883.6,
+          "max": 1883.6
+        },
+        "afterCommitMs": {
+          "p50": 175.4,
+          "p90": 196.4,
+          "p99": 373.2,
+          "max": 373.2
+        },
+        "idleQueriesPerSecond": 1.717,
+        "queriesPerChange": {
+          "median": 27.5,
+          "iqr": 1.7
+        },
+        "serverBytesPerChange": {
+          "median": 1277
+        },
+        "sdkBytesPerChange": {
+          "median": 1277
+        },
+        "write": "segment",
+        "envs": 5,
+        "segmentBytes": 1024,
+        "pathCounts": {
+          "delta": 50,
+          "snapshot": 0,
+          "none": 0
+        },
+        "pathMismatches": 0,
+        "pathMismatchDetails": [],
+        "batchBytes": {
+          "min": 1083,
+          "max": 1083
+        },
+        "fallbackDeltaTotal": 0,
+        "hashMismatchDeltaTotal": 0,
+        "burst": {
+          "batchBytes": 2166,
+          "path": "delta",
+          "expected": "delta",
+          "pathMatches": true,
+          "logTooLarge": false,
+          "fallbackDelta": 0,
+          "hashMismatchDelta": 0,
+          "snapshotDelta": 0,
+          "flagChangedDelta": 2391,
+          "catchUpMs": 181.3,
+          "timedOut": false,
+          "freezeMs": 3356.3,
+          "freezeTooLong": false,
+          "breakerClosed": true
+        }
+      },
+      {
+        "flags": 1024,
+        "mode": "delta",
+        "notify": false,
+        "runs": 50,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 1950.4,
+          "p90": 2221.4,
+          "p99": 2483.4,
+          "max": 2483.4
+        },
+        "afterCommitMs": {
+          "p50": 380.2,
+          "p90": 680.4,
+          "p99": 823.8,
+          "max": 823.8
+        },
+        "idleQueriesPerSecond": 1.683,
+        "queriesPerChange": {
+          "median": 26,
+          "iqr": 0.9
+        },
+        "serverBytesPerChange": {
+          "median": 1277
+        },
+        "sdkBytesPerChange": {
+          "median": 1277
+        },
+        "write": "segment",
+        "envs": 5,
+        "segmentBytes": 1024,
+        "pathCounts": {
+          "delta": 50,
+          "snapshot": 0,
+          "none": 0
+        },
+        "pathMismatches": 0,
+        "pathMismatchDetails": [],
+        "batchBytes": {
+          "min": 1083,
+          "max": 1083
+        },
+        "fallbackDeltaTotal": 0,
+        "hashMismatchDeltaTotal": 0,
+        "burst": {
+          "batchBytes": 2166,
+          "path": "delta",
+          "expected": "delta",
+          "pathMatches": true,
+          "logTooLarge": false,
+          "fallbackDelta": 0,
+          "hashMismatchDelta": 0,
+          "snapshotDelta": 0,
+          "flagChangedDelta": 2391,
+          "catchUpMs": 193.7,
+          "timedOut": false,
+          "freezeMs": 3376.8,
+          "freezeTooLong": false,
+          "breakerClosed": true
+        }
+      },
+      {
+        "flags": 1048576,
+        "mode": "snapshot",
+        "notify": true,
+        "runs": 50,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 2281.6,
+          "p90": 3186,
+          "p99": 3420,
+          "max": 3420
+        },
+        "afterCommitMs": {
+          "p50": 202.4,
+          "p90": 493.3,
+          "p99": 580,
+          "max": 580
+        },
+        "idleQueriesPerSecond": 1.708,
+        "queriesPerChange": {
+          "median": 27.5,
+          "iqr": 1.1
+        },
+        "serverBytesPerChange": {
+          "median": 1047821
+        },
+        "sdkBytesPerChange": {
+          "median": 1047821
+        },
+        "write": "segment",
+        "envs": 5,
+        "segmentBytes": 1048576,
+        "pathCounts": {
+          "delta": 0,
+          "snapshot": 50,
+          "none": 0
+        },
+        "pathMismatches": 0,
+        "pathMismatchDetails": [],
+        "batchBytes": {
+          "min": 1048635,
+          "max": 1048635
+        },
+        "fallbackDeltaTotal": 0,
+        "hashMismatchDeltaTotal": 0,
+        "burst": null
+      },
+      {
+        "flags": 1048576,
+        "mode": "snapshot",
+        "notify": false,
+        "runs": 50,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 2664.2,
+          "p90": 3138.1,
+          "p99": 3899.8,
+          "max": 3899.8
+        },
+        "afterCommitMs": {
+          "p50": 538,
+          "p90": 833.4,
+          "p99": 1055.6,
+          "max": 1055.6
+        },
+        "idleQueriesPerSecond": 1.708,
+        "queriesPerChange": {
+          "median": 25.8,
+          "iqr": 1
+        },
+        "serverBytesPerChange": {
+          "median": 1047821
+        },
+        "sdkBytesPerChange": {
+          "median": 1047821
+        },
+        "write": "segment",
+        "envs": 5,
+        "segmentBytes": 1048576,
+        "pathCounts": {
+          "delta": 0,
+          "snapshot": 50,
+          "none": 0
+        },
+        "pathMismatches": 0,
+        "pathMismatchDetails": [],
+        "batchBytes": {
+          "min": 1048635,
+          "max": 1048635
+        },
+        "fallbackDeltaTotal": 0,
+        "hashMismatchDeltaTotal": 0,
+        "burst": null
+      },
+      {
+        "flags": 1048576,
+        "mode": "delta",
+        "notify": true,
+        "runs": 50,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 2312.4,
+          "p90": 3264,
+          "p99": 3909.4,
+          "max": 3909.4
+        },
+        "afterCommitMs": {
+          "p50": 223.1,
+          "p90": 587.9,
+          "p99": 975.6,
+          "max": 975.6
+        },
+        "idleQueriesPerSecond": 1.725,
+        "queriesPerChange": {
+          "median": 27.4,
+          "iqr": 1
+        },
+        "serverBytesPerChange": {
+          "median": 1047447
+        },
+        "sdkBytesPerChange": {
+          "median": 1047447
+        },
+        "write": "segment",
+        "envs": 5,
+        "segmentBytes": 1048576,
+        "pathCounts": {
+          "delta": 50,
+          "snapshot": 0,
+          "none": 0
+        },
+        "pathMismatches": 0,
+        "pathMismatchDetails": [],
+        "batchBytes": {
+          "min": 1048635,
+          "max": 1048635
+        },
+        "fallbackDeltaTotal": 0,
+        "hashMismatchDeltaTotal": 0,
+        "burst": {
+          "batchBytes": 2097270,
+          "path": "delta",
+          "expected": "delta",
+          "pathMatches": true,
+          "logTooLarge": false,
+          "fallbackDelta": 0,
+          "hashMismatchDelta": 0,
+          "snapshotDelta": 0,
+          "flagChangedDelta": 2094731,
+          "catchUpMs": 610,
+          "timedOut": false,
+          "freezeMs": 4806.5,
+          "freezeTooLong": false,
+          "breakerClosed": true
+        }
+      },
+      {
+        "flags": 1048576,
+        "mode": "delta",
+        "notify": false,
+        "runs": 50,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 2811.1,
+          "p90": 3654.6,
+          "p99": 7183,
+          "max": 7183
+        },
+        "afterCommitMs": {
+          "p50": 582.4,
+          "p90": 939.2,
+          "p99": 1373.9,
+          "max": 1373.9
+        },
+        "idleQueriesPerSecond": 1.708,
+        "queriesPerChange": {
+          "median": 25.7,
+          "iqr": 0.9
+        },
+        "serverBytesPerChange": {
+          "median": 1047447
+        },
+        "sdkBytesPerChange": {
+          "median": 1047447
+        },
+        "write": "segment",
+        "envs": 5,
+        "segmentBytes": 1048576,
+        "pathCounts": {
+          "delta": 50,
+          "snapshot": 0,
+          "none": 0
+        },
+        "pathMismatches": 0,
+        "pathMismatchDetails": [],
+        "batchBytes": {
+          "min": 1048635,
+          "max": 1048635
+        },
+        "fallbackDeltaTotal": 0,
+        "hashMismatchDeltaTotal": 0,
+        "burst": {
+          "batchBytes": 2097270,
+          "path": "delta",
+          "expected": "delta",
+          "pathMatches": true,
+          "logTooLarge": false,
+          "fallbackDelta": 0,
+          "hashMismatchDelta": 0,
+          "snapshotDelta": 0,
+          "flagChangedDelta": 2094731,
+          "catchUpMs": 689.2,
+          "timedOut": false,
+          "freezeMs": 5636.4,
+          "freezeTooLong": false,
+          "breakerClosed": true
+        }
+      },
+      {
+        "flags": 4194304,
+        "mode": "snapshot",
+        "notify": true,
+        "runs": 50,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 3489.4,
+          "p90": 5059.6,
+          "p99": 7275.6,
+          "max": 7275.6
+        },
+        "afterCommitMs": {
+          "p50": 382,
+          "p90": 554.5,
+          "p99": 873.9,
+          "max": 873.9
+        },
+        "idleQueriesPerSecond": 1.717,
+        "queriesPerChange": {
+          "median": 27.1,
+          "iqr": 0.9
+        },
+        "serverBytesPerChange": {
+          "median": 4189399
+        },
+        "sdkBytesPerChange": {
+          "median": 4189399
+        },
+        "write": "segment",
+        "envs": 5,
+        "segmentBytes": 4194304,
+        "pathCounts": {
+          "delta": 0,
+          "snapshot": 50,
+          "none": 0
+        },
+        "pathMismatches": 0,
+        "pathMismatchDetails": [],
+        "batchBytes": {
+          "min": 4194363,
+          "max": 4194363
+        },
+        "fallbackDeltaTotal": 0,
+        "hashMismatchDeltaTotal": 0,
+        "burst": null
+      },
+      {
+        "flags": 4194304,
+        "mode": "snapshot",
+        "notify": false,
+        "runs": 50,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 3751.3,
+          "p90": 4746.9,
+          "p99": 8825.8,
+          "max": 8825.8
+        },
+        "afterCommitMs": {
+          "p50": 732,
+          "p90": 1036.3,
+          "p99": 2675.4,
+          "max": 2675.4
+        },
+        "idleQueriesPerSecond": 1.708,
+        "queriesPerChange": {
+          "median": 25.6,
+          "iqr": 1
+        },
+        "serverBytesPerChange": {
+          "median": 4189399
+        },
+        "sdkBytesPerChange": {
+          "median": 4189399
+        },
+        "write": "segment",
+        "envs": 5,
+        "segmentBytes": 4194304,
+        "pathCounts": {
+          "delta": 0,
+          "snapshot": 50,
+          "none": 0
+        },
+        "pathMismatches": 0,
+        "pathMismatchDetails": [],
+        "batchBytes": {
+          "min": 4194363,
+          "max": 4194363
+        },
+        "fallbackDeltaTotal": 0,
+        "hashMismatchDeltaTotal": 0,
+        "burst": null
+      },
+      {
+        "flags": 4194304,
+        "mode": "delta",
+        "notify": true,
+        "runs": 50,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 3907.2,
+          "p90": 4596.7,
+          "p99": 5587.1,
+          "max": 5587.1
+        },
+        "afterCommitMs": {
+          "p50": 453.1,
+          "p90": 852.3,
+          "p99": 957,
+          "max": 957
+        },
+        "idleQueriesPerSecond": 1.708,
+        "queriesPerChange": {
+          "median": 26.6,
+          "iqr": 1.1
+        },
+        "serverBytesPerChange": {
+          "median": 4189025
+        },
+        "sdkBytesPerChange": {
+          "median": 4189025
+        },
+        "write": "segment",
+        "envs": 5,
+        "segmentBytes": 4194304,
+        "pathCounts": {
+          "delta": 50,
+          "snapshot": 0,
+          "none": 0
+        },
+        "pathMismatches": 0,
+        "pathMismatchDetails": [],
+        "batchBytes": {
+          "min": 4194363,
+          "max": 4194363
+        },
+        "fallbackDeltaTotal": 0,
+        "hashMismatchDeltaTotal": 0,
+        "burst": {
+          "batchBytes": 8388726,
+          "path": "snapshot",
+          "expected": "snapshot",
+          "pathMatches": true,
+          "logTooLarge": true,
+          "fallbackDelta": 0,
+          "hashMismatchDelta": 0,
+          "snapshotDelta": 4189401,
+          "flagChangedDelta": 0,
+          "catchUpMs": 955.9,
+          "timedOut": false,
+          "freezeMs": 6606.3,
+          "freezeTooLong": false,
+          "breakerClosed": true
+        }
+      },
+      {
+        "flags": 4194304,
+        "mode": "delta",
+        "notify": false,
+        "runs": 50,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 3981.1,
+          "p90": 5050.8,
+          "p99": 9938.4,
+          "max": 9938.4
+        },
+        "afterCommitMs": {
+          "p50": 846.8,
+          "p90": 1057.4,
+          "p99": 1293,
+          "max": 1293
+        },
+        "idleQueriesPerSecond": 1.7,
+        "queriesPerChange": {
+          "median": 25.5,
+          "iqr": 0.8
+        },
+        "serverBytesPerChange": {
+          "median": 4189025
+        },
+        "sdkBytesPerChange": {
+          "median": 4189025
+        },
+        "write": "segment",
+        "envs": 5,
+        "segmentBytes": 4194304,
+        "pathCounts": {
+          "delta": 50,
+          "snapshot": 0,
+          "none": 0
+        },
+        "pathMismatches": 0,
+        "pathMismatchDetails": [],
+        "batchBytes": {
+          "min": 4194363,
+          "max": 4194363
+        },
+        "fallbackDeltaTotal": 0,
+        "hashMismatchDeltaTotal": 0,
+        "burst": {
+          "batchBytes": 8388726,
+          "path": "snapshot",
+          "expected": "snapshot",
+          "pathMatches": true,
+          "logTooLarge": true,
+          "fallbackDelta": 0,
+          "hashMismatchDelta": 0,
+          "snapshotDelta": 4189401,
+          "flagChangedDelta": 0,
+          "catchUpMs": 1066.1,
+          "timedOut": false,
+          "freezeMs": 6717.3,
+          "freezeTooLong": false,
+          "breakerClosed": true
+        }
+      },
+      {
+        "flags": 1024,
+        "mode": "snapshot",
+        "notify": true,
+        "runs": 50,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 2600.6,
+          "p90": 2784.7,
+          "p99": 3003.1,
+          "max": 3003.1
+        },
+        "afterCommitMs": {
+          "p50": 177.7,
+          "p90": 178.9,
+          "p99": 187,
+          "max": 187
+        },
+        "idleQueriesPerSecond": 1.7,
+        "queriesPerChange": {
+          "median": 42.7,
+          "iqr": 1
+        },
+        "serverBytesPerChange": {
+          "median": 1651
+        },
+        "sdkBytesPerChange": {
+          "median": 1651
+        },
+        "write": "segment",
+        "envs": 10,
+        "segmentBytes": 1024,
+        "pathCounts": {
+          "delta": 0,
+          "snapshot": 50,
+          "none": 0
+        },
+        "pathMismatches": 0,
+        "pathMismatchDetails": [],
+        "batchBytes": {
+          "min": 1083,
+          "max": 1083
+        },
+        "fallbackDeltaTotal": 0,
+        "hashMismatchDeltaTotal": 0,
+        "burst": null
+      },
+      {
+        "flags": 1024,
+        "mode": "snapshot",
+        "notify": false,
+        "runs": 50,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 2926.5,
+          "p90": 3229.3,
+          "p99": 3261,
+          "max": 3261
+        },
+        "afterCommitMs": {
+          "p50": 374.7,
+          "p90": 682.7,
+          "p99": 768,
+          "max": 768
+        },
+        "idleQueriesPerSecond": 1.708,
+        "queriesPerChange": {
+          "median": 41,
+          "iqr": 0.7
+        },
+        "serverBytesPerChange": {
+          "median": 1651
+        },
+        "sdkBytesPerChange": {
+          "median": 1651
+        },
+        "write": "segment",
+        "envs": 10,
+        "segmentBytes": 1024,
+        "pathCounts": {
+          "delta": 0,
+          "snapshot": 50,
+          "none": 0
+        },
+        "pathMismatches": 0,
+        "pathMismatchDetails": [],
+        "batchBytes": {
+          "min": 1083,
+          "max": 1083
+        },
+        "fallbackDeltaTotal": 0,
+        "hashMismatchDeltaTotal": 0,
+        "burst": null
+      },
+      {
+        "flags": 1024,
+        "mode": "delta",
+        "notify": true,
+        "runs": 50,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 2670.2,
+          "p90": 2816.8,
+          "p99": 3208,
+          "max": 3208
+        },
+        "afterCommitMs": {
+          "p50": 179.9,
+          "p90": 189.6,
+          "p99": 565.7,
+          "max": 565.7
+        },
+        "idleQueriesPerSecond": 1.708,
+        "queriesPerChange": {
+          "median": 42.7,
+          "iqr": 1
+        },
+        "serverBytesPerChange": {
+          "median": 1277
+        },
+        "sdkBytesPerChange": {
+          "median": 1277
+        },
+        "write": "segment",
+        "envs": 10,
+        "segmentBytes": 1024,
+        "pathCounts": {
+          "delta": 50,
+          "snapshot": 0,
+          "none": 0
+        },
+        "pathMismatches": 0,
+        "pathMismatchDetails": [],
+        "batchBytes": {
+          "min": 1083,
+          "max": 1083
+        },
+        "fallbackDeltaTotal": 0,
+        "hashMismatchDeltaTotal": 0,
+        "burst": {
+          "batchBytes": 2166,
+          "path": "delta",
+          "expected": "delta",
+          "pathMatches": true,
+          "logTooLarge": false,
+          "fallbackDelta": 0,
+          "hashMismatchDelta": 0,
+          "snapshotDelta": 0,
+          "flagChangedDelta": 2391,
+          "catchUpMs": 253.6,
+          "timedOut": false,
+          "freezeMs": 4755.8,
+          "freezeTooLong": false,
+          "breakerClosed": true
+        }
+      },
+      {
+        "flags": 1024,
+        "mode": "delta",
+        "notify": false,
+        "runs": 50,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 3059.7,
+          "p90": 3439.6,
+          "p99": 3670.5,
+          "max": 3670.5
+        },
+        "afterCommitMs": {
+          "p50": 472.5,
+          "p90": 792.1,
+          "p99": 880,
+          "max": 880
+        },
+        "idleQueriesPerSecond": 1.708,
+        "queriesPerChange": {
+          "median": 40.9,
+          "iqr": 0.9
+        },
+        "serverBytesPerChange": {
+          "median": 1277
+        },
+        "sdkBytesPerChange": {
+          "median": 1277
+        },
+        "write": "segment",
+        "envs": 10,
+        "segmentBytes": 1024,
+        "pathCounts": {
+          "delta": 50,
+          "snapshot": 0,
+          "none": 0
+        },
+        "pathMismatches": 0,
+        "pathMismatchDetails": [],
+        "batchBytes": {
+          "min": 1083,
+          "max": 1083
+        },
+        "fallbackDeltaTotal": 0,
+        "hashMismatchDeltaTotal": 0,
+        "burst": {
+          "batchBytes": 2166,
+          "path": "delta",
+          "expected": "delta",
+          "pathMatches": true,
+          "logTooLarge": false,
+          "fallbackDelta": 0,
+          "hashMismatchDelta": 0,
+          "snapshotDelta": 0,
+          "flagChangedDelta": 2391,
+          "catchUpMs": 179.8,
+          "timedOut": false,
+          "freezeMs": 4774.2,
+          "freezeTooLong": false,
+          "breakerClosed": true
+        }
+      },
+      {
+        "flags": 1048576,
+        "mode": "snapshot",
+        "notify": true,
+        "runs": 50,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 3547,
+          "p90": 4760.7,
+          "p99": 8443.8,
+          "max": 8443.8
+        },
+        "afterCommitMs": {
+          "p50": 220.2,
+          "p90": 524.9,
+          "p99": 565.7,
+          "max": 565.7
+        },
+        "idleQueriesPerSecond": 1.692,
+        "queriesPerChange": {
+          "median": 42.4,
+          "iqr": 0.9
+        },
+        "serverBytesPerChange": {
+          "median": 1047821
+        },
+        "sdkBytesPerChange": {
+          "median": 1047821
+        },
+        "write": "segment",
+        "envs": 10,
+        "segmentBytes": 1048576,
+        "pathCounts": {
+          "delta": 0,
+          "snapshot": 50,
+          "none": 0
+        },
+        "pathMismatches": 0,
+        "pathMismatchDetails": [],
+        "batchBytes": {
+          "min": 1048635,
+          "max": 1048635
+        },
+        "fallbackDeltaTotal": 0,
+        "hashMismatchDeltaTotal": 0,
+        "burst": null
+      },
+      {
+        "flags": 1048576,
+        "mode": "snapshot",
+        "notify": false,
+        "runs": 50,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 3971.3,
+          "p90": 4893.1,
+          "p99": 9596.9,
+          "max": 9596.9
+        },
+        "afterCommitMs": {
+          "p50": 626,
+          "p90": 865.9,
+          "p99": 975.3,
+          "max": 975.3
+        },
+        "idleQueriesPerSecond": 1.683,
+        "queriesPerChange": {
+          "median": 40.9,
+          "iqr": 0.6
+        },
+        "serverBytesPerChange": {
+          "median": 1047821
+        },
+        "sdkBytesPerChange": {
+          "median": 1047821
+        },
+        "write": "segment",
+        "envs": 10,
+        "segmentBytes": 1048576,
+        "pathCounts": {
+          "delta": 0,
+          "snapshot": 50,
+          "none": 0
+        },
+        "pathMismatches": 0,
+        "pathMismatchDetails": [],
+        "batchBytes": {
+          "min": 1048635,
+          "max": 1048635
+        },
+        "fallbackDeltaTotal": 0,
+        "hashMismatchDeltaTotal": 0,
+        "burst": null
+      },
+      {
+        "flags": 1048576,
+        "mode": "delta",
+        "notify": true,
+        "runs": 50,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 3382.2,
+          "p90": 3814.6,
+          "p99": 4526.3,
+          "max": 4526.3
+        },
+        "afterCommitMs": {
+          "p50": 224.8,
+          "p90": 243.8,
+          "p99": 582.9,
+          "max": 582.9
+        },
+        "idleQueriesPerSecond": 1.708,
+        "queriesPerChange": {
+          "median": 42.5,
+          "iqr": 0.7
+        },
+        "serverBytesPerChange": {
+          "median": 1047447
+        },
+        "sdkBytesPerChange": {
+          "median": 1047447
+        },
+        "write": "segment",
+        "envs": 10,
+        "segmentBytes": 1048576,
+        "pathCounts": {
+          "delta": 50,
+          "snapshot": 0,
+          "none": 0
+        },
+        "pathMismatches": 0,
+        "pathMismatchDetails": [],
+        "batchBytes": {
+          "min": 1048635,
+          "max": 1048635
+        },
+        "fallbackDeltaTotal": 0,
+        "hashMismatchDeltaTotal": 0,
+        "burst": {
+          "batchBytes": 2097270,
+          "path": "delta",
+          "expected": "delta",
+          "pathMatches": true,
+          "logTooLarge": false,
+          "fallbackDelta": 0,
+          "hashMismatchDelta": 0,
+          "snapshotDelta": 0,
+          "flagChangedDelta": 2094731,
+          "catchUpMs": 615.3,
+          "timedOut": false,
+          "freezeMs": 6913.2,
+          "freezeTooLong": false,
+          "breakerClosed": true
+        }
+      },
+      {
+        "flags": 1048576,
+        "mode": "delta",
+        "notify": false,
+        "runs": 50,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 3777.6,
+          "p90": 5038.2,
+          "p99": 7306.9,
+          "max": 7306.9
+        },
+        "afterCommitMs": {
+          "p50": 577.6,
+          "p90": 909.8,
+          "p99": 1193.1,
+          "max": 1193.1
+        },
+        "idleQueriesPerSecond": 1.717,
+        "queriesPerChange": {
+          "median": 40.9,
+          "iqr": 0.7
+        },
+        "serverBytesPerChange": {
+          "median": 1047447
+        },
+        "sdkBytesPerChange": {
+          "median": 1047447
+        },
+        "write": "segment",
+        "envs": 10,
+        "segmentBytes": 1048576,
+        "pathCounts": {
+          "delta": 50,
+          "snapshot": 0,
+          "none": 0
+        },
+        "pathMismatches": 0,
+        "pathMismatchDetails": [],
+        "batchBytes": {
+          "min": 1048635,
+          "max": 1048635
+        },
+        "fallbackDeltaTotal": 0,
+        "hashMismatchDeltaTotal": 0,
+        "burst": {
+          "batchBytes": 2097270,
+          "path": "delta",
+          "expected": "delta",
+          "pathMatches": true,
+          "logTooLarge": false,
+          "fallbackDelta": 0,
+          "hashMismatchDelta": 0,
+          "snapshotDelta": 0,
+          "flagChangedDelta": 2094731,
+          "catchUpMs": 645.8,
+          "timedOut": false,
+          "freezeMs": 6850.9,
+          "freezeTooLong": false,
+          "breakerClosed": true
+        }
+      },
+      {
+        "flags": 4194304,
+        "mode": "snapshot",
+        "notify": true,
+        "runs": 50,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 4871.9,
+          "p90": 6058.3,
+          "p99": 7131.4,
+          "max": 7131.4
+        },
+        "afterCommitMs": {
+          "p50": 448.1,
+          "p90": 836.8,
+          "p99": 904.1,
+          "max": 904.1
+        },
+        "idleQueriesPerSecond": 1.733,
+        "queriesPerChange": {
+          "median": 41.7,
+          "iqr": 0.8
+        },
+        "serverBytesPerChange": {
+          "median": 4189399
+        },
+        "sdkBytesPerChange": {
+          "median": 4189399
+        },
+        "write": "segment",
+        "envs": 10,
+        "segmentBytes": 4194304,
+        "pathCounts": {
+          "delta": 0,
+          "snapshot": 50,
+          "none": 0
+        },
+        "pathMismatches": 0,
+        "pathMismatchDetails": [],
+        "batchBytes": {
+          "min": 4194363,
+          "max": 4194363
+        },
+        "fallbackDeltaTotal": 0,
+        "hashMismatchDeltaTotal": 0,
+        "burst": null
+      },
+      {
+        "flags": 4194304,
+        "mode": "snapshot",
+        "notify": false,
+        "runs": 50,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 5232.4,
+          "p90": 5593.6,
+          "p99": 6331.1,
+          "max": 6331.1
+        },
+        "afterCommitMs": {
+          "p50": 742.7,
+          "p90": 1038.9,
+          "p99": 1477.7,
+          "max": 1477.7
+        },
+        "idleQueriesPerSecond": 1.708,
+        "queriesPerChange": {
+          "median": 40.3,
+          "iqr": 0.7
+        },
+        "serverBytesPerChange": {
+          "median": 4189399
+        },
+        "sdkBytesPerChange": {
+          "median": 4189399
+        },
+        "write": "segment",
+        "envs": 10,
+        "segmentBytes": 4194304,
+        "pathCounts": {
+          "delta": 0,
+          "snapshot": 50,
+          "none": 0
+        },
+        "pathMismatches": 0,
+        "pathMismatchDetails": [],
+        "batchBytes": {
+          "min": 4194363,
+          "max": 4194363
+        },
+        "fallbackDeltaTotal": 0,
+        "hashMismatchDeltaTotal": 0,
+        "burst": null
+      },
+      {
+        "flags": 4194304,
+        "mode": "delta",
+        "notify": true,
+        "runs": 50,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 4885.4,
+          "p90": 7155.8,
+          "p99": 7400.3,
+          "max": 7400.3
+        },
+        "afterCommitMs": {
+          "p50": 447.6,
+          "p90": 834.4,
+          "p99": 898.5,
+          "max": 898.5
+        },
+        "idleQueriesPerSecond": 1.708,
+        "queriesPerChange": {
+          "median": 41.9,
+          "iqr": 0.8
+        },
+        "serverBytesPerChange": {
+          "median": 4189025
+        },
+        "sdkBytesPerChange": {
+          "median": 4189025
+        },
+        "write": "segment",
+        "envs": 10,
+        "segmentBytes": 4194304,
+        "pathCounts": {
+          "delta": 50,
+          "snapshot": 0,
+          "none": 0
+        },
+        "pathMismatches": 0,
+        "pathMismatchDetails": [],
+        "batchBytes": {
+          "min": 4194363,
+          "max": 4194363
+        },
+        "fallbackDeltaTotal": 0,
+        "hashMismatchDeltaTotal": 0,
+        "burst": {
+          "batchBytes": 8388726,
+          "path": "snapshot",
+          "expected": "snapshot",
+          "pathMatches": true,
+          "logTooLarge": true,
+          "fallbackDelta": 0,
+          "hashMismatchDelta": 0,
+          "snapshotDelta": 4189401,
+          "flagChangedDelta": 0,
+          "catchUpMs": 1028.4,
+          "timedOut": false,
+          "freezeMs": 8985.5,
+          "freezeTooLong": false,
+          "breakerClosed": true
+        }
+      },
+      {
+        "flags": 4194304,
+        "mode": "delta",
+        "notify": false,
+        "runs": 50,
+        "timeouts": 0,
+        "latencyMs": {
+          "p50": 5370.1,
+          "p90": 6296.5,
+          "p99": 11529.4,
+          "max": 11529.4
+        },
+        "afterCommitMs": {
+          "p50": 801,
+          "p90": 1073.4,
+          "p99": 1265.8,
+          "max": 1265.8
+        },
+        "idleQueriesPerSecond": 1.7,
+        "queriesPerChange": {
+          "median": 40.3,
+          "iqr": 0.6
+        },
+        "serverBytesPerChange": {
+          "median": 4189025
+        },
+        "sdkBytesPerChange": {
+          "median": 4189025
+        },
+        "write": "segment",
+        "envs": 10,
+        "segmentBytes": 4194304,
+        "pathCounts": {
+          "delta": 50,
+          "snapshot": 0,
+          "none": 0
+        },
+        "pathMismatches": 0,
+        "pathMismatchDetails": [],
+        "batchBytes": {
+          "min": 4194363,
+          "max": 4194363
+        },
+        "fallbackDeltaTotal": 0,
+        "hashMismatchDeltaTotal": 0,
+        "burst": {
+          "batchBytes": 8388726,
+          "path": "snapshot",
+          "expected": "snapshot",
+          "pathMatches": true,
+          "logTooLarge": true,
+          "fallbackDelta": 0,
+          "hashMismatchDelta": 0,
+          "snapshotDelta": 4189401,
+          "flagChangedDelta": 0,
+          "catchUpMs": 1054,
+          "timedOut": false,
+          "freezeMs": 9924.9,
+          "freezeTooLong": false,
+          "breakerClosed": true
+        }
+      }
+    ]
+  }
+}

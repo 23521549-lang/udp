@@ -57,7 +57,11 @@ export const e1DataSchema = z.object({
   outsideAdaptersPerTool: z.number().nonnegative(),
 });
 
-/** E3 — độ trễ đánh giá flag cục bộ (µs), và OFREP làm đối chứng remote (ms) */
+/**
+ * E3 — độ trễ đánh giá flag cục bộ (µs), và OFREP làm đối chứng remote (ms).
+ * `remote` chỉ có ở nhánh E3-quiet: hai nhánh E3-stats chạy `--skip-remote`
+ * theo đúng lệnh của sổ nợ, nên tệp của chúng không có đối chứng remote.
+ */
 export const e3DataSchema = z.object({
   local: z.array(
     z.object({
@@ -69,11 +73,13 @@ export const e3DataSchema = z.object({
       sdkThroughputPerSecond: z.number().nonnegative(),
     }),
   ),
-  remote: z.object({
-    samples: z.number().int().positive(),
-    rateRps: z.number().positive(),
-    latencyMs: percentiles,
-  }),
+  remote: z
+    .object({
+      samples: z.number().int().positive(),
+      rateRps: z.number().positive(),
+      latencyMs: percentiles,
+    })
+    .optional(),
 });
 
 /** E4 — độ trễ lan truyền thay đổi flag, theo chế độ change feed */
@@ -231,12 +237,23 @@ export type E14Data = z.infer<typeof e14DataSchema>;
 export type I34Data = z.infer<typeof i34DataSchema>;
 export type FlagListData = z.infer<typeof flagListDataSchema>;
 
-/** `E3-20260922-1906.json` ⇒ `{ experiment: "E3", stamp: "20260922-1906" }`; tên sai quy ước ⇒ `null` */
+/**
+ * `E3-20260922-1906.json` ⇒ `{ experiment: "E3", stamp: "20260922-1906" }`; tên sai quy ước ⇒ `null`.
+ *
+ * Ba nhánh của bước E3 trên CI (E3-quiet và hai nhánh E3-stats) ghi cùng một
+ * phép đo `E3` trong vỏ tệp, nên hậu tố nhánh trong tên tệp
+ * (`E3-quiet-…`, `E3-stats-off-…`, `E3-stats-on-…`) là nhãn nhánh, không
+ * phải một phép đo riêng: nó được tách ra thành `variant` và `experiment`
+ * vẫn là `E3`. Mọi tiền tố khác giữ nguyên là mã phép đo của chính nó
+ * (`E4-segment`, `portal-pagination`, …).
+ */
 export function measurementFileName(
   file: string,
-): { experiment: string; stamp: string } | null {
+): { experiment: string; stamp: string; variant?: string } | null {
   const m = /^(.+)-(\d{8}-\d{4})\.json$/.exec(file);
-  return m?.[1] === undefined || m[2] === undefined
-    ? null
-    : { experiment: m[1], stamp: m[2] };
+  if (m?.[1] === undefined || m[2] === undefined) return null;
+  const variant = /^E3-(quiet|stats-off|stats-on)$/.exec(m[1])?.[1];
+  return variant === undefined
+    ? { experiment: m[1], stamp: m[2] }
+    : { experiment: "E3", stamp: m[2], variant };
 }
