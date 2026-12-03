@@ -1,6 +1,6 @@
 import { helmChart } from "@udp/config/helm-charts";
 import { z } from "zod";
-import type { DomainAdapter } from "@udp/adapter-core";
+import type { DomainAdapter, ReadOnlyAdapterContext } from "@udp/adapter-core";
 import type { MetricsSourceDeclaration } from "@udp/metrics-provider";
 import { agentClusterName } from "../../adapter-base/agent-cluster.js";
 import { createHelmBasedAdapter } from "../../adapter-base/helm.js";
@@ -31,10 +31,41 @@ export const grafanaCloudConfigSchema = z.object({
     .describe("secret"),
 });
 
+/** Giá trị của chart — chung cho cả hai version, chỉ toạ độ chart đổi (02/12/2026: 1.6.14 ⇒ 1.6.54) */
+const grafanaCloudValues = (
+  config: unknown,
+  ctx: ReadOnlyAdapterContext,
+): Record<string, unknown> => {
+  const parsed = grafanaCloudConfigSchema.parse(config);
+  return {
+    cluster: { name: agentClusterName(ctx) },
+    externalServices: {
+      prometheus: {
+        host: new URL(parsed.prometheusUrl).origin,
+        basicAuth: { username: String(parsed.prometheusUser) },
+      },
+    },
+    metrics: { enabled: true, autoDiscover: { enabled: true } },
+    logs: { enabled: false },
+    traces: { enabled: false },
+  };
+};
+
 const adapter: DomainAdapter = createHelmBasedAdapter({
   domainType: "MONITORING",
   toolId: "grafana-cloud",
-  version: "1.0.0",
+  version: "1.0.1",
+  upgradesFrom: [
+    {
+      version: "1.0.0",
+      chart: {
+        name: "k8s-monitoring",
+        version: "1.6.14",
+        repo: "https://grafana.github.io/helm-charts",
+      },
+      values: grafanaCloudValues,
+    },
+  ],
   scope: "cluster",
   capabilities: {
     provides: [
@@ -51,21 +82,7 @@ const adapter: DomainAdapter = createHelmBasedAdapter({
   quotaDimensions: [],
   ignoredKeyPrefixes: ["kubectl.kubernetes.io/", "helm.sh/"],
 
-  values: (config, ctx) => {
-    const parsed = grafanaCloudConfigSchema.parse(config);
-    return {
-      cluster: { name: agentClusterName(ctx) },
-      externalServices: {
-        prometheus: {
-          host: new URL(parsed.prometheusUrl).origin,
-          basicAuth: { username: String(parsed.prometheusUser) },
-        },
-      },
-      metrics: { enabled: true, autoDiscover: { enabled: true } },
-      logs: { enabled: false },
-      traces: { enabled: false },
-    };
-  },
+  values: grafanaCloudValues,
   secretValues: (config) => ({
     externalServices: {
       prometheus: {

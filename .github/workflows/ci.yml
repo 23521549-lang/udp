@@ -26,7 +26,11 @@ on:
         type: boolean
         default: false
       measure_e3_only:
-        description: "Job measure chỉ đo E3-quiet và E3-stats (loại trừ measure_stale_only và measure_segment_only)"
+        description: "Job measure chỉ đo E3-quiet và E3-stats (loại trừ measure_stale_only, measure_segment_only và measure_segment_cap_only)"
+        type: boolean
+        default: false
+      measure_segment_cap_only:
+        description: "Job measure chỉ đo segment-cap-perf (loại trừ measure_stale_only, measure_segment_only và measure_e3_only)"
         type: boolean
         default: false
 
@@ -220,9 +224,9 @@ jobs:
     name: measure — E4, flag-list, stale-perf on a scratch database
     runs-on: ubuntu-24.04
     if: github.event_name == 'workflow_dispatch'
-    # 90 (bộ ba Phase 1) + 210 (E4-segment) + 30 (E3) + dựng/tháo database
-    # và cài đặt
-    timeout-minutes: 360
+    # 90 (bộ ba Phase 1) + 210 (E4-segment) + 30 (E3) + 15 (segment-cap-perf)
+    # + dựng/tháo database và cài đặt
+    timeout-minutes: 390
     # Chung ngân sách 60 kết nối của project CI với job `test`: một lượt đã
     # dùng ~33 — xếp hàng sau nó, không chạy song song (xem job `test`).
     concurrency:
@@ -267,8 +271,8 @@ jobs:
       # (kể cả khi đo đỏ). Lưới cho ca huỷ giữa chừng ở bước sau, như job `test`.
       - name: đo E4, flag-list, stale-perf trên database scratch
         id: measure
-        # Lượt tách theo phép đo (segment-only/E3-only) bỏ qua bộ ba này.
-        if: env.DATABASE_URL_DIRECT != '' && !inputs.measure_e3_only && !inputs.measure_segment_only
+        # Lượt tách theo phép đo (segment-only/E3-only/segment-cap-only) bỏ qua bộ ba này.
+        if: env.DATABASE_URL_DIRECT != '' && !inputs.measure_e3_only && !inputs.measure_segment_only && !inputs.measure_segment_cap_only
         # Trần đặt theo số đo, không đoán (kỷ luật của job `test`): E4 ~50 phút
         # + flag-list vài phút + stale ~10 phút + dựng database ~5 phút ≈ 70
         # phút; 90 = ×1,3. Sửa theo số thật sau lần dispatch đầu.
@@ -281,8 +285,8 @@ jobs:
       # cần ≈165 phút trên runner; 210 = ×1,27 trên số thật đó.
       - name: đo E4-segment trên database scratch
         id: measure-segment
-        # Lượt đo lại hẹp stale-only và lượt E3-only bỏ qua bước segment (~165 phút).
-        if: env.DATABASE_URL_DIRECT != '' && !inputs.measure_stale_only && !inputs.measure_e3_only
+        # Lượt đo lại hẹp stale-only, lượt E3-only và lượt segment-cap-only bỏ qua bước segment (~165 phút).
+        if: env.DATABASE_URL_DIRECT != '' && !inputs.measure_stale_only && !inputs.measure_e3_only && !inputs.measure_segment_cap_only
         timeout-minutes: 210
         run: pnpm --filter @udp/db scratch-measure --segment
       # [E3] E3-quiet (remote arm trên database scratch) rồi hai nhánh
@@ -291,10 +295,21 @@ jobs:
       # database ~5 phút ≈ 14 phút, 30 = ×2 cho runner chậm.
       - name: đo E3-quiet và E3-stats trên database scratch
         id: measure-e3
-        # Lượt đo lại hẹp stale-only và lượt segment-only bỏ qua bước E3.
-        if: env.DATABASE_URL_DIRECT != '' && !inputs.measure_stale_only && !inputs.measure_segment_only
+        # Lượt đo lại hẹp stale-only, lượt segment-only và lượt segment-cap-only bỏ qua bước E3.
+        if: env.DATABASE_URL_DIRECT != '' && !inputs.measure_stale_only && !inputs.measure_segment_only && !inputs.measure_segment_cap_only
         timeout-minutes: 30
         run: pnpm --filter @udp/db scratch-measure --e3
+      # [segment-cap-perf] Đường ghi segment ở trần 4 MiB với 10 environment:
+      # hai lượt độc lập × (5 PUT + 5 snapshotOf + 5 POST flag), script dựng
+      # lại trong flag-service (script gốc 23/09/2026 đã mất). Trần 15: lần
+      # đo gốc ~3 phút cho một lượt đầy đủ tại chỗ, hai lượt + dựng/dọn
+      # fixture ≈ 6–8 phút trên runner; 15 = ×2 trên dự kiến cao.
+      - name: đo segment-cap-perf trên database scratch
+        id: measure-segment-cap
+        # Các lượt tách khác (stale-only/segment-only/E3-only) bỏ qua bước này.
+        if: env.DATABASE_URL_DIRECT != '' && !inputs.measure_stale_only && !inputs.measure_segment_only && !inputs.measure_e3_only
+        timeout-minutes: 15
+        run: pnpm --filter @udp/db scratch-measure --segment-cap
       # Số chỉ XONG khi tệp này được commit vào `docs/measurements/raw/` (luật
       # của sổ nợ) — artifact chỉ là đường mang về, như bước "kết quả E9".
       - name: kết quả đo
@@ -308,6 +323,7 @@ jobs:
             docs/measurements/raw/E3-*.json
             docs/measurements/raw/portal-pagination-*.json
             docs/measurements/raw/stale-perf-*.json
+            docs/measurements/raw/segment-cap-perf-*.json
           if-no-files-found: ignore
           retention-days: 30
       # Như job `test`: runner giết cây sau 10 giây khi job bị huỷ nên `finally`
@@ -315,7 +331,7 @@ jobs:
       - name: drop the run's database if the job was cancelled or crashed
         # Bất kỳ bước đo nào đã chạy (kể cả lượt tách segment-only/E3-only, nơi
         # bước bộ ba bị skip) đều có thể đã dựng database scratch.
-        if: always() && env.DATABASE_URL_DIRECT != '' && (steps.measure.outcome != 'skipped' || steps.measure-segment.outcome != 'skipped' || steps.measure-e3.outcome != 'skipped')
+        if: always() && env.DATABASE_URL_DIRECT != '' && (steps.measure.outcome != 'skipped' || steps.measure-segment.outcome != 'skipped' || steps.measure-e3.outcome != 'skipped' || steps.measure-segment-cap.outcome != 'skipped')
         timeout-minutes: 3
         run: pnpm --filter @udp/db scratch-drop
 
