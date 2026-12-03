@@ -8,8 +8,9 @@ import { IDENTITY_SERVICE_ACCOUNTS } from "@udp/adapter-core";
  *
  * Ba ServiceAccount rời nhau trong `udp-system`, quyền đúng bảng §12.2 — API server từ chối
  * thay vì kỷ luật lập trình (I25). Mỗi environment một namespace, chặn ingress mặc định
- * (chỉ cho trong cùng namespace), ResourceQuota theo quota của project, LimitRange để pod
- * không khai tài nguyên vẫn bị giới hạn.
+ * (chỉ cho trong cùng namespace, cộng đúng một ngoại lệ: Prometheus của domain Monitoring
+ * ở `udp-system` scrape được workload theo §7.4), ResourceQuota theo quota của project,
+ * LimitRange để pod không khai tài nguyên vẫn bị giới hạn.
  */
 
 export const SYSTEM_NAMESPACE = "udp-system";
@@ -257,8 +258,31 @@ export function bootstrapManifests(input: BootstrapInput): Manifest[] {
           spec: {
             podSelector: {},
             policyTypes: ["Ingress"],
-            // Chỉ pod trong CÙNG namespace — environment này không nghe environment khác
-            ingress: [{ from: [{ podSelector: {} }] }],
+            ingress: [
+              // Chỉ pod trong CÙNG namespace — environment này không nghe environment khác
+              { from: [{ podSelector: {} }] },
+              {
+                // Ngoại lệ duy nhất (§7.4): Prometheus của domain Monitoring sống ở
+                // udp-system phải scrape được workload của environment này. Thiếu luật
+                // này, trên cụm cưỡng chế NetworkPolicy (Calico) mọi target scrape đều
+                // down (đo thật trên cụm kind: up=0, context deadline exceeded). Peer
+                // hẹp đúng một namespace + nhãn app của Prometheus; không ghim cổng vì
+                // cổng scrape do workload khai. Nhãn kubernetes.io/metadata.name do
+                // API server tự gắn cho mọi namespace.
+                from: [
+                  {
+                    namespaceSelector: {
+                      matchLabels: {
+                        "kubernetes.io/metadata.name": SYSTEM_NAMESPACE,
+                      },
+                    },
+                    podSelector: {
+                      matchLabels: { "app.kubernetes.io/name": "prometheus" },
+                    },
+                  },
+                ],
+              },
+            ],
           },
         },
       },
