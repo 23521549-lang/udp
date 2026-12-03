@@ -75,12 +75,17 @@ export const evidenceMessages = defineMessages({
       E3: {
         title: "Độ trễ đánh giá flag",
         proves:
-          "Đánh giá cục bộ qua SDK OpenFeature thật dưới 1 ms hai bậc độ lớn, so với đánh giá từ xa (OFREP).",
+          "Đánh giá cục bộ qua SDK OpenFeature thật dưới 1 ms hai bậc độ lớn. Đo trên runner CI: p99 SDK cao nhất 36,0 µs trên 9 ô, nhánh reportStats bật nằm trong 10% của nhánh tắt, đạt.",
       },
       E4: {
         title: "Độ trễ lan truyền thay đổi flag",
         proves:
           "Giá trị của change feed ba tầng: độ trễ và số byte mỗi thay đổi theo chế độ snapshot và delta, có và không có NOTIFY.",
+      },
+      "E4-segment": {
+        title: "Lan truyền segment lớn qua change feed",
+        proves:
+          "Segment tới 4 MiB trên project 1, 5 và 10 environment: 36 ô không hết giờ, ô 1 KiB đi delta rẻ hơn snapshot, lô burst vượt 8 MiB rơi về snapshot too-large mà không mở mạch breaker. Đo ở hình học CI, đạt.",
       },
       E5: {
         title: "MTTD và MTTR của auto-rollback",
@@ -345,12 +350,17 @@ export const evidenceMessages = defineMessages({
       E3: {
         title: "Flag evaluation latency",
         proves:
-          "Local evaluation through the real OpenFeature SDK is two orders of magnitude below 1 ms, compared with remote evaluation (OFREP).",
+          "Local evaluation through the real OpenFeature SDK is two orders of magnitude below 1 ms. Measured on a CI runner: highest SDK p99 36.0 µs across 9 cells, and the reportStats-on branch stays within 10% of the off branch, meets it.",
       },
       E4: {
         title: "Flag change propagation delay",
         proves:
           "The value of the three-tier change feed: delay and bytes per change for snapshot and delta, with and without NOTIFY.",
+      },
+      "E4-segment": {
+        title: "Large segment propagation through the change feed",
+        proves:
+          "Segments up to 4 MiB on projects with 1, 5 and 10 environments: 36 cells with no timeouts, the 1 KiB cells take delta for fewer bytes than snapshot, and a burst batch over 8 MiB falls back to a too-large snapshot without opening the breaker. Measured at CI geometry, meets it.",
       },
       E5: {
         title: "Auto-rollback MTTD and MTTR",

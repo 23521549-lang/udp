@@ -69,6 +69,27 @@ describe("measurementFileName", () => {
     expect(measurementFileName("portal-pagination-20260926-2345.json")).toEqual(
       { experiment: "portal-pagination", stamp: "20260926-2345" },
     );
+    // Ba nhánh E3 trên CI: hậu tố nhánh là `variant`, phép đo vẫn là E3
+    expect(measurementFileName("E3-quiet-20261202-2047.json")).toEqual({
+      experiment: "E3",
+      stamp: "20261202-2047",
+      variant: "quiet",
+    });
+    expect(measurementFileName("E3-stats-off-20261202-2047.json")).toEqual({
+      experiment: "E3",
+      stamp: "20261202-2047",
+      variant: "stats-off",
+    });
+    expect(measurementFileName("E3-stats-on-20261202-2048.json")).toEqual({
+      experiment: "E3",
+      stamp: "20261202-2048",
+      variant: "stats-on",
+    });
+    // E4-segment là một phép đo riêng, không phải nhánh của E4
+    expect(measurementFileName("E4-segment-20261202-2128.json")).toEqual({
+      experiment: "E4-segment",
+      stamp: "20261202-2128",
+    });
     expect(measurementFileName("E3.json")).toBeNull();
     expect(measurementFileName("E3-2026-09-22.json")).toBeNull();
   });

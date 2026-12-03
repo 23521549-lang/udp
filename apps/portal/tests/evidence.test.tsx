@@ -62,8 +62,18 @@ describe("đọc tệp thô", () => {
       [...loaded.values()].filter((x) => x.problem !== null).map((x) => x.file),
     ).toEqual([]);
     const e3 = loaded.get("E3");
-    expect(e3?.file).toBe("E3-20260922-1906.json");
-    expect(e3?.earlier).toEqual(["E3-20260922-1543.json"]);
+    // Tệp chính thức của E3 là nhánh quiet trên runner CI; hai nhánh stats
+    // của cùng phiên là số so sánh R21 nên đứng ở danh sách lần đo trước
+    expect(e3?.file).toBe("E3-quiet-20261202-2047.json");
+    expect(e3?.earlier).toEqual([
+      "E3-stats-on-20261202-2048.json",
+      "E3-stats-off-20261202-2047.json",
+      "E3-20260922-1906.json",
+      "E3-20260922-1543.json",
+    ]);
+    expect(loaded.get("E4-segment")?.file).toBe(
+      "E4-segment-20261202-2128.json",
+    );
     expect(loaded.get("E7")?.data).toBeDefined();
   });
 
@@ -127,7 +137,8 @@ describe("trang Bằng chứng", () => {
       return found;
     };
     expect(within(card("E1")).getByText("Đã đo")).toBeInTheDocument();
-    expect(within(card("E3")).getByText("Đo một phần")).toBeInTheDocument();
+    expect(within(card("E3")).getByText("Đã đo")).toBeInTheDocument();
+    expect(within(card("E4-segment")).getByText("Đã đo")).toBeInTheDocument();
     expect(within(card("E5")).getByText("Chưa đo")).toBeInTheDocument();
     expect(within(card("E10")).getByText("Số sống")).toBeInTheDocument();
     expect(within(card("E11")).getByText("Cần người thật")).toBeInTheDocument();
@@ -136,17 +147,19 @@ describe("trang Bằng chứng", () => {
     expect(
       within(e3).getByRole("heading", { name: "Độ trễ đánh giá theo ô lưới" }),
     ).toBeInTheDocument();
-    expect(within(e3).getByText(/E3-20260922-1906\.json/)).toBeInTheDocument();
-    expect(within(e3).getByText(/commit f39055a/)).toBeInTheDocument();
     expect(
-      within(e3).getByText(/cây có thay đổi chưa commit/),
+      within(e3).getByText(/E3-quiet-20261202-2047\.json/),
     ).toBeInTheDocument();
-    expect(within(e3).getByText(/1 lần đo trước/)).toBeInTheDocument();
+    expect(within(e3).getByText(/commit 0aac4e9/)).toBeInTheDocument();
+    expect(within(e3).getByText(/cây sạch/)).toBeInTheDocument();
+    expect(within(e3).getByText(/4 lần đo trước/)).toBeInTheDocument();
     expect(
       within(e3).getByRole("button", { name: "Tải tệp thô" }),
     ).toBeVisible();
+    // E3-quiet và E3-stats đã trả xong trên runner CI: thẻ không còn dòng sổ nợ
+    expect(within(e3).queryByText(/Sổ nợ:/)).toBeNull();
     expect(
-      within(e3).getByText(/Sổ nợ: E3-quiet, E3-stats/),
+      within(card("E4-segment")).getByText(/E4-segment-20261202-2128\.json/),
     ).toBeInTheDocument();
 
     // Ô KHÔNG ĐẠT hiện đúng như đo: ngưỡng 500 ms của danh sách flag
