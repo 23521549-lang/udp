@@ -40,6 +40,7 @@ export type ExperimentId =
   | "E4-segment"
   | "portal-pagination"
   | "stale-perf"
+  | "segment-cap-perf"
   | "kyverno-crd"
   | "chart-values";
 
@@ -152,6 +153,14 @@ export const EXPERIMENTS: readonly Experiment[] = [
     supports: [],
     source: "raw",
     debts: [],
+  },
+  /** Đường ghi segment khi project ở trần 4 MiB (sổ nợ segment-cap-perf) */
+  {
+    id: "segment-cap-perf",
+    group: "extra",
+    supports: [],
+    source: "raw",
+    debts: ["segment-cap-perf"],
   },
   /**
    * [Plan #61 61d-3b] Policy admission sinh ra có hợp lệ theo CRD THẬT của Kyverno không — bằng chứng của C2 (lớp
