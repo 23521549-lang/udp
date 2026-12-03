@@ -64,6 +64,9 @@ const admin = createPrismaClient({
   connectionString: env.DATABASE_URL,
   max: 2,
   cacheKey: "__udp_prisma_cluster_m1",
+  // PostgreSQL kèm cụm không có SSL: chế độ TLS phải đi từ env như mã sản phẩm
+  // (`core/db.ts`), thiếu nó adapter mặc định verify-full và kết nối chết P1011.
+  tlsMode: env.UDP_DB_TLS_MODE,
 });
 
 const raw: Record<string, unknown> = {};
