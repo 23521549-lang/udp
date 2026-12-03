@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Bộ đo cụm Calico của chương trình cụm kind + Prometheus thật (Mảnh 1: RED khớp PromQL tay;
 # Mảnh 2: rollout FLAG_LEVEL lên IN_PROGRESS qua probe hai pha, Service 3 chạy tiến trình thật
-# bằng chuỗi kết nối S3/S3_DIRECT dưới đây).
+# bằng chuỗi kết nối S3/S3_DIRECT dưới đây; Mảnh 3: I34 mất mạng trong cluster thật — bước CI
+# riêng sau mảnh 1+2 vì nó ngắt mạng và tắt Service 2).
 #
 # Cùng kỷ luật token quản trị tạm như `test-real.sh` (Plan #68): ServiceAccount tạm trong
 # kube-system, `::add-mask::`, chỉ đi vào env của đúng lệnh test, thu hồi ở bước `always()`,
@@ -10,7 +11,8 @@
 # không grep audit; database là PostgreSQL trong cụm, tới qua port-forward với chuỗi kết nối
 # đọc từ Secret `udp-secrets` của chính cụm (đã mask, chỉ đổi host sang 127.0.0.1).
 #
-#   bash deploy/kind/test-cluster.sh          # chạy
+#   bash deploy/kind/test-cluster.sh          # chạy mảnh 1+2
+#   bash deploy/kind/test-cluster.sh i34      # chạy mảnh 3 (I34-cluster)
 #   bash deploy/kind/test-cluster.sh cleanup  # dọn quyền quản trị tạm (bước if: always())
 set -euo pipefail
 
@@ -23,6 +25,14 @@ if [ "${1:-}" = "cleanup" ]; then
   k delete clusterrolebinding "$SA" --ignore-not-found
   k delete serviceaccount "$SA" -n kube-system --ignore-not-found
   exit 0
+fi
+
+# Mỗi mảnh một danh sách file tường minh: mảnh 3 ngắt mạng + tắt Service 2 nên
+# không được chạy lẫn trong bước mảnh 1+2 (thứ tự file của vitest không bảo đảm).
+if [ "${1:-}" = "i34" ]; then
+  TEST_FILES=(tests/cluster/i34-cluster.cluster.test.ts)
+else
+  TEST_FILES=(tests/cluster/red-cluster.cluster.test.ts tests/cluster/rollout-cluster.cluster.test.ts)
 fi
 
 echo "API server của cụm Calico: $(k version -o json | jq -r .serverVersion.gitVersion)"
@@ -83,6 +93,10 @@ for v in "$JWT_ACCESS_SECRET" "$JWT_REFRESH_SECRET" "$UDP_KEK_V1" "$INTERNAL_SER
 done
 
 set +e
+# Không dấu phân cách `--`: pnpm chuyển nguyên văn nó vào vitest làm bộ lọc
+# file mất tác dụng (run 47086751262: bước mảnh 1+2 chạy cả file mảnh 3).
+# Comment phải nằm ngoài khối nối dòng dưới đây: comment chen giữa khối env
+# và lệnh sẽ cắt lệnh tại đó, env không tới được pnpm (run 47092019365).
 UDP_REAL_KUBE_API="$API" UDP_REAL_KUBE_CA="$CA" UDP_REAL_KUBE_TOKEN="$TOKEN" \
   UDP_REAL_KUBE_HAS_NODES=1 UDP_REAL_AUDIT=off UDP_CLUSTER_KUBE_CONTEXT="$CONTEXT" \
   NODE_ENV=test UDP_DB_TLS_MODE=disable \
@@ -94,7 +108,7 @@ UDP_REAL_KUBE_API="$API" UDP_REAL_KUBE_CA="$CA" UDP_REAL_KUBE_TOKEN="$TOKEN" \
   UDP_KEK_V1="$UDP_KEK_V1" INTERNAL_SERVICE_SECRET="$INTERNAL_SERVICE_SECRET" \
   FLAG_SERVICE_URL="http://127.0.0.1:3002" CORE_BACKEND_URL="http://127.0.0.1:3001" \
   PROMETHEUS_URL="http://127.0.0.1:9090" CORS_ORIGIN="http://127.0.0.1:5173" \
-  pnpm --filter @udp/core-backend test:cluster 2>&1 | tee "$OUT"
+  pnpm --filter @udp/core-backend test:cluster "${TEST_FILES[@]}" 2>&1 | tee "$OUT"
 STATUS="${PIPESTATUS[0]}"
 set -e
 

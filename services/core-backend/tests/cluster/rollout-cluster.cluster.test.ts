@@ -21,6 +21,7 @@ import {
   SEED_OWNER_EMAIL,
   SEED_PROJECT_NAME,
 } from "@udp/db/seed-constants";
+import { clusterRawEnvironment, rawStamp } from "@udp/experiments";
 import { internalTokenFrom } from "@udp/http";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -484,7 +485,7 @@ afterAll(async () => {
   await attempt("đóng session + gỡ tracked + trả trọng số", async () => {
     await admin.$executeRaw`UPDATE rollout_sessions SET status = 'DONE' WHERE project_id = ${SEED_IDS.project}::uuid AND status IN ('PENDING','IN_PROGRESS','PAUSED')`;
     await admin.$executeRaw`UPDATE flag_env_configs SET is_tracked = false WHERE environment_id = ${devEnv.id}::uuid`;
-    await admin.$executeRaw`UPDATE targeting_rules SET serve = ${JSON.stringify(
+    await admin.$executeRaw`UPDATE flag_targeting_rules SET serve = ${JSON.stringify(
       {
         kind: "distribution",
         weights: [
@@ -567,24 +568,16 @@ afterAll(async () => {
       raw["trackedAfterRollback"] === false,
   };
 
-  const stamp = new Date()
-    .toISOString()
-    .replace(/[-:]/g, "")
-    .replace(/\..+$/, "")
-    .replace("T", "-");
+  const at = new Date();
   const dir = resolve(ROOT, "docs/measurements/raw");
   mkdirSync(dir, { recursive: true });
   writeFileSync(
-    resolve(dir, `cluster-m2-${stamp}.json`),
+    resolve(dir, `cluster-m2-${rawStamp(at)}.json`),
     `${JSON.stringify(
       {
         experiment: "cluster-m2",
-        at: new Date().toISOString(),
-        environment: {
-          commit: process.env["GITHUB_SHA"] ?? null,
-          geometry: "kind-calico",
-          context: CONTEXT,
-        },
+        at: at.toISOString(),
+        environment: clusterRawEnvironment("kind-calico", CONTEXT),
         data: raw,
       },
       null,

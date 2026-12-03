@@ -109,22 +109,26 @@ describe("CI (§13.5)", () => {
     expect(diagnose?.if).toBe("failure()");
   });
 
-  it("cluster-metrics: dựng cụm Calico, cổng mảnh 0 rồi mảnh 1+2; raw lên artifact kể cả khi đỏ", () => {
+  it("cluster-metrics: dựng cụm Calico, cổng mảnh 0 rồi mảnh 1+2 rồi mảnh 3; raw lên artifact kể cả khi đỏ", () => {
     const metrics = job("cluster-metrics");
     expect(metrics.if).toBeUndefined();
     const up = indexOfRun(metrics, "kind-up-calico");
     const gate0 = indexOfRun(metrics, "e2e:cluster");
     const generate = indexOfRun(metrics, "db:generate");
     const gate1 = indexOfRun(metrics, "test-cluster.sh");
+    const gate3 = indexOfRun(metrics, "test-cluster.sh i34");
     expect(up).toBeGreaterThan(-1);
     expect(gate0).toBeGreaterThan(up);
     // Bộ đo mảnh 1 nạp Prisma client nên sinh client phải đứng trước cổng của nó
     expect(generate).toBeGreaterThan(gate0);
     expect(gate1).toBeGreaterThan(generate);
-    const cleanup = metrics.steps.find((s) =>
+    // Mảnh 3 ngắt mạng + tắt Service 2 nên phải đứng sau cổng mảnh 1+2
+    expect(gate3).toBeGreaterThan(gate1);
+    const cleanups = metrics.steps.filter((s) =>
       s.run?.includes("test-cluster.sh cleanup"),
     );
-    expect(cleanup?.if).toBe("always()");
+    expect(cleanups).toHaveLength(2);
+    expect(cleanups.every((s) => s.if === "always()")).toBe(true);
     const uploads = metrics.steps.filter((s) =>
       s.uses?.startsWith("actions/upload-artifact"),
     );
@@ -132,12 +136,34 @@ describe("CI (§13.5)", () => {
       "docs/measurements/raw/cluster-m0-*.json",
       "docs/measurements/raw/cluster-m1-*.json",
       "docs/measurements/raw/cluster-m2-*.json",
+      "docs/measurements/raw/cluster-m3-*.json",
     ]);
     expect(uploads.every((s) => s.if === "always()")).toBe(true);
     const diagnose = metrics.steps.find((s) =>
       s.run?.includes("kind-udp-calico get pods"),
     );
     expect(diagnose?.if).toBe("failure()");
+  });
+
+  it("test-cluster.sh: không comment chen trong khối nối dòng — comment cắt lệnh, env không tới được bộ đo", () => {
+    const script = readFileSync(
+      resolve(root, "deploy/kind/test-cluster.sh"),
+      "utf8",
+    );
+    const lines = script.split("\n");
+    const broken: string[] = [];
+    lines.forEach((line, index) => {
+      if (!line.trimEnd().endsWith("\\")) return;
+      const next = lines[index + 1] ?? "";
+      if (next.trimStart().startsWith("#")) {
+        broken.push(`dòng ${index + 2}: ${next.trim()}`);
+      }
+    });
+    expect(broken).toEqual([]);
+    // Khối env và lệnh test phải là một lệnh nối dòng duy nhất
+    expect(script).toContain(
+      'CORS_ORIGIN="http://127.0.0.1:5173" \\\n  pnpm --filter @udp/core-backend test:cluster',
+    );
   });
 
   it("portal-demo: build bản xem thử, cài Chromium, rồi mới chụp; ảnh chụp lên artifact kể cả khi đỏ (Plan #53 QĐ-11)", () => {

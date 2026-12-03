@@ -190,6 +190,16 @@ export const evidenceMessages = defineMessages({
         proves:
           "Chuỗi RED mà Portal đọc qua proxy của API server khớp từng điểm với PromQL viết tay trên cùng cụm, khoảng trống hiện là null thay vì 0, và Grafana mở được qua đúng lệnh port-forward mà Portal đưa ra.",
       },
+      "cluster-m2": {
+        title: "Tạo rollout thật trên cụm có Prometheus",
+        proves:
+          "Probe hai pha qua Prometheus thật của domain Monitoring, rollout tạo được và lên IN_PROGRESS với trọng số đúng, rollback khôi phục trọng số và kết thúc phiên ở trạng thái FAILED.",
+      },
+      "cluster-m3": {
+        title: "Mất mạng thật trong cụm vẫn giữ giá trị cuối",
+        proves:
+          "Provider trong pod vẫn đánh giá đúng giá trị cuối suốt 300 giây ngắt mạng bằng NetworkPolicy và 300 giây Service 2 bị scale về 0, thời gian stale nằm trong cửa sổ đã đăng ký và đánh giá hội tụ sau khi mạng thông lại.",
+      },
     } satisfies Record<ExperimentId, ExperimentText>,
     charts: {
       e1: {
@@ -475,6 +485,16 @@ export const evidenceMessages = defineMessages({
         title: "Portal RED matches real Prometheus on the cluster",
         proves:
           "The RED series Portal reads through the API server proxy matches hand-written PromQL point by point on the same cluster, gaps render as null instead of 0, and Grafana opens through the exact port-forward command Portal prints.",
+      },
+      "cluster-m2": {
+        title: "Real rollout creation on the cluster with Prometheus",
+        proves:
+          "The two-phase probe passes against the Monitoring domain Prometheus, the rollout is created and reaches IN_PROGRESS with the right weights, and rollback restores the weights and ends the session FAILED.",
+      },
+      "cluster-m3": {
+        title: "Real network loss in the cluster keeps the last value",
+        proves:
+          "The in-pod provider keeps evaluating the last value through 300 seconds of NetworkPolicy egress loss and 300 seconds with Service 2 scaled to zero, stale stays inside the registered window, and evaluation converges once the network returns.",
       },
     },
     charts: {
