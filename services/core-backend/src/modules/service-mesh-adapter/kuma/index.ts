@@ -17,10 +17,33 @@ export const kumaConfigSchema = z.object({
   replicas: z.number().int().min(1).max(3).default(1),
 });
 
+/** Giá trị của chart — chung cho cả hai version, chỉ toạ độ chart đổi (02/12/2026: 2.8.3 ⇒ 2.8.8) */
+const kumaValues = (config: unknown): Record<string, unknown> => {
+  const parsed = kumaConfigSchema.parse(config);
+  return {
+    controlPlane: {
+      mode: "zone",
+      replicas: parsed.replicas,
+      defaults: { skipMeshCreation: false },
+    },
+  };
+};
+
 const adapter: DomainAdapter = createHelmBasedAdapter({
   domainType: "SERVICE_MESH",
   toolId: "kuma",
-  version: "1.0.0",
+  version: "1.0.1",
+  upgradesFrom: [
+    {
+      version: "1.0.0",
+      chart: {
+        name: "kuma",
+        version: "2.8.3",
+        repo: "https://kumahq.github.io/charts",
+      },
+      values: kumaValues,
+    },
+  ],
   scope: "cluster",
   capabilities: {
     provides: [{ id: "mesh.traffic-split", version: "1.0.0" }],
@@ -33,16 +56,7 @@ const adapter: DomainAdapter = createHelmBasedAdapter({
   quotaDimensions: [],
   ignoredKeyPrefixes: ["kubectl.kubernetes.io/", "helm.sh/"],
 
-  values: (config) => {
-    const parsed = kumaConfigSchema.parse(config);
-    return {
-      controlPlane: {
-        mode: "zone",
-        replicas: parsed.replicas,
-        defaults: { skipMeshCreation: false },
-      },
-    };
-  },
+  values: kumaValues,
 
   bindings: () => [
     trafficSplitBinding("mesh.traffic-split", "service_mesh:kuma", "kuma"),

@@ -23,10 +23,39 @@ export const gcpSecretManagerConfigSchema = z.object({
   rotationPollSeconds: z.number().int().min(30).max(3600).default(120),
 });
 
+/** Giá trị của CSI driver — chung cho cả hai version, chỉ toạ độ chart đổi (02/12/2026: 1.4.5 ⇒ 1.4.8) */
+const csiDriverValues = (config: unknown): Record<string, unknown> => ({
+  syncSecret: { enabled: true },
+  enableSecretRotation: true,
+  rotationPollInterval: `${String(gcpSecretManagerConfigSchema.parse(config).rotationPollSeconds)}s`,
+});
+
 const adapter: DomainAdapter = createHelmBasedAdapter({
   domainType: "SECRETS",
   toolId: "gcp-secret-manager",
-  version: "1.0.0",
+  version: "1.0.1",
+  upgradesFrom: [
+    {
+      version: "1.0.0",
+      chart: {
+        name: "secrets-store-csi-driver",
+        version: "1.4.5",
+        repo: "https://kubernetes-sigs.github.io/secrets-store-csi-driver/charts",
+      },
+      values: csiDriverValues,
+      companions: [
+        {
+          releaseName: "udp-csi-provider-gcp",
+          chart: {
+            name: "secrets-store-csi-driver-provider-gcp",
+            version: "1.6.0",
+            repo: "https://googlecloudplatform.github.io/secrets-store-csi-driver-provider-gcp",
+          },
+          values: () => ({}),
+        },
+      ],
+    },
+  ],
   scope: "cluster",
   capabilities: {
     provides: [{ id: "secrets.store", version: "1.0.0" }],
@@ -38,11 +67,7 @@ const adapter: DomainAdapter = createHelmBasedAdapter({
   quotaDimensions: [],
   ignoredKeyPrefixes: ["kubectl.kubernetes.io/", "helm.sh/"],
 
-  values: (config) => ({
-    syncSecret: { enabled: true },
-    enableSecretRotation: true,
-    rotationPollInterval: `${String(gcpSecretManagerConfigSchema.parse(config).rotationPollSeconds)}s`,
-  }),
+  values: csiDriverValues,
   companions: [
     {
       releaseName: "udp-csi-provider-gcp",
