@@ -80,3 +80,58 @@ export function digestOnlyRef(ref: string): string {
   const repo = colon > slash ? name.slice(0, colon) : name;
   return `${repo}@${match[2] as string}`;
 }
+
+/** Một kết quả trong PolicyReport — trường tối thiểu cổng M4 cần đọc */
+export interface PolicyReportResultLike {
+  policy: string;
+  result: string;
+  message?: string;
+  source?: string;
+  resources?: { kind: string; name: string; namespace?: string }[];
+}
+
+/** PolicyReport của Kyverno 1.19 (`wgpolicyk8s.io/v1alpha2`) — tài nguyên nằm ở `scope` */
+export interface PolicyReportLike {
+  scope?: { kind: string; name: string; namespace?: string };
+  results?: PolicyReportResultLike[];
+}
+
+/**
+ * Tìm vi phạm của policy ký image cho pod thăm dò trong các PolicyReport của namespace env.
+ *
+ * Kyverno 1.19 ghi tài nguyên được đánh giá ở `report.scope`, không ở `result.resources` —
+ * khớp theo `result.resources` làm cổng M4 chờ đủ 300 giây rồi đỏ dù vi phạm đã có từ giây
+ * thứ 30 (run 47160974775: report của `m4-probe` tạo 17:22:57Z, kết quả IVP `fail` lúc
+ * 17:23:07Z, test vẫn báo chưa thấy). Khớp cả hai hình dạng: `scope` của report và
+ * `resources` của từng kết quả, để đổi phiên bản Kyverno không làm cổng mù lại.
+ */
+export function findProbeViolation(
+  reports: readonly PolicyReportLike[],
+  policyName: string,
+  podName: string,
+  namespace: string,
+):
+  (PolicyReportResultLike & { scope?: PolicyReportLike["scope"] }) | undefined {
+  for (const report of reports) {
+    const scopeMatches =
+      report.scope?.kind === "Pod" &&
+      report.scope.name === podName &&
+      report.scope.namespace === namespace;
+    for (const result of report.results ?? []) {
+      const resourceMatches = (result.resources ?? []).some(
+        (r) =>
+          r.kind === "Pod" &&
+          r.name === podName &&
+          (r.namespace === undefined || r.namespace === namespace),
+      );
+      if (
+        result.policy === policyName &&
+        result.result === "fail" &&
+        (scopeMatches || resourceMatches)
+      ) {
+        return { ...result, scope: report.scope };
+      }
+    }
+  }
+  return undefined;
+}

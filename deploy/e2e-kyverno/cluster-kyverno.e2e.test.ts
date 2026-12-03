@@ -18,6 +18,8 @@ import {
   PULL_SECRET,
   REGISTRY_HOST,
   REGISTRY_USER,
+  findProbeViolation,
+  type PolicyReportLike,
 } from "../src/kyverno-cluster.js";
 import { eventually } from "../e2e/support.js";
 
@@ -155,14 +157,7 @@ interface PolicyBody {
 }
 
 interface PolicyReportList {
-  items: {
-    results?: {
-      policy: string;
-      result: string;
-      message?: string;
-      resources?: { kind: string; name: string; namespace?: string }[];
-    }[];
-  }[];
+  items: PolicyReportLike[];
 }
 
 afterAll(() => {
@@ -260,21 +255,14 @@ describe("Mảnh 4 — nền Kyverno trên cụm có registry thật", () => {
           "-n",
           ENV_NAMESPACE,
         ]);
-        for (const report of reports.items) {
-          for (const result of report.results ?? []) {
-            const forProbe = (result.resources ?? []).some(
-              (r) => r.kind === "Pod" && r.name === PROBE_POD,
-            );
-            if (
-              result.policy === POLICY_NAME &&
-              result.result === "fail" &&
-              forProbe
-            ) {
-              return result;
-            }
-          }
-        }
-        return undefined;
+        // Kyverno 1.19 ghi tài nguyên ở `report.scope`, không ở `result.resources` —
+        // khớp theo scope (run 47160974775: vi phạm có từ 17:23:07Z mà cổng vẫn chờ mù)
+        return findProbeViolation(
+          reports.items,
+          POLICY_NAME,
+          PROBE_POD,
+          ENV_NAMESPACE,
+        );
       },
       300_000,
       `vi phạm ${POLICY_NAME} cho pod ${PROBE_POD} trong PolicyReport`,

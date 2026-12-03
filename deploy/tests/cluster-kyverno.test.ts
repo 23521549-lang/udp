@@ -20,6 +20,8 @@ import {
   REGISTRY_HOST,
   REGISTRY_IMAGE,
   digestOnlyRef,
+  findProbeViolation,
+  type PolicyReportLike,
 } from "../src/kyverno-cluster.js";
 
 /**
@@ -177,5 +179,79 @@ describe("cụm đo Kyverno", () => {
     expect(e2e).toContain("docker-content-digest");
     expect(e2e).toContain("policyreport");
     expect(e2e).toContain("mutateDigest: false");
+    expect(e2e).toContain("findProbeViolation(");
+  });
+
+  it("vi phạm pod thăm dò khớp theo scope của PolicyReport, không chỉ result.resources", () => {
+    // Hình dạng report thật của run 47160974775: tài nguyên ở `scope`, kết quả IVP fail
+    // không mang `resources` — khớp cũ theo resources chờ mù đủ 300 giây rồi đỏ.
+    const probeReport: PolicyReportLike = {
+      scope: { kind: "Pod", name: "m4-probe", namespace: ENV_NAMESPACE },
+      results: [
+        {
+          policy: "disallow-capabilities",
+          result: "pass",
+          source: "KyvernoValidatingPolicy",
+        },
+        {
+          policy: POLICY_NAME,
+          result: "fail",
+          message: "image kind-registry:5000/udp-e2e:m4 does not have a digest",
+          source: "KyvernoImageValidatingPolicy",
+        },
+      ],
+    };
+    const found = findProbeViolation(
+      [probeReport],
+      POLICY_NAME,
+      "m4-probe",
+      ENV_NAMESPACE,
+    );
+    expect(found?.result).toBe("fail");
+    expect(found?.scope?.name).toBe("m4-probe");
+    // Hình dạng cũ (resources trên từng kết quả) vẫn khớp
+    const legacy: PolicyReportLike = {
+      results: [
+        {
+          policy: POLICY_NAME,
+          result: "fail",
+          resources: [
+            { kind: "Pod", name: "m4-probe", namespace: ENV_NAMESPACE },
+          ],
+        },
+      ],
+    };
+    expect(
+      findProbeViolation([legacy], POLICY_NAME, "m4-probe", ENV_NAMESPACE)
+        ?.result,
+    ).toBe("fail");
+    // Không khớp oan: pod khác, policy khác, kết quả pass, report rỗng
+    expect(
+      findProbeViolation([probeReport], POLICY_NAME, "m4-gate", ENV_NAMESPACE),
+    ).toBeUndefined();
+    expect(
+      findProbeViolation(
+        [probeReport],
+        "policy-khac",
+        "m4-probe",
+        ENV_NAMESPACE,
+      ),
+    ).toBeUndefined();
+    expect(
+      findProbeViolation(
+        [
+          {
+            scope: { kind: "Pod", name: "m4-probe", namespace: ENV_NAMESPACE },
+            results: [{ policy: POLICY_NAME, result: "pass" }],
+          },
+        ],
+        POLICY_NAME,
+        "m4-probe",
+        ENV_NAMESPACE,
+      ),
+    ).toBeUndefined();
+    expect(
+      findProbeViolation([{}], POLICY_NAME, "m4-probe", ENV_NAMESPACE),
+    ).toBeUndefined();
   });
 });
