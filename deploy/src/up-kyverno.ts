@@ -34,6 +34,7 @@ import {
   REGISTRY_HOST,
   REGISTRY_IMAGE,
   REGISTRY_USER,
+  digestOnlyRef,
 } from "./kyverno-cluster.js";
 import { has, query, run } from "./shell.js";
 
@@ -366,7 +367,11 @@ function ensureRegistry(): void {
   );
 }
 
-/** Đẩy image cổng M4 (ghim sẵn trong TEST_IMAGES) vào registry của lượt, dạng OCI như signing-e2e */
+/**
+ * Đẩy image cổng M4 (ghim sẵn trong TEST_IMAGES) vào registry của lượt, dạng OCI như signing-e2e.
+ * Nguồn qua `digestOnlyRef`: TEST_IMAGES ghim dạng tag+digest mà skopeo từ chối (run
+ * 47147803627); digest-only giữ nguyên ghim bất biến, `--override-arch` chọn amd64 trong index.
+ */
 function pushGateImage(): void {
   run("skopeo", [
     "copy",
@@ -379,7 +384,7 @@ function pushGateImage(): void {
     CERTS_DIR,
     "--dest-authfile",
     join(REGISTRY_DIR, "dockerconfig.json"),
-    `docker://${TEST_IMAGES.nodejs}`,
+    `docker://${digestOnlyRef(TEST_IMAGES.nodejs)}`,
     `docker://${IMAGE_REF}`,
   ]);
 }

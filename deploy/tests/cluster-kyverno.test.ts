@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { BUILD_TOOLCHAIN } from "@udp/config/build-toolchain";
+import { BUILD_TOOLCHAIN, TEST_IMAGES } from "@udp/config/build-toolchain";
 import { helmChart } from "@udp/config/helm-charts";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
@@ -19,6 +19,7 @@ import {
   PULL_SECRET,
   REGISTRY_HOST,
   REGISTRY_IMAGE,
+  digestOnlyRef,
 } from "../src/kyverno-cluster.js";
 
 /**
@@ -144,6 +145,29 @@ describe("cụm đo Kyverno", () => {
     expect(ENV_NAMESPACE).toBe("udp-kyverno-env");
     // Tên Deployment đọc từ helm template chart 3.9.1 với release udp-kyverno
     expect(ADMISSION_DEPLOYMENT).toBe("kyverno-admission-controller");
+  });
+
+  it("nguồn skopeo của image cổng là digest-only: skopeo từ chối ref vừa tag vừa digest", () => {
+    // TEST_IMAGES ghim dạng tag+digest; đưa thẳng vào `docker://` làm skopeo chết
+    // "Docker references with both a tag and digest are currently not supported" (run
+    // 47147803627). Nguồn phải bỏ tag, giữ digest — cùng luật với BASE của signing-e2e.
+    const source = digestOnlyRef(TEST_IMAGES.nodejs);
+    expect(source).toMatch(/@sha256:[0-9a-f]{64}$/);
+    expect(source).not.toMatch(/:[^/:@]+@sha256:/);
+    expect(source).toBe(
+      `node@${TEST_IMAGES.nodejs.slice(TEST_IMAGES.nodejs.indexOf("@") + 1)}`,
+    );
+    // Cổng registry trong tên repo không bị cắt nhầm thành tag; ref đã digest-only giữ nguyên
+    const digest = `sha256:${"a".repeat(64)}`;
+    expect(digestOnlyRef(`kind-registry:5000/udp-e2e:m4@${digest}`)).toBe(
+      `kind-registry:5000/udp-e2e@${digest}`,
+    );
+    expect(digestOnlyRef(`node@${digest}`)).toBe(`node@${digest}`);
+    // Ref không ghim digest bị từ chối thay vì kéo image trôi theo tag
+    expect(() => digestOnlyRef("node:22.23.3-alpine")).toThrow(/digest/);
+    const up = read("../src/up-kyverno.ts");
+    expect(up).toContain("digestOnlyRef(TEST_IMAGES.nodejs)");
+    expect(up).not.toContain("docker://${TEST_IMAGES.nodejs}");
   });
 
   it("E2E cổng M4 ghi raw họ cụm và so digest pod với registry", () => {

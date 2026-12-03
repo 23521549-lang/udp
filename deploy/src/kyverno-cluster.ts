@@ -61,3 +61,22 @@ export const POLICY_NAME = "udp-require-signed-images";
 export const CERTS_HOST_PATH = "./kyverno-certs.d";
 export const CERTS_CONTAINER_DIR = "/etc/containerd/certs.d";
 export const CERTS_CONTAINER_PATH = `${CERTS_CONTAINER_DIR}/${REGISTRY_HOST}`;
+
+/**
+ * Ref nguồn cho `skopeo copy docker://...`: bỏ tag, giữ digest. skopeo từ chối ref vừa tag vừa
+ * digest ("Docker references with both a tag and digest are currently not supported", run
+ * 47147803627) — đúng lý do `BASE` của job signing-e2e là digest-only. Digest là ghim bất biến
+ * nên bỏ tag không nới ghim; `--override-arch` chọn kiến trúc trong index. Ref không có digest
+ * sha256 hợp lệ thì ném lỗi thay vì kéo image không ghim.
+ */
+export function digestOnlyRef(ref: string): string {
+  const match = /^(.*)@(sha256:[0-9a-f]{64})$/.exec(ref);
+  if (match === null) {
+    throw new Error(`ref image thiếu ghim digest sha256: ${ref}`);
+  }
+  const name = match[1] as string;
+  const slash = name.lastIndexOf("/");
+  const colon = name.lastIndexOf(":");
+  const repo = colon > slash ? name.slice(0, colon) : name;
+  return `${repo}@${match[2] as string}`;
+}
