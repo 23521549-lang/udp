@@ -92,4 +92,17 @@ describe("cụm đo Calico", () => {
     const up = read("../src/up-calico.ts");
     expect(up).toContain("randomBytes(24)");
   });
+
+  it("fullnameOverride ghim tên Prometheus suy ra từ tên release", () => {
+    const values = parse(read("../kind/prometheus-stack-values.yaml")) as {
+      fullnameOverride?: string;
+    };
+    expect(values.fullnameOverride).toBe(PROMETHEUS_RELEASE);
+    // Helper fullname của chart cắt 26 ký tự: tên release dài hơn thì tên suy ra lại lệch
+    expect(PROMETHEUS_RELEASE.length).toBeLessThanOrEqual(26);
+    const up = read("../src/up-calico.ts");
+    expect(up).toContain("prometheus-${PROMETHEUS_RELEASE}-prometheus");
+    const e2e = read("../e2e-cluster/cluster-metrics.e2e.test.ts");
+    expect(e2e).toContain("${PROMETHEUS_RELEASE}-prometheus:9090");
+  });
 });

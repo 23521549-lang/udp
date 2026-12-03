@@ -199,14 +199,42 @@ function installPrometheusStack(): void {
     password.cleanup();
   }
   kube.run(["apply", "-f", PODMONITOR]);
+  // Tên suy từ fullnameOverride = tên release (values stack): CR Prometheus là
+  // <release>-prometheus, operator đặt StatefulSet là prometheus-<CR>. Operator tạo
+  // StatefulSet sau khi Helm trả về mà rollout status gặp NotFound là thoát ngay, nên
+  // chờ StatefulSet xuất hiện trước rồi mới chờ rollout.
+  const statefulSet = `prometheus-${PROMETHEUS_RELEASE}-prometheus`;
+  waitForStatefulSet(statefulSet);
   kube.run([
     "rollout",
     "status",
-    `statefulset/prometheus-${PROMETHEUS_RELEASE}-prometheus`,
+    `statefulset/${statefulSet}`,
     "-n",
     SYSTEM_NAMESPACE,
     "--timeout=300s",
   ]);
+}
+
+/** Chờ một StatefulSet xuất hiện (operator tạo bất đồng bộ sau Helm) */
+function waitForStatefulSet(name: string): void {
+  const deadline = Date.now() + 300_000;
+  for (;;) {
+    const found = kube.ask([
+      "get",
+      `statefulset/${name}`,
+      "-n",
+      SYSTEM_NAMESPACE,
+      "-o",
+      "name",
+    ]);
+    if (found !== null && found.trim() !== "") return;
+    if (Date.now() > deadline) {
+      throw new Error(
+        `StatefulSet ${name} ở ${SYSTEM_NAMESPACE} không xuất hiện sau 300 giây — operator Prometheus chưa tạo được`,
+      );
+    }
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2_000);
+  }
 }
 
 requireTools();

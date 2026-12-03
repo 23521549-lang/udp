@@ -5,7 +5,11 @@ import { fileURLToPath } from "node:url";
 import { SEED_ADMIN_EMAIL } from "@udp/db/seed-constants";
 import { afterAll, describe, expect, it } from "vitest";
 import { SAMPLE_NAMESPACE } from "../src/cluster.js";
-import { CALICO_CONTEXT, SYSTEM_NAMESPACE } from "../src/calico-cluster.js";
+import {
+  CALICO_CONTEXT,
+  PROMETHEUS_RELEASE,
+  SYSTEM_NAMESPACE,
+} from "../src/calico-cluster.js";
 import { api, eventually, login, promQuery } from "../e2e/support.js";
 
 /**
@@ -17,7 +21,8 @@ import { api, eventually, login, promQuery } from "../e2e/support.js";
  * `docs/measurements/raw/cluster-m0-*.json` và lên artifact của job `cluster-metrics`.
  */
 
-const DOMAIN_PROMETHEUS = "udp-prometheus-prometheus:9090";
+/** Service Prometheus của domain: <fullname>-prometheus với fullnameOverride = tên release (values stack) */
+const DOMAIN_PROMETHEUS = `${PROMETHEUS_RELEASE}-prometheus:9090`;
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
 interface PlatformBody {
