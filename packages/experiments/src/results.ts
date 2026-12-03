@@ -162,6 +162,36 @@ export function writeResult(
   return createResultWriter(experiment, geometry, note).writeFinal(data);
 }
 
+/**
+ * Mốc tên tệp raw theo UTC (`YYYYMMDD-HHmm`) — khớp trường `at` ISO của chính tệp.
+ * Họ cổng cụm CI ghi raw ở cuối bộ đo bằng mốc của lúc ghi, nên mốc phải suy từ cùng
+ * một `Date` với `at` và không mang giây: quy ước tên tệp của §14 chỉ nhận HHmm.
+ */
+export function rawStamp(at: Date): string {
+  const pad = (n: number): string => String(n).padStart(2, "0");
+  return `${String(at.getUTCFullYear())}${pad(at.getUTCMonth() + 1)}${pad(at.getUTCDate())}-${pad(at.getUTCHours())}${pad(at.getUTCMinutes())}`;
+}
+
+/**
+ * Vỏ truy nguồn của họ cổng cụm CI (`cluster-*`): đủ trường như họ thí nghiệm,
+ * cộng context kubectl của cụm đo. `commit` lấy HEAD thật của cây đang đo thay
+ * cho `GITHUB_SHA` (trên sự kiện pull_request đó là merge commit tổng hợp của
+ * GitHub, không phải head của PR); lượt CI ghi vào `note` để truy về run.
+ */
+export function clusterRawEnvironment(
+  geometry: string,
+  context: string,
+): Environment & { context: string } {
+  const runId = process.env["GITHUB_RUN_ID"];
+  return {
+    ...environment(
+      geometry,
+      runId === undefined ? undefined : `CI-run-${runId}`,
+    ),
+    context,
+  };
+}
+
 /** Hình học của mọi phép đo chạy trên máy dev này */
 export const DEV_GEOMETRY =
   "dev-box (Windows, cùng máy) → Supabase ap-southeast-1";

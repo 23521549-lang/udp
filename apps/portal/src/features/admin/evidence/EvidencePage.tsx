@@ -254,11 +254,27 @@ function Source({ measurement }: { measurement: LoadedMeasurement }) {
       ? []
       : [
           m.commit(env.commit.slice(0, 7)),
-          env.sourceDirty
-            ? m.dirty(env.sourceDiffSha256.slice(0, 12))
-            : m.clean,
+          // Họ cổng cụm CI không khai trạng thái cây và máy đo trong vỏ cũ;
+          // chỉ hiện hai phần đó khi tệp thô thật sự mang chúng.
+          ...(env.sourceDirty === undefined
+            ? []
+            : [
+                env.sourceDirty
+                  ? m.dirty((env.sourceDiffSha256 ?? "").slice(0, 12))
+                  : m.clean,
+              ]),
           env.geometry,
-          m.machine(env.cpu, env.cpuCount, formatDecimal(env.freeMemoryGiB)),
+          ...(env.cpu === undefined ||
+          env.cpuCount === undefined ||
+          env.freeMemoryGiB === undefined
+            ? []
+            : [
+                m.machine(
+                  env.cpu,
+                  env.cpuCount,
+                  formatDecimal(env.freeMemoryGiB),
+                ),
+              ]),
           ...(env.note === undefined ? [] : [env.note]),
         ]),
     ...(measurement.earlier.length === 0

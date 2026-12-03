@@ -29,7 +29,6 @@
     "@types/supertest": "^6.0.2",
     "@udp/config": "workspace:*",
     "@udp/db": "workspace:*",
-    "@udp/deploy": "workspace:*",
     "@udp/design-lint": "workspace:*",
     "@udp/flag-evaluator": "workspace:*",
     "@udp/openfeature-provider": "workspace:*",

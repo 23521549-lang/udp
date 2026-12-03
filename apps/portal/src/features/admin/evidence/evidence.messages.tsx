@@ -180,6 +180,16 @@ export const evidenceMessages = defineMessages({
         proves:
           "Khoá mà adapter đặt vào values của chart có tồn tại trong chart đó không. Helm bỏ qua khoá lạ trong im lặng, nên lệch khoá là một cấu hình không có tác dụng.",
       },
+      "cluster-m0": {
+        title: "Nền cụm đo kind và Calico",
+        proves:
+          "Cụm kind với Calico và metrics-server dựng được trên CI, Prometheus của domain Monitoring scrape được workload mẫu, tín hiệu node của bảng điều khiển nền tảng hết trạng thái không khả dụng.",
+      },
+      "cluster-m1": {
+        title: "RED của Portal khớp Prometheus thật trên cụm",
+        proves:
+          "Chuỗi RED mà Portal đọc qua proxy của API server khớp từng điểm với PromQL viết tay trên cùng cụm, khoảng trống hiện là null thay vì 0, và Grafana mở được qua đúng lệnh port-forward mà Portal đưa ra.",
+      },
     } satisfies Record<ExperimentId, ExperimentText>,
     charts: {
       e1: {
@@ -455,6 +465,16 @@ export const evidenceMessages = defineMessages({
         title: "Adapter values keys against the real chart",
         proves:
           "Whether the keys an adapter sets in a chart's values exist in that chart. Helm ignores unknown keys silently, so a mismatched key is configuration with no effect.",
+      },
+      "cluster-m0": {
+        title: "Kind and Calico measurement cluster foundation",
+        proves:
+          "The kind cluster with Calico and metrics-server builds on CI, the Monitoring domain Prometheus scrapes the sample workload, and the platform dashboard node signal leaves the unavailable state.",
+      },
+      "cluster-m1": {
+        title: "Portal RED matches real Prometheus on the cluster",
+        proves:
+          "The RED series Portal reads through the API server proxy matches hand-written PromQL point by point on the same cluster, gaps render as null instead of 0, and Grafana opens through the exact port-forward command Portal prints.",
       },
     },
     charts: {

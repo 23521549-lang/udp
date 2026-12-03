@@ -41,7 +41,9 @@ export type ExperimentId =
   | "portal-pagination"
   | "stale-perf"
   | "kyverno-crd"
-  | "chart-values";
+  | "chart-values"
+  | "cluster-m0"
+  | "cluster-m1";
 
 export interface Experiment {
   id: ExperimentId;
@@ -175,6 +177,27 @@ export const EXPERIMENTS: readonly Experiment[] = [
     supports: ["C2"],
     source: "raw",
     debts: [],
+  },
+  /**
+   * Chương trình cụm kind + Prometheus thật: Mảnh 0 là nền cụm đo (Calico,
+   * metrics-server, Prometheus của domain scrape được workload), không mang
+   * mục sổ nợ riêng. Mảnh 1 đo chính mục `monitoring-real-cluster`; sổ nợ
+   * chỉ đóng ở mảnh ghi sổ cuối chương trình nên thẻ còn ở trạng thái đo
+   * một phần tới lúc đó.
+   */
+  {
+    id: "cluster-m0",
+    group: "extra",
+    supports: [],
+    source: "raw",
+    debts: [],
+  },
+  {
+    id: "cluster-m1",
+    group: "extra",
+    supports: [],
+    source: "raw",
+    debts: ["monitoring-real-cluster"],
   },
 ];
 

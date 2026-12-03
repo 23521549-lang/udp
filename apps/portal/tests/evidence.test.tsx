@@ -162,6 +162,25 @@ describe("trang Bằng chứng", () => {
       within(card("E4-segment")).getByText(/E4-segment-20261202-2128\.json/),
     ).toBeInTheDocument();
 
+    // Họ cổng cụm CI: nền đã đo trọn, Mảnh 1 còn nợ ghi sổ nên đo một phần;
+    // vỏ cũ của họ này không có trạng thái cây và máy đo nên nguồn chỉ hiện
+    // tệp, commit và hình học.
+    const m0 = card("cluster-m0");
+    expect(within(m0).getByText("Đã đo")).toBeInTheDocument();
+    expect(
+      within(m0).getByText(/cluster-m0-20261203-0308\.json/),
+    ).toBeInTheDocument();
+    expect(within(m0).getByText(/commit 06fbebc/)).toBeInTheDocument();
+    expect(within(m0).queryByText(/cây sạch/)).toBeNull();
+    const m1 = card("cluster-m1");
+    expect(within(m1).getByText("Đo một phần")).toBeInTheDocument();
+    expect(
+      within(m1).getByText(/Sổ nợ: monitoring-real-cluster/),
+    ).toBeInTheDocument();
+    expect(
+      within(m1).getByText(/cluster-m1-20261203-0625\.json/),
+    ).toBeInTheDocument();
+
     // Ô KHÔNG ĐẠT hiện đúng như đo: ngưỡng 500 ms của danh sách flag
     expect(
       within(card("portal-pagination")).getByText("Ngưỡng 500 ms"),

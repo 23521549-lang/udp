@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SEED_ADMIN_EMAIL } from "@udp/db/seed-constants";
+import { clusterRawEnvironment, rawStamp } from "@udp/experiments";
 import { afterAll, describe, expect, it } from "vitest";
 import { SAMPLE_NAMESPACE } from "../src/cluster.js";
 import {
@@ -37,24 +38,16 @@ let portForward: ChildProcess | undefined;
 
 afterAll(() => {
   portForward?.kill();
-  const stamp = new Date()
-    .toISOString()
-    .replace(/[-:]/g, "")
-    .replace(/\..+$/, "")
-    .replace("T", "-");
+  const at = new Date();
   const dir = resolve(ROOT, "docs/measurements/raw");
   mkdirSync(dir, { recursive: true });
   writeFileSync(
-    resolve(dir, `cluster-m0-${stamp}.json`),
+    resolve(dir, `cluster-m0-${rawStamp(at)}.json`),
     `${JSON.stringify(
       {
         experiment: "cluster-m0",
-        at: new Date().toISOString(),
-        environment: {
-          commit: process.env["GITHUB_SHA"] ?? null,
-          geometry: "kind-calico",
-          context: CALICO_CONTEXT,
-        },
+        at: at.toISOString(),
+        environment: clusterRawEnvironment("kind-calico", CALICO_CONTEXT),
         data: gate,
       },
       null,

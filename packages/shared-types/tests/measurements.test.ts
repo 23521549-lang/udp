@@ -38,6 +38,22 @@ describe("tệp kết quả đo (§14)", () => {
     const envelope = measurementEnvelopeSchema.parse(body);
     expect(envelope.experiment).toBe(name?.experiment);
 
+    // Đầy đủ truy nguồn theo họ harness: họ thí nghiệm ghi đủ trường máy và cây nguồn,
+    // họ cổng cụm CI (`cluster-*`) ghi context của cụm đo thay cho các trường đó.
+    const env = envelope.environment;
+    if (envelope.experiment.startsWith("cluster-")) {
+      expect(env.context, "raw cụm phải khai context kubectl").toBeTruthy();
+    } else {
+      expect(env.sourceDirty).toBeTypeOf("boolean");
+      expect(env.sourceDiffSha256).toBeTruthy();
+      expect(env.node).toBeTruthy();
+      expect(env.os).toBeTruthy();
+      expect(env.cpu).toBeTruthy();
+      expect(env.cpuCount).toBeGreaterThan(0);
+      expect(env.memoryGiB).toBeGreaterThanOrEqual(0);
+      expect(env.freeMemoryGiB).toBeGreaterThanOrEqual(0);
+    }
+
     // Phép đo chưa có biểu đồ riêng (E5, E9 khi CI commit kết quả) chỉ cần vỏ đúng
     if (!isChartedMeasurement(envelope.experiment)) return;
     const parsed = MEASUREMENT_DATA_SCHEMAS[envelope.experiment].safeParse(
@@ -90,7 +106,14 @@ describe("measurementFileName", () => {
       experiment: "E4-segment",
       stamp: "20261202-2128",
     });
+    // Họ cổng cụm CI: mã phép đo giữ nguyên tiền tố cluster-, mốc vẫn HHmm
+    expect(measurementFileName("cluster-m0-20261203-0308.json")).toEqual({
+      experiment: "cluster-m0",
+      stamp: "20261203-0308",
+    });
     expect(measurementFileName("E3.json")).toBeNull();
     expect(measurementFileName("E3-2026-09-22.json")).toBeNull();
+    // Mốc có giây (HHmmss) là sai quy ước, kể cả với họ cụm
+    expect(measurementFileName("cluster-m0-20261203-030818.json")).toBeNull();
   });
 });
