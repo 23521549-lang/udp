@@ -50,10 +50,14 @@ export const PULL_SECRET = "udp-registry-pull";
 export const POLICY_NAME = "udp-require-signed-images";
 
 /**
- * certs.d của containerd trong node: `cluster-kyverno.yaml` mount thư mục CA của lượt vào đây và
- * trỏ `config_path` tới thư mục cha. Đường dẫn host trong yaml là tương đối (`./kyverno-certs.d/...`);
- * `up-kyverno.ts` thay bằng đường dẫn tuyệt đối của thư mục lượt trước khi `kind create`.
+ * certs.d của containerd trong node: `cluster-kyverno.yaml` mount thư mục certs.d của lượt vào
+ * `CERTS_CONTAINER_DIR` và trỏ `config_path` tới đó; thư mục con `kind-registry:5000` (hosts.toml
+ * + ca.crt) nằm bên trong mount. Mount thư mục CHA, không mount thẳng thư mục con: kind sinh
+ * `docker run --volume=<host>:<container>` nên dấu `:` trong đường dẫn mount làm Docker từ chối
+ * spec ("too many colons", run 47142688321) — dấu `:` chỉ được nằm ở tên thư mục con bên trong.
+ * Đường dẫn host trong yaml là tương đối; `up-kyverno.ts` thay bằng đường dẫn tuyệt đối của thư
+ * mục lượt trước khi `kind create`.
  */
-export const CERTS_HOST_PATH = "./kyverno-certs.d/kind-registry:5000";
-export const CERTS_CONTAINER_PATH =
-  "/etc/containerd/certs.d/kind-registry:5000";
+export const CERTS_HOST_PATH = "./kyverno-certs.d";
+export const CERTS_CONTAINER_DIR = "/etc/containerd/certs.d";
+export const CERTS_CONTAINER_PATH = `${CERTS_CONTAINER_DIR}/${REGISTRY_HOST}`;

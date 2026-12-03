@@ -57,7 +57,8 @@ const KIND_CONFIG = join(ROOT, "deploy/kind/cluster-kyverno.yaml");
 const DIR =
   process.env["UDP_KYVERNO_DIR"] ?? join(tmpdir(), "udp-kyverno-cluster");
 const REGISTRY_DIR = join(DIR, "registry");
-const CERTS_DIR = join(DIR, "certs.d", REGISTRY_HOST);
+const CERTS_ROOT = join(DIR, "certs.d");
+const CERTS_DIR = join(CERTS_ROOT, REGISTRY_HOST);
 const KEYS_DIR = join(DIR, "keys");
 const VALUES_DIR = join(DIR, "values");
 const CA_CRT = join(REGISTRY_DIR, "ca.crt");
@@ -273,10 +274,11 @@ function writeRegistryConfig(): void {
 function ensureCluster(): void {
   const clusters = (query("kind", ["get", "clusters"]) ?? "").split(/\s+/);
   if (!clusters.includes(KYVERNO_CLUSTER)) {
-    // hostPath tương đối trong yaml → đường tuyệt đối của thư mục certs.d của lượt này
+    // hostPath tương đối trong yaml → đường tuyệt đối của thư mục certs.d CHA của lượt này
+    // (mount cha, không mount thư mục con `kind-registry:5000`: dấu `:` phá volume spec của Docker)
     const effective = readFileSync(KIND_CONFIG, "utf8").replace(
       CERTS_HOST_PATH,
-      CERTS_DIR,
+      CERTS_ROOT,
     );
     const effectivePath = join(DIR, "cluster-kyverno.effective.yaml");
     writeFileSync(effectivePath, effective);

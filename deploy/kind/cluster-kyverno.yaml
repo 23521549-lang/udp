@@ -3,9 +3,12 @@
 # deploy/kind/cluster.yaml của job `kind` cũ, không sửa cluster-calico.yaml của Job 1.
 #
 # CA sinh từng lượt nên hostPath dưới đây là TƯƠNG ĐỐI: `up-kyverno.ts` ghi ca.crt + hosts.toml vào
-# thư mục lượt rồi thay đường dẫn này bằng đường dẫn tuyệt đối trong bản config hiệu lực mà nó đưa
-# cho `kind create`. Mount vào đúng thư mục certs.d của host registry để containerd đọc hosts.toml
-# (server https + ca) khi kubelet kéo image `kind-registry:5000/...`.
+# thư mục con `kind-registry:5000` của thư mục lượt rồi thay đường dẫn này bằng đường dẫn tuyệt
+# đối của thư mục certs.d cha trong bản config hiệu lực mà nó đưa cho `kind create`. Mount thư
+# mục CHA vào `/etc/containerd/certs.d`: kind sinh `docker run --volume=<host>:<container>` nên
+# dấu `:` của `kind-registry:5000` trong đường dẫn mount làm Docker từ chối spec ("too many
+# colons"); dấu `:` chỉ nằm ở tên thư mục con bên trong mount. containerd đọc hosts.toml
+# (server https + ca) trong thư mục con đó khi kubelet kéo image `kind-registry:5000/...`.
 #
 # Hai khoá config_path: containerd 1.7 đọc `[plugins."io.containerd.grpc.v1.cri".registry]`,
 # containerd 2.x đọc `[plugins."io.containerd.cri.v1.images".registry]` — khai cả hai để node image
@@ -22,5 +25,5 @@ containerdConfigPatches:
 nodes:
   - role: control-plane
     extraMounts:
-      - hostPath: ./kyverno-certs.d/kind-registry:5000
-        containerPath: /etc/containerd/certs.d/kind-registry:5000
+      - hostPath: ./kyverno-certs.d
+        containerPath: /etc/containerd/certs.d

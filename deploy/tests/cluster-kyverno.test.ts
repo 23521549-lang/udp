@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import {
   ADMISSION_DEPLOYMENT,
+  CERTS_CONTAINER_DIR,
   CERTS_CONTAINER_PATH,
   CERTS_HOST_PATH,
   ENV_NAMESPACE,
@@ -47,12 +48,21 @@ describe("cụm đo Kyverno", () => {
     expect(patches).toContain("io.containerd.grpc.v1.cri");
     expect(patches).toContain("io.containerd.cri.v1.images");
     expect(config.nodes).toHaveLength(1);
+    // Mount thư mục certs.d CHA: kind sinh `docker run --volume=<host>:<container>` nên dấu `:`
+    // trong đường dẫn mount làm Docker từ chối spec ("too many colons", run 47142688321); thư
+    // mục con `kind-registry:5000` nằm bên trong mount, không nằm trong volume spec.
     expect(config.nodes[0]?.extraMounts).toEqual([
-      { hostPath: CERTS_HOST_PATH, containerPath: CERTS_CONTAINER_PATH },
+      { hostPath: CERTS_HOST_PATH, containerPath: CERTS_CONTAINER_DIR },
     ]);
+    expect(CERTS_HOST_PATH).not.toContain(":");
+    expect(CERTS_CONTAINER_DIR).not.toContain(":");
     expect(CERTS_CONTAINER_PATH).toBe(
       `/etc/containerd/certs.d/${REGISTRY_HOST}`,
     );
+    // up-kyverno thay hostPath tương đối bằng thư mục certs.d cha của lượt, không phải thư mục con
+    const up = read("../src/up-kyverno.ts");
+    expect(up).toContain("CERTS_HOST_PATH,\n      CERTS_ROOT,");
+    expect(up).not.toContain("CERTS_HOST_PATH,\n      CERTS_DIR,");
   });
 
   it("cluster.yaml cũ không bị đổi (job kind giữ nguyên, không certs.d)", () => {
