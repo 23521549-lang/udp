@@ -109,20 +109,30 @@ describe("CI (§13.5)", () => {
     expect(diagnose?.if).toBe("failure()");
   });
 
-  it("cluster-metrics: dựng cụm Calico rồi mới cổng mảnh 0; raw lên artifact kể cả khi đỏ", () => {
+  it("cluster-metrics: dựng cụm Calico, cổng mảnh 0 rồi mảnh 1; raw lên artifact kể cả khi đỏ", () => {
     const metrics = job("cluster-metrics");
     expect(metrics.if).toBeUndefined();
     const up = indexOfRun(metrics, "kind-up-calico");
-    const gate = indexOfRun(metrics, "e2e:cluster");
+    const gate0 = indexOfRun(metrics, "e2e:cluster");
+    const generate = indexOfRun(metrics, "db:generate");
+    const gate1 = indexOfRun(metrics, "test-cluster.sh");
     expect(up).toBeGreaterThan(-1);
-    expect(gate).toBeGreaterThan(up);
-    const upload = metrics.steps.find((s) =>
+    expect(gate0).toBeGreaterThan(up);
+    // Bộ đo mảnh 1 nạp Prisma client nên sinh client phải đứng trước cổng của nó
+    expect(generate).toBeGreaterThan(gate0);
+    expect(gate1).toBeGreaterThan(generate);
+    const cleanup = metrics.steps.find((s) =>
+      s.run?.includes("test-cluster.sh cleanup"),
+    );
+    expect(cleanup?.if).toBe("always()");
+    const uploads = metrics.steps.filter((s) =>
       s.uses?.startsWith("actions/upload-artifact"),
     );
-    expect(upload?.if).toBe("always()");
-    expect(upload?.with?.["path"]).toBe(
+    expect(uploads.map((s) => s.with?.["path"])).toEqual([
       "docs/measurements/raw/cluster-m0-*.json",
-    );
+      "docs/measurements/raw/cluster-m1-*.json",
+    ]);
+    expect(uploads.every((s) => s.if === "always()")).toBe(true);
     const diagnose = metrics.steps.find((s) =>
       s.run?.includes("kind-udp-calico get pods"),
     );

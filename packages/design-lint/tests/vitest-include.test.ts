@@ -94,3 +94,40 @@ describe("bộ test real của Service 1 tách khỏi bộ thường (Plan #68)"
     );
   });
 });
+
+/**
+ * Bộ đo cụm Calico (`tests/cluster`, chương trình cụm kind + Prometheus thật) có cùng ba cách
+ * hỏng im lặng như bộ real: bộ thường gom nó (ném vì thiếu cụm và biến `UDP_REAL_KUBE_*`), cấu
+ * hình cluster thôi trỏ vào `tests/cluster` (CI xanh vì không chạy phép đo nào), script
+ * `test:cluster` lệch khỏi cấu hình của nó.
+ */
+describe("bộ đo cụm của Service 1 tách khỏi bộ thường", () => {
+  const CLUSTER_CONFIG = resolve(
+    import.meta.dirname,
+    "../../../services/core-backend/vitest.cluster.config.ts",
+  );
+  const PACKAGE = resolve(
+    import.meta.dirname,
+    "../../../services/core-backend/package.json",
+  );
+
+  it("bộ thường loại tests/cluster", () => {
+    const source = readFileSync(CONFIG, "utf8");
+    const line = /exclude:\s*\[([^\]]*)\]/.exec(source);
+    expect(line?.[1]).toContain('"tests/cluster/**"');
+  });
+
+  it("cấu hình cluster chỉ gom tests/cluster, và test:cluster trỏ đúng nó", () => {
+    const source = readFileSync(CLUSTER_CONFIG, "utf8");
+    const line = /include:\s*\[([^\]]*)\]/.exec(source);
+    expect(line?.[1]?.trim()).toBe('"tests/cluster/**/*.cluster.test.ts"');
+    const scripts = (
+      JSON.parse(readFileSync(PACKAGE, "utf8")) as {
+        scripts: Record<string, string>;
+      }
+    ).scripts;
+    expect(scripts["test:cluster"]).toBe(
+      "vitest run --config vitest.cluster.config.ts",
+    );
+  });
+});

@@ -93,6 +93,17 @@ describe("cụm đo Calico", () => {
     expect(up).toContain("randomBytes(24)");
   });
 
+  it("script đo mảnh 1 nói với đúng cụm Calico, mask bí mật và có bước thu hồi", () => {
+    const script = read("../kind/test-cluster.sh");
+    expect(script).toContain('CONTEXT="kind-udp-calico"');
+    expect(script).toContain("::add-mask::");
+    expect(script).toContain("test:cluster");
+    expect(script).toContain("cleanup");
+    // Token quản trị tạm ở kube-system như test-real.sh, không ở namespace udp
+    expect(script).toContain("-n kube-system");
+    expect(script).toContain("grep -cF");
+  });
+
   it("fullnameOverride ghim tên Prometheus suy ra từ tên release", () => {
     const values = parse(read("../kind/prometheus-stack-values.yaml")) as {
       fullnameOverride?: string;
