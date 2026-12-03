@@ -608,10 +608,12 @@ jobs:
         run: pnpm --filter @udp/deploy diagnose
 
   cluster-metrics:
-    # Chương trình cụm kind + Prometheus thật (mảnh 0): cụm Calico riêng + metrics-server + stack UDP +
-    # Prometheus của domain Monitoring (kube-prometheus-stack ở udp-system) + workload §7.4. Job `kind`
-    # cũ giữ nguyên; cụm này tên riêng (udp-calico) và config riêng (cluster-calico.yaml).
-    name: cluster-metrics — cụm Calico, Prometheus domain, cổng mảnh 0
+    # Chương trình cụm kind + Prometheus thật: cụm Calico riêng + metrics-server + stack UDP +
+    # Prometheus của domain Monitoring (kube-prometheus-stack ở udp-system) + workload §7.4.
+    # Mảnh 0 dựng nền (node ok, up = 1, chuỗi §7.4); mảnh 1 đo RED khớp PromQL tay qua
+    # proxyService thật. Job `kind` cũ giữ nguyên; cụm này tên riêng (udp-calico) và config
+    # riêng (cluster-calico.yaml).
+    name: cluster-metrics — cụm Calico, Prometheus domain, cổng mảnh 0+1
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -644,6 +646,23 @@ jobs:
         with:
           name: cluster-m0-${{ github.run_id }}
           path: docs/measurements/raw/cluster-m0-*.json
+          if-no-files-found: ignore
+          retention-days: 30
+      # Bộ đo mảnh 1 nạp Prisma client của Service 1 (redMetrics đọc database trong cụm qua
+      # port-forward) — sinh client trước, như job check.
+      - run: pnpm db:generate
+      - name: cổng mảnh 1 — RED khớp PromQL tay, gap là null, Grafana qua port-forward
+        timeout-minutes: 30
+        run: bash deploy/kind/test-cluster.sh
+      - name: thu hồi quyền quản trị tạm của cổng mảnh 1
+        if: always()
+        run: bash deploy/kind/test-cluster.sh cleanup
+      - name: kết quả mảnh 1
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cluster-m1-${{ github.run_id }}
+          path: docs/measurements/raw/cluster-m1-*.json
           if-no-files-found: ignore
           retention-days: 30
       - name: chẩn đoán cụm đo

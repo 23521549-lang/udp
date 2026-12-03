@@ -189,6 +189,57 @@ describe("manifest bootstrap (§12.2)", () => {
     });
   });
 
+  it("NetworkPolicy mỗi environment: chỉ cùng namespace + Prometheus của domain ở udp-system scrape được (§7.4)", () => {
+    type Peer = {
+      podSelector?: { matchLabels?: Record<string, string> };
+      namespaceSelector?: { matchLabels?: Record<string, string> };
+      ipBlock?: unknown;
+    };
+    for (const env of INPUT.environments) {
+      const policy = manifests.find(
+        (m) =>
+          m.ref.kind === "NetworkPolicy" &&
+          m.ref.namespace === env.k8sNamespace &&
+          m.ref.name === "udp-default-deny-ingress",
+      );
+      const spec = policy?.body.spec as {
+        podSelector: unknown;
+        policyTypes: string[];
+        ingress: { from: Peer[] }[];
+      };
+      expect(spec.podSelector).toEqual({});
+      expect(spec.policyTypes).toEqual(["Ingress"]);
+      expect(spec.ingress).toEqual([
+        { from: [{ podSelector: {} }] },
+        {
+          from: [
+            {
+              namespaceSelector: {
+                matchLabels: {
+                  "kubernetes.io/metadata.name": SYSTEM_NAMESPACE,
+                },
+              },
+              podSelector: {
+                matchLabels: { "app.kubernetes.io/name": "prometheus" },
+              },
+            },
+          ],
+        },
+      ]);
+      // Không peer nào rộng hơn hai luật trên: không namespaceSelector rỗng, không ipBlock
+      for (const rule of spec.ingress) {
+        for (const peer of rule.from) {
+          expect(peer.ipBlock).toBeUndefined();
+          if (peer.namespaceSelector !== undefined) {
+            expect(
+              Object.keys(peer.namespaceSelector.matchLabels ?? {}),
+            ).not.toEqual([]);
+          }
+        }
+      }
+    }
+  });
+
   it("bộ kiểm RBAC bắt được vi phạm (đối chứng)", () => {
     const bad: Manifest[] = [
       {
