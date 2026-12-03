@@ -148,7 +148,15 @@ describe("CI (§13.5)", () => {
   it("cluster-kyverno: công cụ ký trước, dựng cụm rồi cổng mảnh 4; raw lên artifact kể cả khi đỏ", () => {
     const kyverno = job("cluster-kyverno");
     expect(kyverno.if).toBeUndefined();
+    // Context `runner` không dùng được trong env cấp job (GitHub từ chối cả workflow) —
+    // thư mục lượt phải đi qua GITHUB_ENV ở bước đầu, như signing-e2e
+    for (const value of Object.values(kyverno.env ?? {})) {
+      expect(value).not.toContain("runner.");
+    }
+    const dirStep = indexOfRun(kyverno, "UDP_KYVERNO_DIR=$RUNNER_TEMP");
+    expect(dirStep).toBeGreaterThan(-1);
     const tools = indexOfRun(kyverno, "$E2E tools");
+    expect(tools).toBeGreaterThan(dirStep);
     const up = indexOfRun(kyverno, "kind-up-kyverno");
     const gate = indexOfRun(kyverno, "e2e:kyverno");
     expect(tools).toBeGreaterThan(-1);

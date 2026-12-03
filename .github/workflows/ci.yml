@@ -707,10 +707,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
-      UDP_KYVERNO_DIR: ${{ runner.temp }}/udp-kyverno
-      UDP_TMP: ${{ runner.temp }}/udp-kyverno/keys
       E2E: pnpm --filter @udp/core-backend exec tsx scripts/signing-e2e.ts
     steps:
+      # Context `runner` không dùng được trong env cấp job — thư mục lượt đi qua GITHUB_ENV như signing-e2e
+      - name: thư mục lượt đo Kyverno
+        run: |
+          echo "UDP_KYVERNO_DIR=$RUNNER_TEMP/udp-kyverno" >> "$GITHUB_ENV"
+          echo "UDP_TMP=$RUNNER_TEMP/udp-kyverno/keys" >> "$GITHUB_ENV"
       - name: dọn đĩa runner
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
       - uses: actions/checkout@v4
@@ -733,9 +736,7 @@ jobs:
           bash -eu "$RUNNER_TEMP/tools.sh"
       - name: dựng cụm đo Kyverno
         timeout-minutes: 30
-        env:
-          UDP_KYVERNO_COSIGN: ${{ runner.temp }}/udp-kyverno/keys/cosign
-        run: pnpm --filter @udp/deploy kind-up-kyverno
+        run: UDP_KYVERNO_COSIGN="$UDP_TMP/cosign" pnpm --filter @udp/deploy kind-up-kyverno
       - name: cổng mảnh 4 — registry TLS, admission, policy, vi phạm PolicyReport
         timeout-minutes: 20
         run: pnpm --filter @udp/deploy e2e:kyverno
