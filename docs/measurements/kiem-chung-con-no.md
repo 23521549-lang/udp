@@ -1360,16 +1360,29 @@ vm-restore`; (8) sau 7 ngày, đọc Metrics của máy trên Console: bộ nh�
 
 ## portal-e2e — end-to-end trên trình duyệt thật
 
-- **Vì sao nợ:** Playwright cần ~500 MB tải browser cộng RAM; máy đo 7,7 GiB thường chỉ
-  trống 0,4–1,5 GiB. Một bộ e2e chạy được một lần rồi không ai chạy lại thì tệ hơn không có.
-- **Tiền đề:** ≥ 2 GiB RAM trống và ~500 MB đĩa, hoặc một runner CI.
-- **Lệnh:** `pnpm --filter @udp/portal e2e` (chưa có).
+- **Vì sao VẪN nợ:** không còn — bộ e2e đã chạy trên runner CI và **ĐẠT** cả ba luồng
+  (số dưới đây).
+- **Đã đo (03/12/2026, runner CI, job `portal-e2e` của run 47183473812, PR #33;
+  cụm kind dựng bằng `pnpm deploy:up`, Chromium thật qua nginx của cụm):** cả ba
+  luồng xanh — đăng nhập 720 ms (kèm khẳng định focus thấy được khi Tab tới nút
+  đăng nhập: viền `:focus-visible` hiện thật, thứ jsdom không đo được), bật flag
+  `checkout-v2` ở dev 1,8 s, rollback rollout FLAG_LEVEL bậc 20% 1,3 phút (trọng
+  số về 0/100000, phiên FAILED). Luồng rollback xanh hai lượt CI liên tiếp (run
+  47180047331: 1,5 phút; run 47183473812: 1,3 phút). Toàn job 8 phút 36 giây,
+  trong trần 30 phút. Mỗi luồng khẳng định hai lớp: giao diện và trạng thái máy
+  chủ qua API.
+- **Tiền đề:** ≥ 2 GiB RAM trống và ~500 MB đĩa, hoặc một runner CI — lượt đo dùng
+  runner CI.
+- **Lệnh:** `pnpm --filter @udp/portal e2e` (sau `pnpm deploy:up`); CI chạy ở job
+  `portal-e2e` cùng nhịp job `kind`.
 - **Đạt:** ba luồng đi được đầu-cuối trên trình duyệt thật: đăng nhập, bật flag ở dev,
   rollback một rollout. **Không đạt:** một luồng vỡ ở trình duyệt thật trong khi test
   component xanh ⇒ chỗ lệch là một bài học về giới hạn của jsdom.
 - **Tài nguyên:** ~500 MB đĩa + ~1 GiB RAM.
 - **Ảnh hưởng tới kết luận:** ba thứ jsdom không đo được: layout, focus **thấy được**, và
-  kéo-thả bằng con trỏ.
+  kéo-thả bằng con trỏ. Lượt đo này phủ hai thứ đầu trên đường thật (focus thấy
+  được khẳng định trực tiếp ở luồng đăng nhập); kéo-thả rule bằng con trỏ (D-P10)
+  chưa nằm trong ba luồng của mục này và vẫn là phần chưa đo.
 
 ## portal-dx — đánh giá DX với người dùng thật
 
