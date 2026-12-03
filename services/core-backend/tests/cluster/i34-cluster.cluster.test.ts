@@ -35,7 +35,14 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
  * vùng policy, đúng vai writer của harness `i34.ts` cục bộ. Hai pha, mỗi pha
  * ngắt 300 giây, thay đổi ghi sau 1/5 thời gian ngắt:
  *   - Pha 1: NetworkPolicy chặn toàn bộ egress của pod provider (Calico thả gói
- *     — thay hố đen proxy cục bộ bằng mất mạng thật);
+ *     — thay hố đen proxy cục bộ bằng mất mạng thật), kèm xoá pod flag-service
+ *     ngay sau khi áp policy để phá luồng SSE đã thiết lập: policy mới không cắt
+ *     kết nối conntrack ESTABLISHED, mà provider giữ một luồng SSE dài hạn nên
+ *     nhịp tim + delta vẫn qua được nếu chỉ áp policy (run 47096894356: probe
+ *     xác nhận cắt nhưng provider vẫn nhận CONFIGURATION_CHANGED ở giây 60,2).
+ *     Xoá pod phá luồng cũ; Deployment tự tạo pod mới nên Service 2 vẫn sống
+ *     ngoài vùng policy, còn mọi kết nối lại của provider là kết nối mới và bị
+ *     policy chặn — đúng mất mạng thật cho cả luồng cũ lẫn luồng mới;
  *   - Pha 2: Service 2 trong cụm chết (scale `flag-service` về 0 — Service còn
  *     DNS nhưng không còn endpoint).
  *
@@ -77,7 +84,9 @@ const CONVERGE_LIMIT_MS =
  * Cửa sổ `stale` hợp lệ từ mốc ngắt xác nhận bằng probe: cận dưới của harness
  * cục bộ (`staleAfter − nhịp tim`) trừ 5 giây độ trễ xác nhận của probe (fetch
  * hết hạn 3 giây + vòng poll 0,5 giây + lập trình policy), cận trên giữ nguyên
- * vì độ trễ chỉ làm stale đo được sớm hơn, không muộn hơn.
+ * vì độ trễ chỉ làm stale đo được sớm hơn, không muộn hơn. Pha 1 mốc probe nằm
+ * sau lúc pod flag-service chết tối đa một lần fetch hết hạn cộng vòng poll
+ * (probe chỉ chạy sau khi pod đã xoá xong) nên vẫn trong khoản 5 giây này.
  */
 const STALE_MIN_SECONDS = STALE_AFTER_SECONDS - SSE.heartbeatMs / 1000 - 5;
 const STALE_MAX_SECONDS = STALE_AFTER_SECONDS + 2;
@@ -268,6 +277,26 @@ function deletePolicy(): void {
     "-n",
     POD_NS,
     "--ignore-not-found",
+  ]);
+}
+
+/**
+ * Phá luồng đã thiết lập tới Service 2: xoá pod flag-service để luồng SSE dài
+ * hạn của provider chết theo pod. NetworkPolicy mới không cắt kết nối
+ * conntrack ESTABLISHED nên nếu không phá, nhịp tim + delta vẫn qua được
+ * policy (run 47096894356). Deployment tự tạo pod mới — Service 2 vẫn sống,
+ * chỉ đường từ pod provider tới nó bị policy chặn.
+ */
+function severEstablishedFlows(): void {
+  kube([
+    "delete",
+    "pod",
+    "-l",
+    "app.kubernetes.io/name=flag-service",
+    "-n",
+    "udp",
+    "--wait=true",
+    "--timeout=120s",
   ]);
 }
 
@@ -545,6 +574,8 @@ spec:
     outageSeconds: OUTAGE_MS / 1000,
     change:
       "ghi qua writer sau 1/5 thời gian ngắt; mốc ngắt/thông lại là lúc probe trong pod xác nhận, theo đồng hồ pod",
+    phase1Cut:
+      "NetworkPolicy egress deny-all + xoá pod flag-service phá luồng SSE đã thiết lập (policy không cắt conntrack ESTABLISHED); Deployment tự tạo pod mới, kết nối lại bị policy chặn",
     wrong: "lỗi, hoặc value/reason khác lần đánh giá khoẻ cuối trước khi ngắt",
   };
 });
@@ -640,6 +671,7 @@ describe("Mảnh 3 — I34-cluster", () => {
       "NetworkPolicy chặn egress của pod provider",
       async () => {
         applyPolicy();
+        severEstablishedFlows();
       },
       async () => {
         deletePolicy();
