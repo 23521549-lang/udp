@@ -195,12 +195,32 @@ function load(seconds: number): Record<string, unknown> {
   }
 }
 
+const chaosAttempts: Record<string, number> = {};
+
 async function chaos(path: string): Promise<void> {
-  const res = await fetch(`http://127.0.0.1:3010/chaos${path}`, {
-    method: "POST",
-  });
-  expect(res.status, `chaos ${path}`).toBe(200);
-  await res.arrayBuffer();
+  // Sau một pha tải 120 giây, socket keep-alive trong pool của fetch có thể đã bị
+  // phía kia đóng qua port-forward: lời gọi kế tiếp tái dùng socket chết và vỡ
+  // UND_ERR_SOCKET "other side closed" (CI vòng 4, run 47040018391, chaos /reset
+  // sau pha lỗi; pod sample-app không restart, scrape vẫn up). Mỗi lời gọi chaos
+  // dùng kết nối mới (connection: close) và thử lại có hạn — ba POST chaos đều
+  // idempotent (đặt lại cùng trạng thái), số lần thử ghi vào raw.
+  let lastErr: unknown;
+  for (let attempt = 1; attempt <= 5; attempt += 1) {
+    chaosAttempts[path] = attempt;
+    try {
+      const res = await fetch(`http://127.0.0.1:3010/chaos${path}`, {
+        method: "POST",
+        headers: { connection: "close" },
+      });
+      expect(res.status, `chaos ${path}`).toBe(200);
+      await res.arrayBuffer();
+      return;
+    } catch (err) {
+      lastErr = err;
+      if (attempt < 5) await sleep(1_000);
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error(String(lastErr));
 }
 
 interface Comparison {
@@ -515,6 +535,12 @@ describe("Mảnh 1 — monitoring-real-cluster", () => {
   it("ba pha tải: ba chuỗi khớp PromQL tay từng điểm, đuôi nghỉ là gap", async () => {
     const phases: Record<string, { startMs: number; endMs: number }> = {};
     const summaries: Record<string, unknown> = {};
+    // Gắn tham chiếu vào raw ngay từ đầu: phép chết giữa chừng vẫn để lại
+    // mốc pha + tóm tắt tải đã xong trong raw afterAll ghi (CI vòng 4 mất
+    // cả hai vì chỉ gắn sau pha nghỉ).
+    raw["phases"] = phases;
+    raw["loadSummaries"] = summaries;
+    raw["chaosAttempts"] = chaosAttempts;
 
     phases["baseline"] = { startMs: Date.now(), endMs: 0 };
     summaries["baseline"] = load(120);
@@ -528,10 +554,8 @@ describe("Mảnh 1 — monitoring-real-cluster", () => {
     await chaos("/reset");
 
     const idleStartMs = Date.now();
-    await sleep(180_000);
-    raw["phases"] = phases;
     raw["idleStartMs"] = idleStartMs;
-    raw["loadSummaries"] = summaries;
+    await sleep(180_000);
 
     const upRows = promInstant(`up{namespace="${devEnv.k8sNamespace}"}`);
     raw["upAtQuery"] = upRows.map((r) => ({
