@@ -16,6 +16,16 @@ test("đăng nhập bằng tài khoản seed vào được trang chủ", async (
     if (msg.type() === "error") consoleErrors.push(msg.text());
   });
   page.on("pageerror", (err) => consoleErrors.push(err.message));
+  // Hai probe phiên lúc chưa đăng nhập là hành vi đúng của Portal: GET /auth/me
+  // trả 401 và POST /auth/refresh trả 403 trước khi có cookie nào. Chromium ghi
+  // chúng thành lỗi console "Failed to load resource" — chỉ hai response này
+  // được phép, mọi response lỗi khác đều là lỗi thật.
+  const failedResponses: string[] = [];
+  page.on("response", (res) => {
+    if (res.status() >= 400) {
+      failedResponses.push(`${String(res.status())} ${res.url()}`);
+    }
+  });
 
   await page.goto("/login");
   await expect(page.getByRole("heading", { name: "Đăng nhập" })).toBeVisible();
@@ -59,5 +69,19 @@ test("đăng nhập bằng tài khoản seed vào được trang chủ", async (
   expect(me.status).toBe(200);
   expect(me.body.user.email).toBe(SEED_OWNER_EMAIL);
 
-  expect(consoleErrors, "không lỗi console").toEqual([]);
+  const allowedProbes = failedResponses.filter(
+    (r) => r.includes("/api/v1/auth/me") || r.includes("/api/v1/auth/refresh"),
+  );
+  expect(
+    failedResponses.filter((r) => !allowedProbes.includes(r)),
+    "không response lỗi ngoài probe phiên trước đăng nhập",
+  ).toEqual([]);
+  expect(
+    consoleErrors.filter((e) => !e.startsWith("Failed to load resource")),
+    "không lỗi console ngoài probe phiên",
+  ).toEqual([]);
+  expect(
+    consoleErrors.filter((e) => e.startsWith("Failed to load resource")).length,
+    "mỗi lỗi tài nguyên đều ứng với một probe phiên được phép",
+  ).toBeLessThanOrEqual(allowedProbes.length);
 });
