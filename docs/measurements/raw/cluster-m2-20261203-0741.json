@@ -1,0 +1,78 @@
+{
+  "experiment": "cluster-m2",
+  "at": "2026-12-03T07:41:58.048Z",
+  "environment": {
+    "commit": "c974a41275dad1090c5312d507c2a50f067993ba",
+    "geometry": "kind-calico",
+    "context": "kind-udp-calico"
+  },
+  "data": {
+    "loadStartedAt": "2026-12-03T07:40:44.770Z",
+    "trafficSeenAt": "2026-12-03T07:41:00.037Z",
+    "probePhase1": {
+      "reachable": true,
+      "hasSeries": true,
+      "scrapeIntervalSec": 15.789473684210526,
+      "scrapeIntervalSource": "workload",
+      "minMetricWindowSeconds": 64
+    },
+    "probeNegative": {
+      "reachable": true,
+      "hasSeries": false,
+      "scrapeIntervalSec": 30,
+      "scrapeIntervalSource": "global",
+      "minMetricWindowSeconds": 120
+    },
+    "create": {
+      "at": "2026-12-03T07:41:00.244Z",
+      "status": "PENDING",
+      "sessionId": "e9151403-c543-42ac-89e4-8c61271a4e77"
+    },
+    "ffSeenAfterCreateMs": 30487,
+    "lastSession": {
+      "status": "IN_PROGRESS",
+      "currentTrafficPercentage": "20",
+      "lastDecision": {
+        "at": 1796283682796,
+        "breach": false,
+        "detail": null,
+        "reason": "Chưa thấy lưu lượng mang nhãn ff của \"checkout-v2\" — SDK đã nhận trackedFlags chưa, hook đã cài chưa (§6.6)? Chưa áp bậc đầu.",
+        "breachAt": null,
+        "decision": "HOLD",
+        "breachStreak": 0,
+        "metricSnapshot": null
+      }
+    },
+    "inProgressAfterCreateMs": 54511,
+    "weightsAtInProgress": {
+      "00000000-0000-4000-8000-000000000045": 20000,
+      "00000000-0000-4000-8000-000000000046": 80000
+    },
+    "events": [
+      {
+        "action": "PROMOTE",
+        "trafficPercentage": "20",
+        "reason": null
+      }
+    ],
+    "terminalStatus": "FAILED",
+    "weightsAfterRollback": {
+      "00000000-0000-4000-8000-000000000045": 0,
+      "00000000-0000-4000-8000-000000000046": 100000
+    },
+    "trackedAfterRollback": false,
+    "cleanupErrors": [
+      "đóng session + gỡ tracked + trả trọng số: \nInvalid `prisma.$executeRaw()` invocation:\n\n\nRaw query failed. Code: `42P01`. Message: `relation \"targeting_rules\" does not exist`"
+    ],
+    "s3LogTail": "{\"level\":30,\"time\":1796283642667,\"pid\":30496,\"hostname\":\"ip-10-0-131-136\",\"role\":\"udp_s3\",\"msg\":\"Danh tính kết nối database đã xác nhận\"}\n{\"level\":30,\"time\":1796283642687,\"pid\":30496,\"hostname\":\"ip-10-0-131-136\",\"skewMs\":-2,\"msg\":\"Lệch đồng hồ so với database\"}\n{\"level\":30,\"time\":1796283642709,\"pid\":30496,\"hostname\":\"ip-10-0-131-136\",\"port\":3003,\"env\":\"test\",\"workerId\":\"ip-10-0-131-136:30496:7e2525da\",\"msg\":\"udp-progressive-delivery-controller đã khởi động\"}\n{\"level\":30,\"time\":1796283642720,\"pid\":30496,\"hostname\":\"ip-10-0-131-136\",\"channel\":\"rollout_intent\",\"msg\":\"Kênh LISTEN của rollout_intent đang nghe\"}\n",
+    "verdict": {
+      "probePhase1": true,
+      "probeNegative": true,
+      "create201": true,
+      "labelGate": true,
+      "inProgress": true,
+      "weightsApplied": true,
+      "rollbackRestored": true
+    }
+  }
+}

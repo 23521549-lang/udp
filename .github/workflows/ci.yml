@@ -611,12 +611,13 @@ jobs:
     # Chương trình cụm kind + Prometheus thật: cụm Calico riêng + metrics-server + stack UDP +
     # Prometheus của domain Monitoring (kube-prometheus-stack ở udp-system) + workload §7.4.
     # Mảnh 0 dựng nền (node ok, up = 1, chuỗi §7.4); mảnh 1 đo RED khớp PromQL tay qua
-    # proxyService thật; mảnh 2 tạo rollout FLAG_LEVEL qua probe hai pha tới IN_PROGRESS.
-    # Job `kind` cũ giữ nguyên; cụm này tên riêng (udp-calico) và config riêng
-    # (cluster-calico.yaml).
-    name: cluster-metrics — cụm Calico, Prometheus domain, cổng mảnh 0+1+2
+    # proxyService thật; mảnh 2 tạo rollout FLAG_LEVEL qua probe hai pha tới IN_PROGRESS;
+    # mảnh 3 đo I34 mất mạng trong cluster thật (bước riêng sau mảnh 1+2 vì nó ngắt mạng
+    # và tắt Service 2). Job `kind` cũ giữ nguyên; cụm này tên riêng (udp-calico) và
+    # config riêng (cluster-calico.yaml).
+    name: cluster-metrics — cụm Calico, Prometheus domain, cổng mảnh 0+1+2+3
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - name: dọn đĩa runner
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
@@ -672,6 +673,20 @@ jobs:
         with:
           name: cluster-m2-${{ github.run_id }}
           path: docs/measurements/raw/cluster-m2-*.json
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: cổng mảnh 3 — I34 mất mạng trong cluster thật, hai pha ngắt 300 giây
+        timeout-minutes: 30
+        run: bash deploy/kind/test-cluster.sh i34
+      - name: thu hồi quyền quản trị tạm của cổng mảnh 3
+        if: always()
+        run: bash deploy/kind/test-cluster.sh cleanup
+      - name: kết quả mảnh 3
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cluster-m3-${{ github.run_id }}
+          path: docs/measurements/raw/cluster-m3-*.json
           if-no-files-found: ignore
           retention-days: 30
       - name: chẩn đoán cụm đo
