@@ -1,6 +1,12 @@
+import type { CloudAdapter, ResolvedCredential } from "@udp/adapter-core";
 import { runFullProvision } from "@udp/adapter-core/contract";
 import type { RunnerPhase } from "@udp/adapter-core/runner";
 import { createSimAdapter, SimCloud } from "@udp/adapter-core/testing";
+import { createAwsAdapter } from "@udp/cloud-adapters/aws";
+import {
+  createMotoControl,
+  motoCredentialFromEnv,
+} from "@udp/cloud-adapters/testing";
 import { env } from "@udp/config";
 import { writeSync } from "node:fs";
 import { createPrismaClient } from "@udp/db";
@@ -57,16 +63,45 @@ async function main(): Promise<void> {
   if (raw === undefined) throw new Error("thiếu tham số JSON");
   const req = JSON.parse(raw) as ChildRequest;
 
-  const cloud = new SimCloud({ statePath: req.cloudStatePath });
-  if (req.tagPropagationDelayMs !== undefined) {
-    await cloud.setTagPropagationDelay(req.tagPropagationDelayMs);
+  let adapter: CloudAdapter;
+  let credential: ResolvedCredential | undefined;
+  if (req.cloud.driver === "sim") {
+    const cloud = new SimCloud({ statePath: req.cloud.statePath });
+    if (req.tagPropagationDelayMs !== undefined) {
+      await cloud.setTagPropagationDelay(req.tagPropagationDelayMs);
+    }
+    adapter = createSimAdapter({ cloud, lookupBy: "tag" });
+  } else {
+    /**
+     * Driver moto (I31): adapter AWS thật trỏ vào emulator, middleware bơm lỗi
+     * đọc cùng file trạng thái với cha. Credential từ biến môi trường kế thừa,
+     * không qua argv.
+     */
+    credential = motoCredentialFromEnv(process.env);
+    const control = createMotoControl({
+      endpoint: req.cloud.endpoint,
+      region: req.cloud.region,
+      credential,
+      faultPath: req.cloud.faultPath,
+      callsPath: req.cloud.callsPath,
+      workerId: req.workerId,
+    });
+    adapter = createAwsAdapter({
+      region: req.cloud.region,
+      clientsFor: control.clientsFor,
+      poll: {
+        waitReadyIntervalMs: 250,
+        deleteWaitIntervalMs: 250,
+        teardownPollIntervalMs: 250,
+      },
+    });
   }
-  const adapter = createSimAdapter({ cloud, lookupBy: "tag" });
 
   const prisma = createPrismaClient({
     connectionString: connectionWithAppName(req.applicationName),
     max: 2,
     cacheKey: `__udp_child_${req.applicationName}`,
+    tlsMode: env.UDP_DB_TLS_MODE,
   });
   const ledger = createPrismaLedger({ prisma, jobId: req.jobId });
   const fence = createPrismaFence(prisma, {
@@ -107,6 +142,7 @@ async function main(): Promise<void> {
       ledger,
       observer,
       fence,
+      ...(credential === undefined ? {} : { credential }),
     });
     process.stdout.write(
       `${CHILD_DONE} ${JSON.stringify(outcomes.map((o) => o.status))}\n`,
