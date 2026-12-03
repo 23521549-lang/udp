@@ -1,0 +1,401 @@
+{
+  "experiment": "segment-cap-perf",
+  "at": "2026-12-03T18:43:13.611Z",
+  "environment": {
+    "commit": "ccea90ccc875a0e283299687e68f9e9b5cbceeee",
+    "sourceDirty": false,
+    "sourceDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "node": "v22.23.5",
+    "os": "linux 7.0.0-1018-aws",
+    "cpu": "Intel(R) Xeon(R) 6975P-C",
+    "cpuCount": 4,
+    "memoryGiB": 15.3,
+    "freeMemoryGiB": 13.9,
+    "geometry": "CI runner (ubuntu-24.04) → database scratch cùng vùng",
+    "note": "CI-run-47175751539"
+  },
+  "complete": true,
+  "data": {
+    "segmentBytes": 4194304,
+    "environments": 10,
+    "rounds": 2,
+    "perRound": {
+      "puts": 5,
+      "snapshots": 5,
+      "flags": 5
+    },
+    "thresholds": {
+      "putTxMs": 10000,
+      "flagTxMs": 2000
+    },
+    "assertions": {
+      "sqlBytesBeforeMeasure": 4194304,
+      "sqlBytesAfterSave": 4194304,
+      "allPuts200": true,
+      "outboxRowsPerPutAll10": true,
+      "samplerSawTxEveryPut": true,
+      "histogramHasSamples": true,
+      "txWithinCall": true
+    },
+    "assertionsPass": true,
+    "table": {
+      "a": {
+        "medianMs": 1135.6,
+        "minMs": 1087.8,
+        "maxMs": 1196.2,
+        "samplesMs": [
+          1087.8,
+          1186.9,
+          1126.2,
+          1196.2,
+          1134.8,
+          1177.2,
+          1150.7,
+          1153.2,
+          1131.3,
+          1135.6
+        ]
+      },
+      "aPrime": {
+        "medianMs": 1283.3,
+        "minMs": 1242.5,
+        "maxMs": 1329.9,
+        "samplesMs": [
+          1257.8,
+          1329.9,
+          1242.5,
+          1328.7,
+          1282.3,
+          1304.3,
+          1295.7,
+          1297.7,
+          1277.8,
+          1283.3
+        ]
+      },
+      "b": {
+        "medianMs": 35.3,
+        "minMs": 33,
+        "maxMs": 42.2,
+        "samplesMs": [
+          33.9,
+          42.2,
+          34.4,
+          35.2,
+          38.1,
+          38.6,
+          36.4,
+          35.3,
+          39.3,
+          33
+        ]
+      },
+      "bPrime": {
+        "medianMs": 6.5,
+        "minMs": 6.4,
+        "maxMs": 6.7,
+        "samplesMs": [
+          6.6,
+          6.4,
+          6.5,
+          6.4,
+          6.4,
+          6.6,
+          6.7,
+          6.4,
+          6.6,
+          6.6
+        ]
+      },
+      "c": {
+        "medianMs": 69.6,
+        "minMs": 66.4,
+        "maxMs": 77,
+        "samplesMs": [
+          77,
+          66.9,
+          71.4,
+          67.7,
+          69.9,
+          72.5,
+          69.6,
+          66.4,
+          72,
+          66.4
+        ]
+      },
+      "d": {
+        "medianMs": 271.4,
+        "minMs": 256.6,
+        "maxMs": 301.4,
+        "samplesMs": [
+          277.6,
+          281.6,
+          301.4,
+          273.6,
+          271.4,
+          272.9,
+          256.6,
+          270.7,
+          270.2,
+          269.5
+        ]
+      },
+      "dPrime": {
+        "medianMs": 299.8,
+        "minMs": 287.2,
+        "maxMs": 318.1,
+        "samplesMs": [
+          318.1,
+          299.8,
+          315.5,
+          309.2,
+          305.7,
+          294.3,
+          299.6,
+          288.4,
+          287.2,
+          302.7
+        ]
+      }
+    },
+    "verdict": {
+      "putTx": {
+        "medianMs": 1135.6,
+        "thresholdMs": 10000,
+        "pass": true
+      },
+      "flagTx": {
+        "medianMs": 271.4,
+        "thresholdMs": 2000,
+        "pass": true
+      },
+      "pass": true
+    },
+    "roundsDetail": [
+      {
+        "puts": [
+          {
+            "txMs": 1087.8,
+            "callMs": 1257.8,
+            "eventLoopMaxMs": 33.9,
+            "eventLoopMeanMs": 6.6,
+            "outboxRows": 10,
+            "samplerSamples": 27,
+            "samplerCadenceMs": 40.6,
+            "samplerRttMedianMs": 2.8,
+            "status": 200
+          },
+          {
+            "txMs": 1186.9,
+            "callMs": 1329.9,
+            "eventLoopMaxMs": 42.2,
+            "eventLoopMeanMs": 6.4,
+            "outboxRows": 10,
+            "samplerSamples": 30,
+            "samplerCadenceMs": 40.3,
+            "samplerRttMedianMs": 2.7,
+            "status": 200
+          },
+          {
+            "txMs": 1126.2,
+            "callMs": 1242.5,
+            "eventLoopMaxMs": 34.4,
+            "eventLoopMeanMs": 6.5,
+            "outboxRows": 10,
+            "samplerSamples": 27,
+            "samplerCadenceMs": 41.4,
+            "samplerRttMedianMs": 2.7,
+            "status": 200
+          },
+          {
+            "txMs": 1196.2,
+            "callMs": 1328.7,
+            "eventLoopMaxMs": 35.2,
+            "eventLoopMeanMs": 6.4,
+            "outboxRows": 10,
+            "samplerSamples": 29,
+            "samplerCadenceMs": 41.5,
+            "samplerRttMedianMs": 2.6,
+            "status": 200
+          },
+          {
+            "txMs": 1134.8,
+            "callMs": 1282.3,
+            "eventLoopMaxMs": 38.1,
+            "eventLoopMeanMs": 6.4,
+            "outboxRows": 10,
+            "samplerSamples": 28,
+            "samplerCadenceMs": 40.1,
+            "samplerRttMedianMs": 2.7,
+            "status": 200
+          }
+        ],
+        "snapshotsMs": [
+          77,
+          66.9,
+          71.4,
+          67.7,
+          69.9
+        ],
+        "flags": [
+          {
+            "txMs": 277.6,
+            "callMs": 318.1,
+            "samplerSamples": 7,
+            "samplerCadenceMs": 35.3,
+            "samplerRttMedianMs": 2.8,
+            "status": 201
+          },
+          {
+            "txMs": 281.6,
+            "callMs": 299.8,
+            "samplerSamples": 6,
+            "samplerCadenceMs": 37.5,
+            "samplerRttMedianMs": 2.4,
+            "status": 201
+          },
+          {
+            "txMs": 301.4,
+            "callMs": 315.5,
+            "samplerSamples": 7,
+            "samplerCadenceMs": 35.1,
+            "samplerRttMedianMs": 2.7,
+            "status": 201
+          },
+          {
+            "txMs": 273.6,
+            "callMs": 309.2,
+            "samplerSamples": 6,
+            "samplerCadenceMs": 38.7,
+            "samplerRttMedianMs": 2.6,
+            "status": 201
+          },
+          {
+            "txMs": 271.4,
+            "callMs": 305.7,
+            "samplerSamples": 6,
+            "samplerCadenceMs": 38.2,
+            "samplerRttMedianMs": 2.7,
+            "status": 201
+          }
+        ]
+      },
+      {
+        "puts": [
+          {
+            "txMs": 1177.2,
+            "callMs": 1304.3,
+            "eventLoopMaxMs": 38.6,
+            "eventLoopMeanMs": 6.6,
+            "outboxRows": 10,
+            "samplerSamples": 23,
+            "samplerCadenceMs": 50.2,
+            "samplerRttMedianMs": 2.9,
+            "status": 200
+          },
+          {
+            "txMs": 1150.7,
+            "callMs": 1295.7,
+            "eventLoopMaxMs": 36.4,
+            "eventLoopMeanMs": 6.7,
+            "outboxRows": 10,
+            "samplerSamples": 28,
+            "samplerCadenceMs": 41.8,
+            "samplerRttMedianMs": 2.8,
+            "status": 200
+          },
+          {
+            "txMs": 1153.2,
+            "callMs": 1297.7,
+            "eventLoopMaxMs": 35.3,
+            "eventLoopMeanMs": 6.4,
+            "outboxRows": 10,
+            "samplerSamples": 27,
+            "samplerCadenceMs": 41.9,
+            "samplerRttMedianMs": 2.7,
+            "status": 200
+          },
+          {
+            "txMs": 1131.3,
+            "callMs": 1277.8,
+            "eventLoopMaxMs": 39.3,
+            "eventLoopMeanMs": 6.6,
+            "outboxRows": 10,
+            "samplerSamples": 28,
+            "samplerCadenceMs": 41.2,
+            "samplerRttMedianMs": 2.9,
+            "status": 200
+          },
+          {
+            "txMs": 1135.6,
+            "callMs": 1283.3,
+            "eventLoopMaxMs": 33,
+            "eventLoopMeanMs": 6.6,
+            "outboxRows": 10,
+            "samplerSamples": 28,
+            "samplerCadenceMs": 40.1,
+            "samplerRttMedianMs": 2.8,
+            "status": 200
+          }
+        ],
+        "snapshotsMs": [
+          72.5,
+          69.6,
+          66.4,
+          72,
+          66.4
+        ],
+        "flags": [
+          {
+            "txMs": 272.9,
+            "callMs": 294.3,
+            "samplerSamples": 6,
+            "samplerCadenceMs": 36.8,
+            "samplerRttMedianMs": 2.8,
+            "status": 201
+          },
+          {
+            "txMs": 256.6,
+            "callMs": 299.6,
+            "samplerSamples": 6,
+            "samplerCadenceMs": 37.5,
+            "samplerRttMedianMs": 2.5,
+            "status": 201
+          },
+          {
+            "txMs": 270.7,
+            "callMs": 288.4,
+            "samplerSamples": 6,
+            "samplerCadenceMs": 36,
+            "samplerRttMedianMs": 2.6,
+            "status": 201
+          },
+          {
+            "txMs": 270.2,
+            "callMs": 287.2,
+            "samplerSamples": 6,
+            "samplerCadenceMs": 35.9,
+            "samplerRttMedianMs": 2.3,
+            "status": 201
+          },
+          {
+            "txMs": 269.5,
+            "callMs": 302.7,
+            "samplerSamples": 6,
+            "samplerCadenceMs": 37.8,
+            "samplerRttMedianMs": 2.5,
+            "status": 201
+          }
+        ]
+      }
+    ],
+    "method": {
+      "rebuilt": true,
+      "originalScript": "mất (bằng chứng tìm kiếm 02/12/2026); dựng lại theo công thức trường Lệnh của sổ nợ",
+      "txSampling": "max(now() - xact_start) trên pg_stat_activity, kết nối pg riêng, đích 40 ms, bỏ tick khi một mẫu đang chạy (nhịp hiệu dụng max(40 ms, RTT) ghi ở samplerCadenceMs từng phép đo; sửa 03/12/2026 sau run 47094181309)",
+      "eventLoop": "monitorEventLoopDelay({resolution: 5}) trong tiến trình app S2, reset mỗi PUT",
+      "putVariant": "luân phiên biến thể đổi đúng một ký tự của probe id, cùng số byte"
+    }
+  }
+}

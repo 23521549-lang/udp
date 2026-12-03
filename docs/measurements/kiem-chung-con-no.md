@@ -446,12 +446,56 @@ WHERE f.project_id = $p;` rồi `VACUUM (ANALYZE) flag_evaluation_stats;` — t�
 
 ## segment-cap-perf — đường ghi segment khi project ở TRẦN 4 MiB với 10 environment
 
-- **Vì sao vẫn nợ:** hai phần sửa của [v4.10] (bên dưới) đã đưa ngưỡng của PUT segment
-  về ĐẠT, nhưng ngưỡng "tạo flag < 2 s" VẪN KHÔNG ĐẠT trên máy đo ở Việt Nam: 3 608 ms
-  trung vị, trong đó khoảng 1,7 s chỉ là 34 lượt đi về × ~50 ms RTT tới Supabase
-  `ap-southeast-1`. Phần còn lại của khoảng cách là BĂNG THÔNG và ĐỘ TRỄ của hình học
-  đo, không phải của đường ghi — nên con số CHÍNH THỨC phải đo trên hình học triển khai
-  (service cùng vùng với database), đúng lý do của E4-ci và stale-perf.
+- **Vì sao VẪN nợ:** không còn — đã đo ở hình học triển khai và **ĐẠT** cả hai
+  ngưỡng (03/12/2026, dưới đây). Trước đó: hai phần sửa của [v4.10] đưa ngưỡng PUT
+  về ĐẠT ngay trên máy đo ở Việt Nam, nhưng "tạo flag < 2 s" vẫn không đạt ở hình
+  học WAN (3 608 ms, ~1,7 s trong đó là 34 lượt đi về × ~50 ms RTT) — con số chính
+  thức phải chờ hình học cùng vùng, và nay đã có.
+- **Đã đo chính thức (03/12/2026, runner CI, run `47175751539`, commit `ccea90c`,
+  round-trip database 1,8 ms trung vị 5 mẫu; `raw/segment-cap-perf-20261203-1843.json`):**
+  hai lượt độc lập × (5 PUT đổi một ký tự + 5 `snapshotOf` + 5 POST flag) = 10 mẫu
+  mỗi số, trên database scratch cùng vùng của job `measure`. Khẳng định cơ học
+  đạt toàn bộ: SQL `octet_length` đúng 4 194 304 B trước đo và sau lưu ở cả hai
+  lượt, 10/10 PUT trả 200 với đúng 10 dòng outbox `segment.updated` mỗi PUT, bộ
+  lấy mẫu thấy transaction mọi PUT, transaction không vượt cả lần gọi.
+
+  | Phép đo                                              | Chính thức (trung vị [biên]) | Ngưỡng   | Kết quả |
+  | ---------------------------------------------------- | ---------------------------- | -------- | ------- |
+  | (a) transaction của MỘT `PUT /internal/segments/:id` | **1 136 ms** [1 088–1 196]   | < 10 s   | **ĐẠT** |
+  | (a') cả lần gọi PUT — chặn trên của transaction      | 1 283 ms [1 243–1 330]       | không có | —       |
+  | (b) event loop S2 bị chặn trong một PUT (`max`)      | 35,3 ms [33,0–42,2]          | không có | —       |
+  | (b') `mean` của cùng cửa sổ đó                       | 6,5 ms [6,4–6,7]             | không có | —       |
+  | (c) `snapshotOf` MỘT environment ở trần              | 69,6 ms [66,4–77,0]          | không có | —       |
+  | (d) transaction của MỘT `POST /internal/flags`       | **271 ms** [257–301]         | < 2 s    | **ĐẠT** |
+  | (d') cả lần gọi POST flag                            | 300 ms [287–318]             | không có | —       |
+
+  So với bảng SAU tháng 9 trên WAN: (a) 6 435 → 1 136 ms và (d) 3 608 → 271 ms —
+  phần chênh đúng là độ trễ + băng thông của hình học đo cũ như mô hình `3N + 4`
+  đã dự báo (ở round-trip 1,8 ms, 34 lượt đi về chỉ còn ~61 ms). (c) 891 → 70 ms
+  cùng lý do: `json_agg` segment tính trên server không còn phải truyền 4 MiB về
+  qua WAN. Verdict gắn với round-trip của lượt: runner biến động vị trí (các lượt
+  đo cùng vùng trước từng thấy 2,6 / 13,9 / 57,9 ms); ở 56,6 ms riêng phần đi về
+  của (d) đã ~1,9 s, nên biên của (d) hẹp lại theo round-trip — số chính thức ở
+  đây là số của hình học triển khai như sổ nợ đòi, không phải bảo đảm cho mọi
+  runner.
+
+  **Script là bản dựng lại — ghi rõ để cân trọng lượng bằng chứng:** script gốc của
+  lần đo 23/09/2026 đã mất (bằng chứng tìm kiếm 02/12/2026: quét nội dung khắp
+  `D:\code`, TEMP/Documents/Desktop và thư mục scratchpad đều không còn phiên
+  tháng 9). Bản dựng lại `services/flag-service/scripts/measure-segment-cap.ts`
+  theo đúng công thức trường **Lệnh** của mục này (Thuận duyệt lệch giao thức
+  03/12/2026), ngưỡng và hình học fixture giữ nguyên tuyệt đối. Lượt dispatch đầu
+  (run `47094181309`, round-trip 56,6 ms) chết ở trần 15 phút không ghi được raw:
+  bộ lấy mẫu của bản dựng lại dùng `setInterval` 40 ms không chờ mẫu trước xong,
+  một kết nối `pg` xếp hàng truy vấn chồng nhau nên khi RTT > 40 ms hàng đợi phình
+  vô hạn. Sửa tối thiểu đã duyệt 03/12/2026: bỏ tick khi một mẫu đang chạy (nhịp
+  hiệu dụng max(40 ms, RTT), ghi ở `samplerCadenceMs` từng phép đo trong raw —
+  lượt verdict này RTT mẫu ~2,7 ms nên nhịp ~40 ms như công thức gốc), vẫn một
+  kết nối riêng. Kiểm chứng chống tái diễn tại chỗ qua proxy chèn trễ RTT 123 ms:
+  bản cũ khoảng cách hai PUT liên tiếp phình 60 s → 183 s rồi bị giết ở trần
+  300 s; bản sửa xong cả hai lượt trong 2 phút 39 giây, nhịp hiệu dụng ổn định
+  148–158 ms ở cả 20 phép đo.
+
 - **Hình học "ở đúng trần":** trần đo bằng `octet_length(conditions::text)` của jsonb
   (`segment.repository.ts` `payloadBytesOf`, F6/F7). Con số đó dài hơn canonical JSON
   đúng bằng tổng số dấu `,` và `:` (Postgres in thêm một khoảng trắng sau mỗi dấu), nên
@@ -522,7 +566,8 @@ WHERE f.project_id = $p;` rồi `VACUUM (ANALYZE) flag_evaluation_stats;` — t�
 - **Tiền đề để đo lại:** runner cùng vùng với database (project `udp-ci`, us-east-1 — như
   E4-ci). Ở đó 34 lượt × ~1 ms ≈ 34 ms thay cho 1,7 s, và `json_agg` segment tính trên
   server đo được 95,8 ms khi không phải qua WAN (so với 948,8 ms có truyền về) — nên cả
-  hai ngưỡng dự kiến đạt rộng. Đây là phép đo còn nợ của mục này.
+  hai ngưỡng dự kiến đạt rộng. **Đã thực hiện 03/12/2026** (run `47175751539`,
+  round-trip 1,8 ms): dự kiến đúng, cả hai ngưỡng đạt rộng.
 - **Nếu hình học triển khai vẫn không đủ, bước tiếp theo (CHƯA làm, chưa cần cho ngưỡng
   nào hôm nay):** gộp bước 1 thành hai câu — một `SELECT ... FOR UPDATE` có `ORDER BY id`
   (giữ nguyên thứ tự khoá tất định), rồi một `UPDATE ... FROM unnest ... RETURNING` — và
@@ -533,8 +578,10 @@ WHERE f.project_id = $p;` rồi `VACUUM (ANALYZE) flag_evaluation_stats;` — t�
   `SEGMENT.maxProjectBytes` — lý lẽ cũ giữ nguyên: muốn đưa (a) xuống dưới 10 s bằng trần
   thì phải hạ tới ~2 MiB, mà dưới 2 600 024 B thì segment ASCII lớn nhất theo trần từng
   segment không còn lưu được vào một project trống.
-- **Lệnh:** script đo nằm NGOÀI repo (scratchpad — nó không phải mã sản phẩm), và lần đo
-  SAU dùng ĐÚNG script của lần đo TRƯỚC, không sửa một dòng. Dựng lại: một project 10
+- **Lệnh:** `pnpm --filter @udp/flag-service measure:segment-cap` (script dựng lại
+  trong repo, xem khối đo chính thức ở trên; lượt chính thức dispatch
+  `gh workflow run ci.yml -f measure_segment_cap_only=true` trên database scratch
+  cùng vùng). Công thức gốc mà bản dựng lại theo: một project 10
   environment và một segment có `octet_length(conditions::text)` đúng
   `SEGMENT.maxProjectBytes` (5 432 userId dài 256 ký tự BMP 3 byte + 2 userId dài 128);
   gọi `PUT /internal/segments/:id?projectId=...` trên app Service 2 TRONG TIẾN TRÌNH (để
@@ -542,20 +589,25 @@ WHERE f.project_id = $p;` rồi `VACUUM (ANALYZE) flag_evaluation_stats;` — t�
   tự để đi qua cả nhánh kiểm rollout; lấy thời gian transaction bằng
   `SELECT max(extract(epoch from (now() - xact_start))) FROM pg_stat_activity` trên MỘT
   kết nối riêng (`pg`, xoá `sslmode` khỏi URL, `ssl: {rejectUnauthorized: false}`), lấy
-  mẫu mỗi 40 ms; rồi `snapshotOf` 5 lần và `POST /internal/flags` 5 lần.
+  mẫu mỗi 40 ms (bỏ tick khi một mẫu đang chạy — lệch giao thức đã duyệt 03/12/2026,
+  nhịp hiệu dụng ghi trong raw); rồi `snapshotOf` 5 lần và `POST /internal/flags` 5 lần,
+  hai lượt độc lập.
 - **Đạt:** transaction của PUT segment < 10 s VÀ tạo flag < 2 s, trên hình học triển khai.
-  **Trạng thái hôm nay:** PUT ĐẠT ngay trên hình học đo (6 435 ms, mẫu xấu nhất 9 334 ms —
-  dự phòng tới `TRANSACTION_BUDGET.timeout` = 20 000 ms nay là hơn 10 giây, thay vì 39 ms
-  như lần đo đầu); tạo flag KHÔNG ĐẠT (1,80 ×) và đó là lý do mục này còn nợ. **Mục này
-  GIỮ LẠI, không xoá:** một nửa ngưỡng chưa đạt, và cả hai con số chính thức vẫn chờ hình
-  học cùng vùng.
+  **Trạng thái hôm nay: ĐẠT cả hai** (03/12/2026, run `47175751539`, round-trip
+  1,8 ms): PUT 1 136 ms trung vị (mẫu xấu nhất 1 196 ms — dự phòng tới
+  `TRANSACTION_BUDGET.timeout` = 20 000 ms là ~18,8 giây), tạo flag 271 ms trung
+  vị (mẫu xấu nhất 301 ms). Mục này đóng; số tháng 9 trên WAN giữ nguyên ở trên
+  làm lịch sử của hình học đo cũ.
 - **Tài nguyên:** 1 tiến trình Node (app S2 in-process), chạy được với ~0,9 GiB RAM trống
-  và không phân trang; ~3 phút cho một lần chạy đầy đủ. Đã dọn sạch sau mỗi lần chạy (3
+  và không phân trang; ~3 phút cho một lần chạy đầy đủ tại chỗ; lượt chính thức trên
+  CI bước đo xong trong ~1 phút (raw ghi 18:43:13Z, bước bắt đầu 18:42:23Z) trong
+  trần bước 15 phút. Fixture dọn bằng `disposeProject` trong `finally`, database
+  scratch bị xoá cuối job. Lần đo tháng 9 đã dọn sạch sau mỗi lần chạy (3
   lần đo, mỗi lần xoá theo ID): 0 project `p76*`, 0 flag `p76-*`, 0 segment còn lại của
   phép đo, 0 dòng `config_change_log` của outbox `segment.updated`, 0 dòng `audit_logs`
   `segment.*`, `danglingSegmentRules` = 0; số đếm toàn bảng TRƯỚC = SAU (projects 8,
   environments 17, segments 1, config_change_log 4, audit_logs 4, feature_flags 6).
-- **Ảnh hưởng tới kết luận:** trần 4 MiB của segment: nó được cưỡng chế bằng CHECK và bằng phép kiểm, nhưng ĐƯỜNG GHI ở đúng trần đó chưa được đo cùng ngân sách transaction.
+- **Ảnh hưởng tới kết luận:** trần 4 MiB của segment: nó được cưỡng chế bằng CHECK và bằng phép kiểm, và ĐƯỜNG GHI ở đúng trần đó nay đã được đo cùng ngân sách transaction trên hình học triển khai — cả hai ngưỡng đạt rộng (PUT 1 136 ms so với ngân sách 20 000 ms; tạo flag 271 ms so với 2 s).
 
 ---
 

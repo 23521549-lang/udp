@@ -154,13 +154,13 @@ export const EXPERIMENTS: readonly Experiment[] = [
     source: "raw",
     debts: [],
   },
-  /** Đường ghi segment khi project ở trần 4 MiB (sổ nợ segment-cap-perf) */
+  /** Đường ghi segment khi project ở trần 4 MiB (sổ nợ segment-cap-perf, đã đóng 03/12/2026) */
   {
     id: "segment-cap-perf",
     group: "extra",
     supports: [],
     source: "raw",
-    debts: ["segment-cap-perf"],
+    debts: [],
   },
   /**
    * [Plan #61 61d-3b] Policy admission sinh ra có hợp lệ theo CRD THẬT của Kyverno không — bằng chứng của C2 (lớp
