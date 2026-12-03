@@ -94,9 +94,22 @@ const segmentOnly = process.argv.includes("--segment");
 // scratch) rồi hai nhánh E3-stats liên tiếp trong cùng một bước — sổ nợ đòi
 // hai nhánh stats cùng một phiên, nên chúng không tách thành hai bước CI.
 const e3Only = process.argv.includes("--e3");
-if ([segmentOnly, staleOnly, e3Only].filter(Boolean).length > 1) {
+
+// [E6] `--e6 --arm=<1|2>` chạy RIÊNG một tay đo E6 (gai lỗi thoáng qua):
+// harness tự dựng Prometheus + S1/S2/S3 + sample-app + tải trên runner, cần
+// thêm bước rehash sau seed như runbook E5. `--smoke` chạy đúng một lần thử
+// để chứng minh điều phối trên runner trước hai lượt verdict.
+const e6Only = process.argv.includes("--e6");
+const e6Smoke = process.argv.includes("--smoke");
+const e6ArmArg = process.argv.find((a) => a.startsWith("--arm="));
+const e6Arm = e6ArmArg?.slice("--arm=".length);
+if (e6Only && e6Arm !== "1" && e6Arm !== "2") {
+  console.error("--e6 cần --arm=1 hoặc --arm=2 (maxConsecutiveBreaches).");
+  process.exit(1);
+}
+if ([segmentOnly, staleOnly, e3Only, e6Only].filter(Boolean).length > 1) {
   console.error(
-    "--segment, --stale-only và --e3 loại trừ nhau: mỗi lượt chỉ một bộ đo.",
+    "--segment, --stale-only, --e3 và --e6 loại trừ nhau: mỗi lượt chỉ một bộ đo.",
   );
   process.exit(1);
 }
@@ -119,7 +132,7 @@ try {
     await assertScratchIdentity(childEnv, scratch);
     console.log("Mọi chuỗi kết nối đã trỏ đúng database scratch và đúng role.");
 
-    const total = segmentOnly || staleOnly ? 3 : 5;
+    const total = segmentOnly || staleOnly ? 3 : e6Only ? 4 : 5;
     step(
       `1/${String(total)} áp toàn bộ migration lên database TRỐNG`,
       "prisma",
@@ -135,7 +148,33 @@ try {
       childEnv,
     );
 
-    if (e3Only) {
+    if (e6Only) {
+      // S2 nạp snapshot theo hash cấu hình: seed xong phải rehash như runbook
+      // E5, không thì sample-app đánh giá trên snapshot cũ
+      step(
+        `3/${String(total)} rehash cấu hình cho Service 2`,
+        "pnpm",
+        ["--filter", "@udp/flag-service", "rehash"],
+        ROOT,
+        measureEnv,
+      );
+      measure("E6", () =>
+        step(
+          `4/${String(total)} E6 tay ${e6Arm ?? "?"} — gai lỗi 10s, 20 lần hợp lệ (sổ nợ E6)`,
+          "pnpm",
+          [
+            "--filter",
+            "@udp/experiments",
+            "e6",
+            `--arm=${e6Arm ?? ""}`,
+            ...(e6Smoke ? ["--smoke"] : []),
+            note,
+          ],
+          ROOT,
+          { ...measureEnv, UDP_MEASURE_RTT_MS: String(rtt) },
+        ),
+      );
+    } else if (e3Only) {
       // Ba lượt e3 ghi cùng một tiền tố `E3-<stamp phút>.json`: đổi tên ngay
       // sau mỗi lượt để hai lượt kết thúc trong cùng một phút không ghi đè
       // nhau và để tên file tự nói nó là nhánh nào.
