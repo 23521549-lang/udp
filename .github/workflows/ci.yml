@@ -210,6 +210,91 @@ jobs:
         timeout-minutes: 3
         run: pnpm --filter @udp/db scratch-drop
 
+  grid-moto:
+    # [I31] Lưới khôi phục tầng 2 trên emulator AWS (Moto) bằng adapter thật —
+    # cổng hồi quy của C3 trên một cloud không phải SimCloud. Moto ghim
+    # version + hash (emulator-requirements.txt); credential emulator sinh
+    # ngẫu nhiên mỗi lượt và mask. Chung ngân sách kết nối project CI với job
+    # `test` nên xếp hàng trong cùng concurrency group.
+    name: grid-moto — recovery grid on the AWS emulator
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: udp-ci-scratch-database
+      cancel-in-progress: false
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_URL_DIRECT: ${{ secrets.DATABASE_URL_DIRECT }}
+      DATABASE_URL_S1: ${{ secrets.DATABASE_URL_S1 }}
+      DATABASE_URL_S2: ${{ secrets.DATABASE_URL_S2 }}
+      DATABASE_URL_S2_DIRECT: ${{ secrets.DATABASE_URL_S2_DIRECT }}
+      DATABASE_URL_S3: ${{ secrets.DATABASE_URL_S3 }}
+      DATABASE_URL_S3_DIRECT: ${{ secrets.DATABASE_URL_S3_DIRECT }}
+      CHANGEFEED_NOTIFY_ENABLED: "true"
+      ROLLOUT_INTENT_LISTEN_ENABLED: "true"
+      UDP_SCRATCH_DB_NAME: udp_scratch_ci_${{ github.run_id }}_${{ github.run_attempt }}
+      JWT_ACCESS_SECRET: "ci-only-access-secret-throwaway-0001"
+      JWT_REFRESH_SECRET: "ci-only-refresh-secret-throwaway-0001"
+      UDP_KEK_V1: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+      INTERNAL_SERVICE_SECRET: "ci-only-internal-secret-throwaway-0001"
+      FLAG_SERVICE_URL: "http://127.0.0.1:3002"
+      CORE_BACKEND_URL: "http://127.0.0.1:3001"
+      PROMETHEUS_URL: "http://127.0.0.1:9090"
+      CORS_ORIGIN: "http://127.0.0.1:5173"
+      NODE_ENV: test
+      UDP_EMULATOR_AWS_ENDPOINT: "http://127.0.0.1:5000"
+      UDP_EMULATOR_AWS_REGION: "ap-southeast-1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:generate
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: cài Moto ghim version + hash
+        run: |
+          python -m venv .venv-moto
+          .venv-moto/bin/pip install --require-hashes -r services/core-backend/tests/helpers/emulator-requirements.txt
+      - name: chạy moto_server và chờ sẵn sàng
+        run: |
+          MOTO_IAM_LOAD_MANAGED_POLICIES=true .venv-moto/bin/moto_server -p 5000 -H 127.0.0.1 > moto-server.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:5000/moto-api/ > /dev/null; then echo "moto sẵn sàng sau ${i} lượt"; exit 0; fi
+            sleep 5
+          done
+          echo "moto không lên trong 5 phút"; tail -20 moto-server.log; exit 1
+      - name: sinh credential emulator ngẫu nhiên (mask)
+        run: |
+          ACCESS_KEY="AKIA$(openssl rand -hex 8 | tr 'a-f' 'A-F')"
+          SECRET_KEY="$(openssl rand -hex 20)"
+          echo "::add-mask::$ACCESS_KEY"
+          echo "::add-mask::$SECRET_KEY"
+          echo "UDP_EMULATOR_AWS_ACCESS_KEY_ID=$ACCESS_KEY" >> "$GITHUB_ENV"
+          echo "UDP_EMULATOR_AWS_SECRET_ACCESS_KEY=$SECRET_KEY" >> "$GITHUB_ENV"
+      - name: lưới moto trên database scratch
+        if: env.DATABASE_URL_DIRECT != ''
+        timeout-minutes: 60
+        run: pnpm --filter @udp/db grid-moto
+      - name: giữ raw kết quả lưới moto
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: grid-moto-raw-${{ github.run_id }}
+          path: |
+            grid-moto-results.json
+            moto-server.log
+          if-no-files-found: ignore
+      - name: drop the run's database if the job was cancelled or crashed
+        if: always() && env.DATABASE_URL_DIRECT != ''
+        timeout-minutes: 3
+        run: pnpm --filter @udp/db scratch-drop
+
   measure:
     # [Plan #26] Đo kiểm chứng ở hình học CI (§14, §16): E4, portal-pagination
     # (measure:flag-list) và stale-perf trên database scratch cùng vùng với
