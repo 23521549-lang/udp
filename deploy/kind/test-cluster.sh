@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Bộ đo cụm Calico của chương trình cụm kind + Prometheus thật (Mảnh 1: RED khớp PromQL tay).
+# Bộ đo cụm Calico của chương trình cụm kind + Prometheus thật (Mảnh 1: RED khớp PromQL tay;
+# Mảnh 2: rollout FLAG_LEVEL lên IN_PROGRESS qua probe hai pha, Service 3 chạy tiến trình thật
+# bằng chuỗi kết nối S3/S3_DIRECT dưới đây).
 #
 # Cùng kỷ luật token quản trị tạm như `test-real.sh` (Plan #68): ServiceAccount tạm trong
 # kube-system, `::add-mask::`, chỉ đi vào env của đúng lệnh test, thu hồi ở bước `always()`,
