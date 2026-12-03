@@ -145,6 +145,27 @@ describe("CI (§13.5)", () => {
     expect(diagnose?.if).toBe("failure()");
   });
 
+  it("test-cluster.sh: không comment chen trong khối nối dòng — comment cắt lệnh, env không tới được bộ đo", () => {
+    const script = readFileSync(
+      resolve(root, "deploy/kind/test-cluster.sh"),
+      "utf8",
+    );
+    const lines = script.split("\n");
+    const broken: string[] = [];
+    lines.forEach((line, index) => {
+      if (!line.trimEnd().endsWith("\\")) return;
+      const next = lines[index + 1] ?? "";
+      if (next.trimStart().startsWith("#")) {
+        broken.push(`dòng ${index + 2}: ${next.trim()}`);
+      }
+    });
+    expect(broken).toEqual([]);
+    // Khối env và lệnh test phải là một lệnh nối dòng duy nhất
+    expect(script).toContain(
+      'CORS_ORIGIN="http://127.0.0.1:5173" \\\n  pnpm --filter @udp/core-backend test:cluster',
+    );
+  });
+
   it("portal-demo: build bản xem thử, cài Chromium, rồi mới chụp; ảnh chụp lên artifact kể cả khi đỏ (Plan #53 QĐ-11)", () => {
     const demo = job("portal-demo");
     expect(demo.if).toBeUndefined();
