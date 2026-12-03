@@ -57,7 +57,7 @@ test("rollback rollout đang chạy bằng giao diện", async ({ page }) => {
 
   await loginUi(page);
   await page.goto(`/app/projects/${SEED_IDS.project}/rollouts/${rollout.id}`);
-  await expect(page.getByText("Đang chạy")).toBeVisible();
+  await expect(page.getByText("Đang chạy", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Rollback" }).click();
   const dialog = page.getByRole("dialog");
@@ -82,5 +82,5 @@ test("rollback rollout đang chạy bằng giao diện", async ({ page }) => {
   expect((await rolloutState(session, rollout.id)).status).toBe("FAILED");
 
   // Lớp giao diện: trang chi tiết hiện trạng thái đã rollback.
-  await expect(page.getByText("Đã rollback")).toBeVisible();
+  await expect(page.getByText("Đã rollback", { exact: true })).toBeVisible();
 });
