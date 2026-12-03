@@ -63,13 +63,27 @@ export function awsCredentialsOf(credential: ResolvedCredential) {
     });
 }
 
+export interface AwsClientOptions {
+  /**
+   * Endpoint thay thế cho mọi client (emulator trong test I31). Không đặt ⇒ endpoint
+   * AWS thật theo region — hành vi sản phẩm không đổi.
+   */
+  endpoint?: string;
+}
+
 export function awsClientsFor(
   credential: ResolvedCredential,
   region: string,
+  options: AwsClientOptions = {},
 ): AwsClients {
   const credentials = awsCredentialsOf(credential);
   // Thử lại là việc của runner (Plan #26 P1): tắt retry ngầm của SDK để số lời gọi trung thực
-  const base = { region, credentials, maxAttempts: 1 };
+  const base = {
+    region,
+    credentials,
+    maxAttempts: 1,
+    ...(options.endpoint === undefined ? {} : { endpoint: options.endpoint }),
+  };
   return {
     ec2: new EC2Client(base),
     eks: new EKSClient(base),

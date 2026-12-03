@@ -270,6 +270,23 @@ describe("đọc và xoá", () => {
   });
 });
 
+describe("endpoint tiêm được (T2 I31)", () => {
+  it("endpoint đặt ⇒ mọi client trỏ endpoint đó; không đặt ⇒ endpoint AWS thật", async () => {
+    const cred = credential();
+    const emu = awsClientsFor(cred, "ap-southeast-1", {
+      endpoint: "http://127.0.0.1:5000",
+    });
+    const epFn = emu.eks.config.endpoint;
+    expect(epFn).toBeDefined();
+    const ep = await epFn?.();
+    expect(ep?.hostname).toBe("127.0.0.1");
+    expect(ep?.port).toBe(5000);
+    const real = awsClientsFor(cred, "ap-southeast-1");
+    // Không đặt endpoint ⇒ config không mang endpoint: SDK tự phân giải AWS thật
+    expect(real.eks.config.endpoint).toBeUndefined();
+  });
+});
+
 describe("tra theo tag", () => {
   it("udp.key của kind IAM ⇒ chỉ quét IAM, không gọi API tag theo region", async () => {
     iam.on(ListRolesCommand).resolves({
