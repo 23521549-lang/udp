@@ -39,8 +39,8 @@ test("đăng nhập bằng tài khoản seed vào được trang chủ", async (
     "viền focus đủ dày để thấy",
   ).toBeGreaterThanOrEqual(2);
 
-  await page.getByLabel("Email").fill(SEED_OWNER_EMAIL);
-  await page.getByLabel("Mật khẩu").fill(SEED_DEV_PASSWORD);
+  await page.getByLabel("Email", { exact: true }).fill(SEED_OWNER_EMAIL);
+  await page.getByLabel("Mật khẩu", { exact: true }).fill(SEED_DEV_PASSWORD);
   await submit.click();
 
   await expect(page).toHaveURL(/\/app\/home$/);

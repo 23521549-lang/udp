@@ -18,7 +18,7 @@ export const BASE_URL =
   process.env["UDP_E2E_BASE_URL"] ?? "http://127.0.0.1:8080";
 
 export const SEED_OWNER_EMAIL = "dev@udp.local";
-export const SEED_DEV_PASSWORD = "<redacted>";
+export const SEED_DEV_PASSWORD = "udp12345678";
 export const SEED_CHECKOUT_FLAG_KEY = "checkout-v2";
 
 export const SEED_IDS = {
@@ -257,8 +257,8 @@ export async function waitRolloutStatus(
 /** Đăng nhập bằng giao diện như người dùng — tiền đề chung của luồng 2 và 3 */
 export async function loginUi(page: Page): Promise<void> {
   await page.goto("/login");
-  await page.getByLabel("Email").fill(SEED_OWNER_EMAIL);
-  await page.getByLabel("Mật khẩu").fill(SEED_DEV_PASSWORD);
+  await page.getByLabel("Email", { exact: true }).fill(SEED_OWNER_EMAIL);
+  await page.getByLabel("Mật khẩu", { exact: true }).fill(SEED_DEV_PASSWORD);
   await page.getByRole("button", { name: "Đăng nhập" }).click();
   await page.waitForURL(/\/app\/home$/);
 }
