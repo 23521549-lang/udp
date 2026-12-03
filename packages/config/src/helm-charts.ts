@@ -75,7 +75,7 @@ export const HELM_CHART_PINS: Readonly<Record<string, HelmChartRef>> = {
   /** service-mesh-adapter/istio/index.ts:35 */
   base: {
     name: "base",
-    version: "1.23.2",
+    version: "1.23.6",
     repo: "https://istio-release.storage.googleapis.com/charts",
   },
   /** adapter-base/cert-manager.ts:11 */
@@ -220,7 +220,7 @@ export const HELM_CHART_PINS: Readonly<Record<string, HelmChartRef>> = {
   /** service-mesh-adapter/istio/index.ts:59 */
   gateway: {
     name: "gateway",
-    version: "1.23.2",
+    version: "1.23.6",
     repo: "https://istio-release.storage.googleapis.com/charts",
   },
   /** logging-adapter/loki/index.ts:96 */
@@ -238,13 +238,13 @@ export const HELM_CHART_PINS: Readonly<Record<string, HelmChartRef>> = {
   /** ingress-adapter/nginx/index.ts:34 */
   "ingress-nginx": {
     name: "ingress-nginx",
-    version: "4.11.2",
+    version: "4.11.8",
     repo: "https://kubernetes.github.io/ingress-nginx",
   },
   /** service-mesh-adapter/istio/index.ts:44 */
   istiod: {
     name: "istiod",
-    version: "1.23.2",
+    version: "1.23.6",
     repo: "https://istio-release.storage.googleapis.com/charts",
   },
   /** tracing-adapter/jaeger/index.ts:31 */
@@ -256,25 +256,25 @@ export const HELM_CHART_PINS: Readonly<Record<string, HelmChartRef>> = {
   /** cicd-adapter/jenkins/index.ts:74 */
   jenkins: {
     name: "jenkins",
-    version: "5.7.2",
+    version: "5.7.27",
     repo: "https://charts.jenkins.io",
   },
   /** monitoring-adapter/grafana-cloud/index.ts:47 */
   "k8s-monitoring": {
     name: "k8s-monitoring",
-    version: "1.6.14",
+    version: "1.6.54",
     repo: "https://grafana.github.io/helm-charts",
   },
   /** database-adapter/k8ssandra/index.ts:39 */
   "k8ssandra-operator": {
     name: "k8ssandra-operator",
-    version: "1.20.2",
+    version: "1.20.4",
     repo: "https://helm.k8ssandra.io/stable",
   },
   /** security-adapter/aqua/index.ts:31 */
   "kube-enforcer": {
     name: "kube-enforcer",
-    version: "2022.4.46",
+    version: "2022.4.86",
     repo: "https://helm.aquasec.com",
   },
   /** monitoring-adapter/prometheus-grafana/index.ts:57 */
@@ -286,19 +286,19 @@ export const HELM_CHART_PINS: Readonly<Record<string, HelmChartRef>> = {
   /** service-mesh-adapter/kuma/index.ts:30 */
   kuma: {
     name: "kuma",
-    version: "2.8.3",
+    version: "2.8.8",
     repo: "https://kumahq.github.io/charts",
   },
   /** policy-adapter/kyverno/index.ts:126 */
   kyverno: {
     name: "kyverno",
-    version: "3.9.1",
+    version: "3.9.2",
     repo: "https://kyverno.github.io/kyverno/",
   },
   /** policy-adapter/kyverno/index.ts:135 */
   "kyverno-policies": {
     name: "kyverno-policies",
-    version: "3.9.1",
+    version: "3.9.2",
     repo: "https://kyverno.github.io/kyverno/",
   },
   /** service-mesh-adapter/linkerd/index.ts:60 */
@@ -322,7 +322,7 @@ export const HELM_CHART_PINS: Readonly<Record<string, HelmChartRef>> = {
   /** database-adapter/mysql/index.ts:42 */
   "mysql-operator": {
     name: "mysql-operator",
-    version: "2.3.0",
+    version: "2.3.2",
     repo: "https://mysql.github.io/mysql-operator/",
   },
   /** artifact-registry-adapter/nexus/index.ts:44 */
@@ -334,7 +334,7 @@ export const HELM_CHART_PINS: Readonly<Record<string, HelmChartRef>> = {
   /** monitoring-adapter/newrelic/index.ts:64 */
   "nri-bundle": {
     name: "nri-bundle",
-    version: "5.0.94",
+    version: "5.0.124",
     repo: "https://helm-charts.newrelic.com",
   },
   /** cost-adapter/opencost/index.ts:38 */
@@ -346,13 +346,13 @@ export const HELM_CHART_PINS: Readonly<Record<string, HelmChartRef>> = {
   /** logging-adapter/opensearch/index.ts:51 */
   opensearch: {
     name: "opensearch",
-    version: "2.26.0",
+    version: "2.26.1",
     repo: "https://opensearch-project.github.io/helm-charts",
   },
   /** logging-adapter/opensearch/index.ts:72 */
   "opensearch-dashboards": {
     name: "opensearch-dashboards",
-    version: "2.24.0",
+    version: "2.24.1",
     repo: "https://opensearch-project.github.io/helm-charts",
   },
   /** database-adapter/minio/index.ts:60 */
@@ -382,7 +382,7 @@ export const HELM_CHART_PINS: Readonly<Record<string, HelmChartRef>> = {
   /** database-adapter/redis/index.ts:42 */
   "redis-operator": {
     name: "redis-operator",
-    version: "0.18.3",
+    version: "0.18.5",
     repo: "https://ot-container-kit.github.io/helm-charts/",
   },
   /** infra-adapter/ack/index.ts:47 */
@@ -394,19 +394,19 @@ export const HELM_CHART_PINS: Readonly<Record<string, HelmChartRef>> = {
   /** secrets-adapter/sealed-secrets/index.ts:31 */
   "sealed-secrets": {
     name: "sealed-secrets",
-    version: "2.16.1",
+    version: "2.16.2",
     repo: "https://bitnami.github.io/sealed-secrets",
   },
   /** secrets-adapter/aws-secrets-manager/index.ts:34 (+1 chỗ nữa) */
   "secrets-store-csi-driver": {
     name: "secrets-store-csi-driver",
-    version: "1.4.5",
+    version: "1.4.8",
     repo: "https://kubernetes-sigs.github.io/secrets-store-csi-driver/charts",
   },
   /** secrets-adapter/aws-secrets-manager/index.ts:51 */
   "secrets-store-csi-driver-provider-aws": {
     name: "secrets-store-csi-driver-provider-aws",
-    version: "0.3.9",
+    version: "0.3.11",
     repo: "https://aws.github.io/secrets-store-csi-driver-provider-aws",
   },
   /** secrets-adapter/gcp-secret-manager/index.ts:52 */
@@ -448,7 +448,7 @@ export const HELM_CHART_PINS: Readonly<Record<string, HelmChartRef>> = {
   /** ingress-adapter/traefik/index.ts:30 */
   traefik: {
     name: "traefik",
-    version: "32.1.0",
+    version: "32.1.1",
     repo: "https://traefik.github.io/charts",
   },
   /** security-adapter/trivy/index.ts:40 */

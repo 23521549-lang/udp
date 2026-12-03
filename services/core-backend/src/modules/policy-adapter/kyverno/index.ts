@@ -90,11 +90,55 @@ const engineValues = (
 
 const POLICIES_RELEASE = "udp-kyverno-policies";
 
+/** Giá trị của release policies ở họ `ValidatingPolicy` — chung cho 2.0.0 và 2.0.1, chỉ toạ độ chart đổi */
+const policiesValues = (
+  config: unknown,
+  ctx: ReadOnlyAdapterContext,
+): Record<string, unknown> => {
+  const parsed = kyvernoConfigSchema.parse(config);
+  const policy = imageValidatingPolicy(ctx.signedImages);
+  return {
+    /** Ghim tường minh: mặc định của chart 3.9.x đã LÀ giá trị này, nhưng dựa vào mặc định là một bẫy */
+    policyType: "ValidatingPolicy",
+    /**
+     * [61d-3b] Policy chữ ký image của project (AC-12) — danh sách RỖNG khi project chưa có khoá ký hay chưa
+     * có binding `registry.oci`. `customPolicies` là đường mà chart 3.9.1 nhận policy tự viết
+     * (`templates/other/custom-policies.yaml`); `image-policy.ts` nói vì sao policy đi đường này chứ không
+     * bằng một lời ghi CR của `udp-tooling`.
+     */
+    customPolicies: policy === null ? [] : [policy],
+    podSecurityStandard: parsed.podSecurityStandard,
+    validationFailureAction: parsed.validationFailureAction,
+    /**
+     * `failurePolicy` theo chế độ: `Audit` thì webhook hỏng KHÔNG được chặn pod nào (một policy chỉ ghi báo
+     * cáo mà làm đứng cụm là vô nghĩa); `Enforce` thì hỏng phải chặn, vì cho qua lúc hỏng là mở đúng cái
+     * cổng mà chế độ đó dựng lên.
+     */
+    failurePolicy:
+      parsed.validationFailureAction === "Enforce" ? "Fail" : "Ignore",
+    /** Họ `ValidatingPolicy` miễn trừ bằng khoá NÀY — `policyExclude` của bản cũ không có tác dụng ở đây */
+    vpolExclude: { excludeNamespaces: exempt(ctx) },
+  };
+};
+
 const adapter: DomainAdapter = createHelmBasedAdapter({
   domainType: "POLICY",
   toolId: "kyverno",
-  version: "2.0.0",
+  version: "2.0.1",
   upgradesFrom: [
+    {
+      /** Bản 2.0.0 — chart 3.9.1 (02/12/2026: 3.9.1 ⇒ 3.9.2, giá trị không đổi) */
+      version: "2.0.0",
+      chart: { name: "kyverno", version: "3.9.1", repo: REPO },
+      values: engineValues,
+      companions: [
+        {
+          releaseName: POLICIES_RELEASE,
+          chart: { name: "kyverno-policies", version: "3.9.1", repo: REPO },
+          values: policiesValues,
+        },
+      ],
+    },
     {
       version: "1.0.0",
       chart: { name: "kyverno", version: "3.2.7", repo: REPO },
@@ -134,32 +178,7 @@ const adapter: DomainAdapter = createHelmBasedAdapter({
     {
       releaseName: POLICIES_RELEASE,
       chart: helmChart("kyverno-policies"),
-      values: (config, ctx) => {
-        const parsed = kyvernoConfigSchema.parse(config);
-        const policy = imageValidatingPolicy(ctx.signedImages);
-        return {
-          /** Ghim tường minh: mặc định của chart 3.9.x đã LÀ giá trị này, nhưng dựa vào mặc định là một bẫy */
-          policyType: "ValidatingPolicy",
-          /**
-           * [61d-3b] Policy chữ ký image của project (AC-12) — danh sách RỖNG khi project chưa có khoá ký hay chưa
-           * có binding `registry.oci`. `customPolicies` là đường mà chart 3.9.1 nhận policy tự viết
-           * (`templates/other/custom-policies.yaml`); `image-policy.ts` nói vì sao policy đi đường này chứ không
-           * bằng một lời ghi CR của `udp-tooling`.
-           */
-          customPolicies: policy === null ? [] : [policy],
-          podSecurityStandard: parsed.podSecurityStandard,
-          validationFailureAction: parsed.validationFailureAction,
-          /**
-           * `failurePolicy` theo chế độ: `Audit` thì webhook hỏng KHÔNG được chặn pod nào (một policy chỉ ghi báo
-           * cáo mà làm đứng cụm là vô nghĩa); `Enforce` thì hỏng phải chặn, vì cho qua lúc hỏng là mở đúng cái
-           * cổng mà chế độ đó dựng lên.
-           */
-          failurePolicy:
-            parsed.validationFailureAction === "Enforce" ? "Fail" : "Ignore",
-          /** Họ `ValidatingPolicy` miễn trừ bằng khoá NÀY — `policyExclude` của bản cũ không có tác dụng ở đây */
-          vpolExclude: { excludeNamespaces: exempt(ctx) },
-        };
-      },
+      values: policiesValues,
     },
   ],
 

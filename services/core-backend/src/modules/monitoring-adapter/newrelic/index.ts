@@ -1,6 +1,6 @@
 import { helmChart } from "@udp/config/helm-charts";
 import { z } from "zod";
-import type { DomainAdapter } from "@udp/adapter-core";
+import type { DomainAdapter, ReadOnlyAdapterContext } from "@udp/adapter-core";
 import {
   NEW_RELIC_REGIONS,
   newRelicApiHost,
@@ -48,10 +48,45 @@ const logEndpoint = (region: (typeof NEW_RELIC_REGIONS)[number]): string =>
     ? "https://log-api.eu.newrelic.com/log/v1"
     : "https://log-api.newrelic.com/log/v1";
 
+/** Giá trị của chart — chung cho cả hai version, chỉ toạ độ chart đổi (02/12/2026: 5.0.94 ⇒ 5.0.124) */
+const newRelicValues = (
+  config: unknown,
+  ctx: ReadOnlyAdapterContext,
+): Record<string, unknown> => {
+  const parsed = newRelicConfigSchema.parse(config);
+  return {
+    global: {
+      cluster: agentClusterName(ctx),
+      lowDataMode: parsed.lowDataMode,
+    },
+    "newrelic-infrastructure": { enabled: true },
+    "nri-metadata-injection": { enabled: true },
+    "kube-state-metrics": { enabled: true },
+    "nri-kube-events": { enabled: true },
+    "newrelic-logging": { enabled: true },
+    // Scrape MỌI target có chú thích prometheus.io/scrape — gồm `/metrics` của Golden Path
+    "newrelic-prometheus-agent": {
+      enabled: true,
+      config: { kubernetes: { integrations_filter: { enabled: false } } },
+    },
+  };
+};
+
 const adapter: DomainAdapter = createHelmBasedAdapter({
   domainType: "MONITORING",
   toolId: "newrelic",
-  version: "1.0.0",
+  version: "1.0.1",
+  upgradesFrom: [
+    {
+      version: "1.0.0",
+      chart: {
+        name: "nri-bundle",
+        version: "5.0.94",
+        repo: "https://helm-charts.newrelic.com",
+      },
+      values: newRelicValues,
+    },
+  ],
   scope: "cluster",
   capabilities: {
     provides: [
@@ -68,25 +103,7 @@ const adapter: DomainAdapter = createHelmBasedAdapter({
   quotaDimensions: [],
   ignoredKeyPrefixes: ["kubectl.kubernetes.io/", "helm.sh/"],
 
-  values: (config, ctx) => {
-    const parsed = newRelicConfigSchema.parse(config);
-    return {
-      global: {
-        cluster: agentClusterName(ctx),
-        lowDataMode: parsed.lowDataMode,
-      },
-      "newrelic-infrastructure": { enabled: true },
-      "nri-metadata-injection": { enabled: true },
-      "kube-state-metrics": { enabled: true },
-      "nri-kube-events": { enabled: true },
-      "newrelic-logging": { enabled: true },
-      // Scrape MỌI target có chú thích prometheus.io/scrape — gồm `/metrics` của Golden Path
-      "newrelic-prometheus-agent": {
-        enabled: true,
-        config: { kubernetes: { integrations_filter: { enabled: false } } },
-      },
-    };
-  },
+  values: newRelicValues,
   secretValues: (config) => ({
     global: { licenseKey: newRelicConfigSchema.parse(config).licenseKey },
   }),

@@ -86,8 +86,8 @@ describe("kyverno 2.0.0: chart, miễn trừ, và đường hạ về", () => {
     return release?.version ?? "";
   }
 
-  it("version 2.0.0, hai chart 3.9.1, và capability GIỮ policy.admission@1.0.0", async () => {
-    expect(adapter.version).toBe("2.0.0");
+  it("version 2.0.1, hai chart 3.9.2, và capability GIỮ policy.admission@1.0.0", async () => {
+    expect(adapter.version).toBe("2.0.1");
     /**
      * Bump version capability sẽ làm mọi consumer khai `^1` vỡ 422 ngay trong `validateAndOrder` — trước khi chạm
      * cụm. Đổi chart không phải đổi hợp đồng capability.
@@ -100,8 +100,8 @@ describe("kyverno 2.0.0: chart, miễn trừ, và đường hạ về", () => {
     expect((await adapter.deploy(env.context(), configOf())).status).toBe(
       "SUCCESS",
     );
-    expect(await chartOf(env, "udp-kyverno")).toBe("3.9.1");
-    expect(await chartOf(env, "udp-kyverno-policies")).toBe("3.9.1");
+    expect(await chartOf(env, "udp-kyverno")).toBe("3.9.2");
+    expect(await chartOf(env, "udp-kyverno-policies")).toBe("3.9.2");
   });
 
   it("miễn trừ đi bằng vpolExclude (họ mới), KHÔNG còn policyExclude, và policyType ghim tường minh", async () => {
@@ -176,6 +176,27 @@ describe("kyverno 2.0.0: chart, miễn trừ, và đường hạ về", () => {
     expect(values.vpolExclude).toBeUndefined();
     expect(values.policyType).toBeUndefined();
   });
+
+  it("hạ về 2.0.0 áp lại chart 3.9.1 và giữ vpolExclude của họ ValidatingPolicy", async () => {
+    const env = domainContractEnv(fixture());
+    await adapter.upgrade(env.context(), configOf(), "2.0.0");
+    env.cluster.reset();
+
+    const back = await adapter.restoreTo?.(env.context(), configOf(), "2.0.0");
+    expect(back?.status).toBe("SUCCESS");
+    expect(await chartOf(env, "udp-kyverno")).toBe("3.9.1");
+    expect(await chartOf(env, "udp-kyverno-policies")).toBe("3.9.1");
+
+    const values = await valuesOf(env, "udp-kyverno-policies");
+    expect(values.policyType).toBe("ValidatingPolicy");
+    expect(values.vpolExclude).toEqual({
+      excludeNamespaces: [
+        CONTRACT_SYSTEM_NAMESPACE,
+        "kube-system",
+        "udp-build",
+      ],
+    });
+  });
 });
 
 /**
@@ -184,7 +205,7 @@ describe("kyverno 2.0.0: chart, miễn trừ, và đường hạ về", () => {
  * Ô ở đây kiểm ĐƯỜNG ĐI (policy nằm đúng ConfigMap giá trị của đúng release, và vắng khi project chưa ký); hình
  * dạng từng trường của policy thì `image-policy.test.ts` kiểm bằng một phép `toEqual` trên cả object.
  */
-describe("kyverno 2.0.0: policy chữ ký image (AC-12)", () => {
+describe("kyverno 2.0.1: policy chữ ký image (AC-12)", () => {
   const configOf = () => ({
     podSecurityStandard: "baseline",
     validationFailureAction: "Audit",
