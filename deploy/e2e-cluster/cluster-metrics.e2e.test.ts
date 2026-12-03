@@ -121,7 +121,6 @@ describe("Mảnh 0 — nền cụm đo", () => {
         "--filter",
         "@udp/sample-app",
         "load",
-        "--",
         "--base",
         "http://127.0.0.1:3010",
         "--rps",
