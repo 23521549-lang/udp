@@ -6,7 +6,7 @@ import { defineConfig } from "vitest/config";
  * biến `UDP_REAL_KUBE_*` của `test:real` — nên tách khỏi bộ thường như `tests/real` (Plan
  * #68), chạy bằng `test:cluster` qua `deploy/kind/test-cluster.sh`. Tuần tự: các mảnh đo dùng
  * chung một cụm, một project seed và một Prometheus. Thời gian chờ dài vì phép đo có pha tải
- * và pha nghỉ thật (Mảnh 1: 120 + 120 + 180 giây).
+ * và pha nghỉ thật (Mảnh 1: 180 + 180 + 300 giây).
  */
 export default defineConfig({
   test: {

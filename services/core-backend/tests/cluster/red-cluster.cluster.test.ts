@@ -42,8 +42,13 @@ import {
  *
  * Cổng ra đăng ký trước (hồ sơ chương trình, 02/12/2026 22:13 EST): ba chuỗi khớp PromQL tay
  * từng điểm (dung sai theo chuỗi, lệch ≤ 1 bước), điểm trống là `null` không phải 0, lệnh
- * port-forward của `console` mở đúng Grafana. Tải ba pha: nền 120 giây, lỗi + trễ 120 giây
- * (chaos của sample-app), nghỉ 180 giây — đuôi nghỉ là nơi gap phải hiện thành đường đứt.
+ * port-forward của `console` mở đúng Grafana. Tải ba pha: nền 180 giây, lỗi + trễ 180 giây
+ * (chaos của sample-app), nghỉ 300 giây — đuôi nghỉ là nơi gap phải hiện thành đường đứt.
+ * Độ dài pha (sửa vòng 6 sau CI vòng 5, run 47043248497): mỗi điểm RED là rate trên cửa sổ
+ * [t−60, t] nên điểm "thuần" của một pha phải có cả cửa sổ nằm trong pha; pha 120 giây chỉ
+ * bảo đảm 1 điểm thuần và cửa sổ chọn điểm cũ ([start+60, end+60]) nuốt điểm đầu pha lỗi
+ * vào pha nền (errorRatio 0,139 > 0,05). Nghỉ 180 giây cũng không thể có 2 điểm tại
+ * t ≥ nghỉ+150 giây với bước 60 giây. Pha dài hơn giữ nguyên mọi ngưỡng đã đăng ký.
  * Raw ghi vào `docs/measurements/raw/cluster-m1-*.json` và lên artifact của job
  * `cluster-metrics`.
  */
@@ -198,7 +203,7 @@ function load(seconds: number): Record<string, unknown> {
 const chaosAttempts: Record<string, number> = {};
 
 async function chaos(path: string): Promise<void> {
-  // Sau một pha tải 120 giây, socket keep-alive trong pool của fetch có thể đã bị
+  // Sau một pha tải 180 giây, socket keep-alive trong pool của fetch có thể đã bị
   // phía kia đóng qua port-forward: lời gọi kế tiếp tái dùng socket chết và vỡ
   // UND_ERR_SOCKET "other side closed" (CI vòng 4, run 47040018391, chaos /reset
   // sau pha lỗi; pod sample-app không restart, scrape vẫn up). Mỗi lời gọi chaos
@@ -543,19 +548,19 @@ describe("Mảnh 1 — monitoring-real-cluster", () => {
     raw["chaosAttempts"] = chaosAttempts;
 
     phases["baseline"] = { startMs: Date.now(), endMs: 0 };
-    summaries["baseline"] = load(120);
+    summaries["baseline"] = load(180);
     phases["baseline"].endMs = Date.now();
 
     await chaos("/error-rate?p=0.5&scope=shared");
     await chaos("/latency?ms=300&rampSeconds=0&scope=shared");
     phases["fault"] = { startMs: Date.now(), endMs: 0 };
-    summaries["fault"] = load(120);
+    summaries["fault"] = load(180);
     phases["fault"].endMs = Date.now();
     await chaos("/reset");
 
     const idleStartMs = Date.now();
     raw["idleStartMs"] = idleStartMs;
-    await sleep(180_000);
+    await sleep(300_000);
 
     const upRows = promInstant(`up{namespace="${devEnv.k8sNamespace}"}`);
     raw["upAtQuery"] = upRows.map((r) => ({
@@ -669,8 +674,11 @@ describe("Mảnh 1 — monitoring-real-cluster", () => {
 
     const base = phases["baseline"];
     const fault = phases["fault"];
+    // Điểm tại t là rate trên [t−60, t]: điểm thuần của pha có t trong
+    // [start+60, end] (cả cửa sổ rate nằm trong pha). Biên end+60 cũ kéo
+    // điểm đầu pha lỗi vào pha nền (CI vòng 5: errorRatio 0,139 > 0,05).
     const baseRate = nums(
-      inWindow(series.requestRate, base.startMs + 60_000, base.endMs + 60_000),
+      inWindow(series.requestRate, base.startMs + 60_000, base.endMs),
     );
     expect(
       baseRate.length,
@@ -679,7 +687,7 @@ describe("Mảnh 1 — monitoring-real-cluster", () => {
     expect(Math.max(...baseRate)).toBeGreaterThanOrEqual(8);
     expect(Math.max(...baseRate)).toBeLessThanOrEqual(32);
     const baseErr = nums(
-      inWindow(series.errorRatio, base.startMs + 60_000, base.endMs + 60_000),
+      inWindow(series.errorRatio, base.startMs + 60_000, base.endMs),
     );
     expect(baseErr.length, "pha nền có điểm errorRatio").toBeGreaterThanOrEqual(
       2,
@@ -687,18 +695,14 @@ describe("Mảnh 1 — monitoring-real-cluster", () => {
     expect(Math.max(...baseErr)).toBeLessThanOrEqual(0.05);
 
     const faultErr = nums(
-      inWindow(series.errorRatio, fault.startMs + 60_000, fault.endMs + 60_000),
+      inWindow(series.errorRatio, fault.startMs + 60_000, fault.endMs),
     );
     expect(
       Math.max(...faultErr),
       "pha lỗi: tỉ lệ lỗi vọt",
     ).toBeGreaterThanOrEqual(0.15);
     const faultP99 = nums(
-      inWindow(
-        series.latencyP99Ms,
-        fault.startMs + 60_000,
-        fault.endMs + 60_000,
-      ),
+      inWindow(series.latencyP99Ms, fault.startMs + 60_000, fault.endMs),
     );
     expect(Math.max(...faultP99), "pha lỗi: p99 vọt").toBeGreaterThanOrEqual(
       200,
