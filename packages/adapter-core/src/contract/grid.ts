@@ -100,9 +100,18 @@ const clusterParams = () => ({
   controlPlaneCidrs: ["203.0.113.0/24"],
 });
 
-/** Đúng tập step mà một lần provision đầy đủ chạy, theo hai bước của §2.2 */
-export function plansOf(adapter: CloudAdapter): RunPlan[] {
-  const cred = credential();
+/**
+ * Đúng tập step mà một lần provision đầy đủ chạy, theo hai bước của §2.2.
+ *
+ * `credentialOverride` là đường của driver emulator (I31): adapter thật đọc
+ * payload credential theo schema của nó, nên credential giả của lưới sim
+ * không dùng được. Không truyền ⇒ hành vi cũ nguyên vẹn.
+ */
+export function plansOf(
+  adapter: CloudAdapter,
+  credentialOverride?: ResolvedCredential,
+): RunPlan[] {
+  const cred = credentialOverride ?? credential();
   const network = adapter.networkSteps(networkParams());
   const cluster = adapter.clusterSteps(clusterParams(), {
     networkId: "sinh-luc-chay",
@@ -147,6 +156,8 @@ export async function runFullProvision(args: {
   adapter: CloudAdapter;
   ledger: Ledger;
   observer: RunnerObserver;
+  /** Credential thật của driver emulator (I31); bỏ trống ⇒ credential giả của lưới */
+  credential?: ResolvedCredential;
   /**
    * Fence THẬT, khi có.
    *
@@ -158,7 +169,7 @@ export async function runFullProvision(args: {
   fence?: Fence;
 }): Promise<RunOutcome[]> {
   const outcomes: RunOutcome[] = [];
-  for (const plan of plansOf(args.adapter)) {
+  for (const plan of plansOf(args.adapter, args.credential)) {
     const runner = new CloudAdapterRunner({
       ledger: args.ledger,
       fence: args.fence ?? { assert: () => Promise.resolve() },
@@ -214,8 +225,10 @@ export async function measureConvergence(args: {
   adapter: CloudAdapter;
   ledger: Ledger;
   env: CloudContractEnv;
+  /** Credential thật của driver emulator (I31); bỏ trống ⇒ credential giả của lưới */
+  credential?: ResolvedCredential;
 }): Promise<GridAssertion> {
-  const cred = credential();
+  const cred = args.credential ?? credential();
   const listed = await args.adapter.listTaggedResources(cred, PROJECT);
   const tagged = listed.data ?? [];
   const rows = await args.ledger.rowsOf(PROJECT);
