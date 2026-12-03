@@ -109,7 +109,7 @@ describe("CI (§13.5)", () => {
     expect(diagnose?.if).toBe("failure()");
   });
 
-  it("cluster-metrics: dựng cụm Calico, cổng mảnh 0 rồi mảnh 1; raw lên artifact kể cả khi đỏ", () => {
+  it("cluster-metrics: dựng cụm Calico, cổng mảnh 0 rồi mảnh 1+2; raw lên artifact kể cả khi đỏ", () => {
     const metrics = job("cluster-metrics");
     expect(metrics.if).toBeUndefined();
     const up = indexOfRun(metrics, "kind-up-calico");
@@ -131,6 +131,7 @@ describe("CI (§13.5)", () => {
     expect(uploads.map((s) => s.with?.["path"])).toEqual([
       "docs/measurements/raw/cluster-m0-*.json",
       "docs/measurements/raw/cluster-m1-*.json",
+      "docs/measurements/raw/cluster-m2-*.json",
     ]);
     expect(uploads.every((s) => s.if === "always()")).toBe(true);
     const diagnose = metrics.steps.find((s) =>
