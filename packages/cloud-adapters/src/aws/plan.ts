@@ -266,6 +266,9 @@ export const AWS_REQUIRED_PERMISSIONS: readonly string[] = [
   "eks:DeleteCluster",
   "eks:CreateNodegroup",
   "eks:DeleteNodegroup",
+  "eks:ListClusters",
+  "eks:ListNodegroups",
+  "eks:DescribeNodegroup",
   "tag:GetResources",
 ];
 

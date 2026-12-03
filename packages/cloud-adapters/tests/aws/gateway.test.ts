@@ -20,7 +20,10 @@ import {
 import {
   DeleteClusterCommand,
   DescribeClusterCommand,
+  DescribeNodegroupCommand,
   EKSClient,
+  ListClustersCommand,
+  ListNodegroupsCommand,
 } from "@aws-sdk/client-eks";
 import { ElasticLoadBalancingV2Client } from "@aws-sdk/client-elastic-load-balancing-v2";
 import {
@@ -290,7 +293,7 @@ describe("tra theo tag", () => {
     expect(tagging.commandCalls(GetResourcesCommand)).toHaveLength(0);
   });
 
-  it("đọc ĐỦ mọi trang; ARN lạ (không phải của UDP) bị bỏ", async () => {
+  it("đọc ĐỦ mọi trang; ARN lạ (không phải của UDP) bị bỏ; EKS lấy từ nguồn EKS-native", async () => {
     tagging
       .on(GetResourcesCommand)
       .resolvesOnce({
@@ -307,11 +310,20 @@ describe("tra theo tag", () => {
         PaginationToken: "",
         ResourceTagMappingList: [
           {
+            // tagging API cũng trả nodegroup — nguồn EKS-native là bản đúng, không đếm hai lần
             ResourceARN: "arn:aws:eks:ap-southeast-1:1:nodegroup/c/ng/uuid",
-            Tags: [],
+            Tags: [{ Key: "udp.project", Value: "p" }],
           },
         ],
       });
+    eks.on(ListClustersCommand).resolves({ clusters: ["c"] });
+    eks
+      .on(DescribeClusterCommand)
+      .resolves({ cluster: { name: "c", tags: {} } });
+    eks.on(ListNodegroupsCommand).resolves({ nodegroups: ["ng"] });
+    eks.on(DescribeNodegroupCommand).resolves({
+      nodegroup: { nodegroupName: "ng", tags: { "udp.project": "p" } },
+    });
     iam.on(ListRolesCommand).resolves({ Roles: [] });
     iam
       .on(ListOpenIDConnectProvidersCommand)
@@ -321,6 +333,80 @@ describe("tra theo tag", () => {
       "vpc:vpc-1",
       "nodegroup:c/ng",
     ]);
+  });
+
+  it("udp.key của cluster ⇒ chỉ nguồn EKS-native, tagging API chưa thấy vẫn tìm được", async () => {
+    const key = "11111111-2222-3333-4444-555555555555:CLUSTER:cluster:cluster";
+    eks.on(ListClustersCommand).resolves({ clusters: ["udp-c"] });
+    eks.on(DescribeClusterCommand).resolves({
+      cluster: { name: "udp-c", tags: { "udp.key": key } },
+    });
+    eks.on(ListNodegroupsCommand).resolves({ nodegroups: [] });
+    const found = await gateway().findByTag("udp.key", key);
+    expect(found.map((r) => `${r.kind}:${r.id}`)).toEqual(["cluster:udp-c"]);
+    expect(tagging.commandCalls(GetResourcesCommand)).toHaveLength(0);
+  });
+
+  it("udp.key của nodegroup ⇒ ListNodegroups + DescribeNodegroup, đọc đủ trang cluster", async () => {
+    const key =
+      "11111111-2222-3333-4444-555555555555:CLUSTER:nodegroup:nodegroup-default";
+    eks
+      .on(ListClustersCommand)
+      .resolvesOnce({ clusters: ["cua-khach"], nextToken: "t2" })
+      .resolvesOnce({ clusters: ["udp-c"] });
+    eks
+      .on(DescribeClusterCommand, { name: "cua-khach" })
+      .resolves({ cluster: { name: "cua-khach", tags: {} } });
+    eks
+      .on(DescribeClusterCommand, { name: "udp-c" })
+      .resolves({ cluster: { name: "udp-c", tags: { "udp.key": "khac" } } });
+    eks
+      .on(ListNodegroupsCommand, { clusterName: "cua-khach" })
+      .resolves({ nodegroups: [] });
+    eks
+      .on(ListNodegroupsCommand, { clusterName: "udp-c" })
+      .resolves({ nodegroups: ["ng-default"] });
+    eks.on(DescribeNodegroupCommand).resolves({
+      nodegroup: { nodegroupName: "ng-default", tags: { "udp.key": key } },
+    });
+    const found = await gateway().findByTag("udp.key", key);
+    expect(found.map((r) => `${r.kind}:${r.id}`)).toEqual([
+      "nodegroup:udp-c/ng-default",
+    ]);
+    expect(tagging.commandCalls(GetResourcesCommand)).toHaveLength(0);
+  });
+
+  it("cluster bị xoá giữa chừng quét (Describe/ListNodegroups not-found) ⇒ bỏ qua, không vắng giả toàn bộ", async () => {
+    const key = "11111111-2222-3333-4444-555555555555:CLUSTER:cluster:cluster";
+    eks.on(ListClustersCommand).resolves({ clusters: ["da-xoa", "udp-c"] });
+    eks
+      .on(DescribeClusterCommand, { name: "da-xoa" })
+      .rejects(
+        Object.assign(new Error("x"), { name: "ResourceNotFoundException" }),
+      );
+    eks
+      .on(ListNodegroupsCommand, { clusterName: "da-xoa" })
+      .rejects(
+        Object.assign(new Error("x"), { name: "ResourceNotFoundException" }),
+      );
+    eks
+      .on(DescribeClusterCommand, { name: "udp-c" })
+      .resolves({ cluster: { name: "udp-c", tags: { "udp.key": key } } });
+    eks
+      .on(ListNodegroupsCommand, { clusterName: "udp-c" })
+      .resolves({ nodegroups: [] });
+    const found = await gateway().findByTag("udp.key", key);
+    expect(found.map((r) => r.id)).toEqual(["udp-c"]);
+  });
+
+  it("ListClusters lỗi throttling ⇒ NÉM throttled (indeterminate), không trả absent", async () => {
+    const key = "11111111-2222-3333-4444-555555555555:CLUSTER:cluster:cluster";
+    eks
+      .on(ListClustersCommand)
+      .rejects(Object.assign(new Error("x"), { name: "ThrottlingException" }));
+    await expect(gateway().findByTag("udp.key", key)).rejects.toMatchObject({
+      errorClass: "throttled",
+    });
   });
 
   it("một trang lỗi ⇒ NÉM, không trả danh sách thiếu", async () => {
