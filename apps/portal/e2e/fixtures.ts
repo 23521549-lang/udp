@@ -1,3 +1,5 @@
+import type { Page } from "@playwright/test";
+
 /**
  * Fixture API cho E2E trình duyệt thật (`portal-e2e`): dựng trạng thái và đọc trạng
  * thái máy chủ qua CHÍNH đường Portal dùng — proxy `/api` của nginx cụm kind, cookie
@@ -250,4 +252,13 @@ export async function waitRolloutStatus(
   throw new Error(
     `rollout không tới ${wanted} trong 180 s (cuối: ${last?.status ?? "?"})`,
   );
+}
+
+/** Đăng nhập bằng giao diện như người dùng — tiền đề chung của luồng 2 và 3 */
+export async function loginUi(page: Page): Promise<void> {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(SEED_OWNER_EMAIL);
+  await page.getByLabel("Mật khẩu").fill(SEED_DEV_PASSWORD);
+  await page.getByRole("button", { name: "Đăng nhập" }).click();
+  await page.waitForURL(/\/app\/home$/);
 }
