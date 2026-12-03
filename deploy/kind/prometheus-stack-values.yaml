@@ -1,0 +1,35 @@
+# Giá trị kube-prometheus-stack cho cụm đo (release udp-prometheus, namespace udp-system) — soi theo
+# values mà adapter monitoring:prometheus-grafana sinh (retention + storage PVC + Grafana bật), cộng
+# giới hạn tài nguyên cho runner. Mật khẩu admin Grafana KHÔNG ở đây: script dựng cụm sinh ngẫu nhiên
+# cho từng lượt và truyền qua tệp tạm quyền 0600.
+# fullnameOverride ghim fullname của chart bằng đúng tên release: helper fullname của
+# kube-prometheus-stack cắt 26 ký tự, không ghim thì release udp-prometheus cho fullname
+# udp-prometheus-kube-promet và mọi tên suy ra (StatefulSet của operator, Service Prometheus)
+# lệch khỏi tên script dựng cụm và E2E chờ — CI run 47019572236 đỏ vì vậy. Test canh giá trị này
+# trùng PROMETHEUS_RELEASE và tên release không dài quá 26 ký tự.
+fullnameOverride: udp-prometheus
+prometheus:
+  prometheusSpec:
+    retention: 2d
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          resources:
+            requests:
+              storage: 2Gi
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        memory: 768Mi
+grafana:
+  enabled: true
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 256Mi
+alertmanager:
+  enabled: false

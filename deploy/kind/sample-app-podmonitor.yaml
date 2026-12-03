@@ -1,0 +1,21 @@
+# PodMonitor cho workload mẫu (§7.4) — cơ chế khám phá scrape của kube-prometheus-stack: Prometheus của
+# domain chỉ chọn PodMonitor mang nhãn release của release. Namespace đích là env dev của seed, khớp
+# SAMPLE_NAMESPACE trong deploy/src/cluster.ts (test canh hai giá trị trùng nhau).
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: sample-app
+  namespace: udp-system
+  labels:
+    release: udp-prometheus
+spec:
+  namespaceSelector:
+    matchNames:
+      - udp-demo-service-000000-dev
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: sample-app
+  podMetricsEndpoints:
+    - port: http
+      path: /metrics
+      interval: 15s

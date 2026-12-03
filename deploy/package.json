@@ -9,11 +9,13 @@
   },
   "scripts": {
     "kind-up": "tsx src/up.ts",
+    "kind-up-calico": "tsx src/up-calico.ts",
     "kind-down": "tsx src/down.ts",
     "diagnose": "tsx src/diagnose.ts",
     "vm-up": "tsx src/vm-up.ts",
     "vm-restore": "tsx src/vm-restore.ts",
     "e2e": "vitest run --config vitest.e2e.config.ts",
+    "e2e:cluster": "vitest run --config vitest.e2e-cluster.config.ts",
     "e2e:vm": "vitest run --config vitest.e2e-vm.config.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
