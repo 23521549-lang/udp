@@ -57,9 +57,16 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
  * probe trễ hơn mốc thả gói thật tối đa một lần fetch hết hạn 3 giây cộng vòng
  * poll, nên stale đo từ mốc probe có thể sớm hơn tối đa 5 giây); (4) hội tụ về thay đổi đã lỡ trong
  * `pollingFallback + heartbeat × heartbeatTimeoutFactor` = 80 giây kể từ mốc
- * thông lại đã xác nhận bằng probe (pha 2: từ lúc pod Service 2 Ready trở lại).
- * Mốc ngắt/thông lại lấy theo đồng hồ của pod (`kubectl exec date`) để khớp mốc
- * mẫu trong log pod. Không đạt phép nào thì ghi đúng không đạt kèm chẩn đoán
+ * thông lại: lúc khôi phục hoàn tất theo cụm (pha 1: policy đã xoá khỏi API;
+ * pha 2: pod Service 2 Ready trở lại theo lastTransitionTime), và probe trong
+ * pod phải xác nhận mạng đã thông thật sau mốc đó. Mốc khôi phục không bao
+ * giờ trễ hơn lần lật giá trị đầu tiên của provider — lật giá trị đòi đường
+ * mạng đã mở, mà đường chỉ mở sau khi khôi phục hoàn tất — nên mẫu hội tụ
+ * không bị tính oan là sai trong lúc ngắt (run 47104060110: mốc lấy bằng
+ * probe sau vòng poll 3 giây trễ hơn lần lật 0,3 giây, 6 mẫu bị tính sai).
+ * Mốc ngắt lấy theo đồng hồ của pod (`kubectl exec date`) để khớp mốc mẫu
+ * trong log pod; mốc thông lại cùng đồng hồ máy chủ (pod và kubelet chung
+ * đồng hồ của node kind). Không đạt phép nào thì ghi đúng không đạt kèm chẩn đoán
  * trong raw (mẫu sai đầu tiên, mốc stale/hội tụ, sự kiện provider, probe, đuôi
  * log pod) và test đỏ. Raw ghi vào `docs/measurements/raw/cluster-m3-*.json`,
  * lên artifact của job `cluster-metrics`. Mảnh này chạy bước CI riêng sau mảnh
@@ -312,13 +319,21 @@ function scaleFlagService(replicas: number): void {
 
 /**
  * Một pha: ngắt → probe xác nhận cắt → sau 1/5 thời gian ghi thay đổi qua writer
- * → hết giờ thông lại → probe xác nhận thông → chờ hội tụ. Mốc ngắt/thông lại
- * là lúc probe xác nhận, theo đồng hồ pod.
+ * → hết giờ thông lại → probe xác nhận thông → chờ hội tụ. Mốc ngắt là lúc
+ * probe xác nhận, theo đồng hồ pod; mốc thông lại là lúc khôi phục hoàn tất
+ * theo cụm do heal trả về, probe xác nhận mạng đã thông sau mốc đó.
  */
 async function phase(
   name: string,
   cut: () => Promise<void>,
-  heal: () => Promise<void>,
+  // heal trả mốc thông lại theo đồng hồ pod: lúc khôi phục hoàn tất theo cụm
+  // (pha 1: policy đã xoá khỏi API; pha 2: pod Service 2 Ready trở lại). Mốc
+  // này không bao giờ trễ hơn lần lật giá trị đầu tiên của provider, vì lật
+  // giá trị đòi đường mạng đã mở thật, mà đường chỉ mở sau mốc khôi phục —
+  // lấy mốc bằng probe xác nhận sau vòng poll thì mốc trễ hơn lúc mạng thông
+  // thật và mẫu đã hội tụ bị tính oan là sai trong lúc ngắt (run 47104060110:
+  // provider lật ở giây 306,6, mốc probe ở ~306,9, 6 mẫu bị tính sai).
+  heal: () => Promise<number>,
   enableTo: boolean,
 ): Promise<Record<string, unknown>> {
   await sleep(10_000);
@@ -350,13 +365,14 @@ async function phase(
   const elapsed = podNow() - cutAt;
   await sleep(Math.max(0, OUTAGE_MS - elapsed));
 
-  await heal();
+  const healAt = await heal();
+  // Probe vẫn phải xác nhận mạng đã thông thật sau mốc khôi phục; probe là
+  // bằng chứng khôi phục, không còn là mốc thời gian (xem chú thích ở heal).
   await eventually(
     () => (probeReachable() ? true : undefined),
     120_000,
     `${name}: probe trong pod chưa tới lại được Service 2 sau khi thông`,
   );
-  const healAt = podNow();
 
   const converged = (s: Sample): boolean =>
     healthy(s) &&
@@ -397,6 +413,7 @@ async function phase(
     outageSeconds: OUTAGE_MS / 1000,
     probeBeforeCut: probeBefore,
     cutVerifiedByProbe: true,
+    restoreVerifiedByProbe: true,
     flipAfterCutSeconds: round1((flipAt - cutAt) / 1000),
     evaluationsDuringOutage: during.length,
     wrongOrErrorDuringOutage: wrong.length,
@@ -573,7 +590,7 @@ spec:
     convergeLimitSeconds: CONVERGE_LIMIT_MS / 1000,
     outageSeconds: OUTAGE_MS / 1000,
     change:
-      "ghi qua writer sau 1/5 thời gian ngắt; mốc ngắt/thông lại là lúc probe trong pod xác nhận, theo đồng hồ pod",
+      "ghi qua writer sau 1/5 thời gian ngắt; mốc ngắt là lúc probe trong pod xác nhận cắt, mốc thông lại là lúc khôi phục hoàn tất theo cụm (pha 1 policy đã xoá khỏi API, pha 2 pod Service 2 Ready trở lại) và probe xác nhận mạng đã thông sau mốc đó, theo đồng hồ pod/node",
     phase1Cut:
       "NetworkPolicy egress deny-all + xoá pod flag-service phá luồng SSE đã thiết lập (policy không cắt conntrack ESTABLISHED); Deployment tự tạo pod mới, kết nối lại bị policy chặn",
     wrong: "lỗi, hoặc value/reason khác lần đánh giá khoẻ cuối trước khi ngắt",
@@ -675,6 +692,10 @@ describe("Mảnh 3 — I34-cluster", () => {
       },
       async () => {
         deletePolicy();
+        // Mốc thông lại: policy đã xoá khỏi API. Dataplane gỡ luật sau mốc
+        // này và provider chỉ lật giá trị được sau khi dataplane mở, nên mốc
+        // không bao giờ trễ hơn lần lật đầu tiên.
+        return podNow();
       },
       false,
     );
@@ -707,6 +728,22 @@ describe("Mảnh 3 — I34-cluster", () => {
           "udp",
           "--timeout=180s",
         ]);
+        // Mốc thông lại: lúc pod Service 2 Ready trở lại theo
+        // lastTransitionTime của điều kiện Ready (kubelet ghi, cùng đồng hồ
+        // máy chủ với pod provider). Provider chỉ lật giá trị được sau khi
+        // endpoint lan tới kube-proxy và nó kết nối lại, tức sau mốc này.
+        const readyAtRaw = kube([
+          "get",
+          "pod",
+          "-l",
+          "app.kubernetes.io/name=flag-service",
+          "-n",
+          "udp",
+          "-o",
+          'jsonpath={.items[0].status.conditions[?(@.type=="Ready")].lastTransitionTime}',
+        ]).trim();
+        const readyAt = Date.parse(readyAtRaw);
+        return Number.isFinite(readyAt) && readyAt > 0 ? readyAt : podNow();
       },
       true,
     );
