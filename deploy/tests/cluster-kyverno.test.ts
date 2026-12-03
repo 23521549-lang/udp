@@ -1,0 +1,147 @@
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { BUILD_TOOLCHAIN } from "@udp/config/build-toolchain";
+import { helmChart } from "@udp/config/helm-charts";
+import { describe, expect, it } from "vitest";
+import { parse } from "yaml";
+import {
+  ADMISSION_DEPLOYMENT,
+  CERTS_CONTAINER_PATH,
+  CERTS_HOST_PATH,
+  ENV_NAMESPACE,
+  IMAGE_REPOSITORY,
+  KYVERNO_CLUSTER,
+  KYVERNO_POLICIES_RELEASE,
+  KYVERNO_RELEASE,
+  POLICY_NAME,
+  PULL_SECRET,
+  REGISTRY_HOST,
+  REGISTRY_IMAGE,
+} from "../src/kyverno-cluster.js";
+
+/**
+ * Cụm đo Kyverno (chương trình cụm kind + Prometheus thật, Mảnh 4): config riêng không đụng cụm
+ * cũ, containerd tin CA của lượt qua certs.d, zot ghim digest khớp job signing-e2e, chart lấy từ
+ * bảng ghim của sản phẩm, và không credential nào hard-code trong harness.
+ */
+
+const here = dirname(fileURLToPath(import.meta.url));
+const read = (path: string): string =>
+  readFileSync(resolve(here, path), "utf8");
+
+interface KindConfig {
+  containerdConfigPatches?: string[];
+  nodes: {
+    role: string;
+    extraMounts?: { hostPath: string; containerPath: string }[];
+  }[];
+}
+
+describe("cụm đo Kyverno", () => {
+  it("cluster-kyverno.yaml trỏ containerd tới certs.d và mount CA của lượt vào node", () => {
+    const config = parse(read("../kind/cluster-kyverno.yaml")) as KindConfig;
+    const patches = (config.containerdConfigPatches ?? []).join("\n");
+    expect(patches).toContain('config_path = "/etc/containerd/certs.d"');
+    // containerd 1.7 và 2.x đọc hai khoá plugin khác nhau — khai cả hai
+    expect(patches).toContain("io.containerd.grpc.v1.cri");
+    expect(patches).toContain("io.containerd.cri.v1.images");
+    expect(config.nodes).toHaveLength(1);
+    expect(config.nodes[0]?.extraMounts).toEqual([
+      { hostPath: CERTS_HOST_PATH, containerPath: CERTS_CONTAINER_PATH },
+    ]);
+    expect(CERTS_CONTAINER_PATH).toBe(
+      `/etc/containerd/certs.d/${REGISTRY_HOST}`,
+    );
+  });
+
+  it("cluster.yaml cũ không bị đổi (job kind giữ nguyên, không certs.d)", () => {
+    const old = read("../kind/cluster.yaml");
+    expect(old).not.toContain("certs.d");
+    expect(old).not.toContain("containerdConfigPatches");
+    const calico = read("../kind/cluster-calico.yaml");
+    expect(calico).not.toContain("certs.d");
+  });
+
+  it("zot ghim digest khớp job signing-e2e của ci.yml", () => {
+    const ci = read("../../.github/workflows/ci.yml");
+    expect(ci).toContain(REGISTRY_IMAGE);
+    expect(REGISTRY_IMAGE).toMatch(/@sha256:[0-9a-f]{64}$/);
+    const up = read("../src/up-kyverno.ts");
+    expect(up).toContain("REGISTRY_IMAGE");
+    expect(up).not.toContain(
+      "8258443838e95989c13c891f78a02bc1c391b5a00591ffef24cb8c17cde28038",
+    );
+  });
+
+  it("chart Kyverno lấy ghim từ bảng chart của sản phẩm, không ghim riêng", () => {
+    for (const name of ["kyverno", "kyverno-policies"] as const) {
+      const chart = helmChart(name);
+      expect(chart.version).toMatch(/^\d+\.\d+\.\d+$/);
+      expect(chart.repo).toContain("kyverno.github.io");
+    }
+    const up = read("../src/up-kyverno.ts");
+    expect(up).toContain('helmChart("kyverno")');
+    expect(up).toContain('helmChart("kyverno-policies")');
+    expect(up).toContain("engineChart.version");
+    expect(up).toContain("policiesChart.version");
+    // Không ghim version chart dạng literal trong mã (chữ 3.9.1 trong comment thì được)
+    expect(up).not.toContain(`"${helmChart("kyverno").version}"`);
+    expect(up).not.toContain(`"${helmChart("kyverno-policies").version}"`);
+  });
+
+  it("cosign của lượt kiểm sha256 theo ghim BUILD_TOOLCHAIN, không ghim riêng", () => {
+    const up = read("../src/up-kyverno.ts");
+    expect(up).toContain("BUILD_TOOLCHAIN");
+    expect(up).toContain("cosign.linuxSha256");
+    expect(up).not.toContain(BUILD_TOOLCHAIN.cosign.linuxSha256);
+    expect(up).not.toContain(BUILD_TOOLCHAIN.cosign.version);
+  });
+
+  it("harness không hard-code credential: mật khẩu và khoá sinh từng lượt, mask trên CI", () => {
+    const up = read("../src/up-kyverno.ts");
+    expect(up).toContain("::add-mask::");
+    expect(up).toContain("registry-password.txt");
+    expect(up).toContain("COSIGN_PASSWORD");
+    // Không mật khẩu literal: COSIGN_PASSWORD chỉ được rỗng (khoá tệp của lượt)
+    expect(up).not.toMatch(/COSIGN_PASSWORD:\s*"(?!")/);
+    expect(up).not.toMatch(/password\s*[:=]\s*"[^"]+"/i);
+    const script = read(
+      "../../services/core-backend/scripts/kyverno-values.ts",
+    );
+    expect(script).toContain("randomBytes(24)");
+    expect(script).not.toMatch(/password\s*[:=]\s*"[^"]+"/i);
+  });
+
+  it("CA của lượt vào Kyverno bằng caCertificates của chart, policy không bị nới", () => {
+    const up = read("../src/up-kyverno.ts");
+    expect(up).toContain("caCertificates");
+    expect(up).toContain("hosts.toml");
+    expect(up).toContain("https://${REGISTRY_HOST}");
+    // Policy sinh từ adapter — harness không tự viết policy và không chạm validationConfigurations
+    expect(up).not.toContain("validationConfigurations");
+    expect(up).not.toContain('kind: "ImageValidatingPolicy"');
+    expect(up).toContain("kyverno-values.ts");
+  });
+
+  it("hằng cụm khớp thiết kế M4: cùng chuỗi registry, policy và secret của sản phẩm", () => {
+    expect(KYVERNO_CLUSTER).toBe("udp-kyverno");
+    expect(IMAGE_REPOSITORY).toBe("kind-registry:5000/udp-e2e");
+    expect(POLICY_NAME).toBe("udp-require-signed-images");
+    expect(PULL_SECRET).toBe("udp-registry-pull");
+    expect(KYVERNO_RELEASE).toBe("udp-kyverno");
+    expect(KYVERNO_POLICIES_RELEASE).toBe("udp-kyverno-policies");
+    expect(ENV_NAMESPACE).toBe("udp-kyverno-env");
+    // Tên Deployment đọc từ helm template chart 3.9.1 với release udp-kyverno
+    expect(ADMISSION_DEPLOYMENT).toBe("kyverno-admission-controller");
+  });
+
+  it("E2E cổng M4 ghi raw họ cụm và so digest pod với registry", () => {
+    const e2e = read("../e2e-kyverno/cluster-kyverno.e2e.test.ts");
+    expect(e2e).toContain('clusterRawEnvironment("kind-kyverno"');
+    expect(e2e).toContain("cluster-m4-${rawStamp(at)}");
+    expect(e2e).toContain("docker-content-digest");
+    expect(e2e).toContain("policyreport");
+    expect(e2e).toContain("mutateDigest: false");
+  });
+});

@@ -13,6 +13,7 @@
     "measure:flag-list": "tsx scripts/measure-flag-list.ts",
     "e8": "tsx scripts/e8-mutation.ts",
     "measure:kyverno-crd": "tsx scripts/kyverno-crd.ts",
+    "kyverno:cluster-values": "tsx scripts/kyverno-values.ts",
     "measure:chart-values": "tsx scripts/chart-values-audit.ts",
     "measure:stale": "tsx scripts/measure-stale.ts"
   },

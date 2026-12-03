@@ -45,7 +45,8 @@ export type ExperimentId =
   | "cluster-m0"
   | "cluster-m1"
   | "cluster-m2"
-  | "cluster-m3";
+  | "cluster-m3"
+  | "cluster-m4";
 
 export interface Experiment {
   id: ExperimentId;
@@ -184,7 +185,8 @@ export const EXPERIMENTS: readonly Experiment[] = [
    * Chương trình cụm kind + Prometheus thật: Mảnh 0 là nền cụm đo (Calico,
    * metrics-server, Prometheus của domain scrape được workload), không mang
    * mục sổ nợ riêng. Mảnh 1 đo chính mục `monitoring-real-cluster`, Mảnh 2
-   * đo `portal-rollout-create`, Mảnh 3 đo `I34-cluster`; sổ nợ chỉ đóng ở
+   * đo `portal-rollout-create`, Mảnh 3 đo `I34-cluster`, Mảnh 4 dựng nền Kyverno cho
+   * `kyverno-admission-real`; sổ nợ chỉ đóng ở
    * mảnh ghi sổ cuối chương trình nên các thẻ còn ở trạng thái đo một phần
    * tới lúc đó.
    */
@@ -215,6 +217,13 @@ export const EXPERIMENTS: readonly Experiment[] = [
     supports: [],
     source: "raw",
     debts: ["I34-cluster"],
+  },
+  {
+    id: "cluster-m4",
+    group: "extra",
+    supports: [],
+    source: "raw",
+    debts: ["kyverno-admission-real"],
   },
 ];
 

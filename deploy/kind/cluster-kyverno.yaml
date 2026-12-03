@@ -1,0 +1,26 @@
+# Cụm kind-Kyverno của chương trình cụm kind + Prometheus thật (Mảnh 4) — một node, CNI mặc định,
+# containerd tin CA của lượt cho registry `kind-registry:5000` qua certs.d. File RIÊNG: không sửa
+# deploy/kind/cluster.yaml của job `kind` cũ, không sửa cluster-calico.yaml của Job 1.
+#
+# CA sinh từng lượt nên hostPath dưới đây là TƯƠNG ĐỐI: `up-kyverno.ts` ghi ca.crt + hosts.toml vào
+# thư mục lượt rồi thay đường dẫn này bằng đường dẫn tuyệt đối trong bản config hiệu lực mà nó đưa
+# cho `kind create`. Mount vào đúng thư mục certs.d của host registry để containerd đọc hosts.toml
+# (server https + ca) khi kubelet kéo image `kind-registry:5000/...`.
+#
+# Hai khoá config_path: containerd 1.7 đọc `[plugins."io.containerd.grpc.v1.cri".registry]`,
+# containerd 2.x đọc `[plugins."io.containerd.cri.v1.images".registry]` — khai cả hai để node image
+# nào của kind cũng nhận certs.d; khoá của plugin không tồn tại bị containerd bỏ qua.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+containerdConfigPatches:
+  - |-
+    [plugins."io.containerd.grpc.v1.cri".registry]
+      config_path = "/etc/containerd/certs.d"
+  - |-
+    [plugins."io.containerd.cri.v1.images".registry]
+      config_path = "/etc/containerd/certs.d"
+nodes:
+  - role: control-plane
+    extraMounts:
+      - hostPath: ./kyverno-certs.d/kind-registry:5000
+        containerPath: /etc/containerd/certs.d/kind-registry:5000

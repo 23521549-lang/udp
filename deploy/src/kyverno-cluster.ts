@@ -1,0 +1,59 @@
+/**
+ * Hằng của cụm đo Kyverno (chương trình cụm kind + Prometheus thật, Mảnh 4) — một nơi cho script
+ * dựng cụm (`up-kyverno.ts`), E2E cổng M4 và test canh ghim version.
+ *
+ * Cụm này đo `kyverno-admission-real` ở tầng nền: registry TLS mà cả kubelet lẫn pod Kyverno gọi
+ * bằng CÙNG một chuỗi `kind-registry:5000/...`, Kyverno Helm thật với policy sinh từ chính
+ * adapter, và một pod thăm dò image chưa ký sinh vi phạm trong PolicyReport. Ký image thật là
+ * Mảnh 5; ở đây policy chỉ cần PEM của lượt.
+ */
+
+export const KYVERNO_CLUSTER = "udp-kyverno";
+export const KYVERNO_CONTEXT = `kind-${KYVERNO_CLUSTER}`;
+
+/** Container registry trên mạng docker `kind` của kind — kubelet và pod Kyverno phân giải cùng tên */
+export const REGISTRY_CONTAINER = "kind-registry";
+export const REGISTRY_HOST = "kind-registry:5000";
+/**
+ * zot ghim digest đúng như job `signing-e2e` của ci.yml (test canh đối chiếu hai nơi): referrers
+ * API thật cho bundle cosign v3 ở Mảnh 5, và htpasswd chỉ nhận bcrypt (docs zot, mục htpasswd).
+ */
+export const REGISTRY_IMAGE =
+  "ghcr.io/project-zot/zot-linux-amd64:v2.1.21@sha256:8258443838e95989c13c891f78a02bc1c391b5a00591ffef24cb8c17cde28038";
+/** Người dùng registry của lượt — mật khẩu sinh từng lượt, không nằm trong mã */
+export const REGISTRY_USER = "udp-e2e";
+
+/** Repository của project đo — `matchImageReferences` của policy khớp đúng chuỗi này */
+export const IMAGE_REPOSITORY = `${REGISTRY_HOST}/udp-e2e`;
+export const IMAGE_TAG = "m4";
+export const IMAGE_REF = `${IMAGE_REPOSITORY}:${IMAGE_TAG}`;
+
+/** Hai release Helm của adapter Kyverno ở namespace hệ thống (xem `calico-cluster.ts`) */
+export const KYVERNO_RELEASE = "udp-kyverno";
+export const KYVERNO_POLICIES_RELEASE = "udp-kyverno-policies";
+/**
+ * Deployment admission của chart 3.9.1 với release `udp-kyverno` — tên đọc từ `helm template` thật
+ * (chart đặt tên theo component, không theo release): `kyverno-admission-controller`, nhãn chọn
+ * `app.kubernetes.io/component=admission-controller`.
+ */
+export const ADMISSION_DEPLOYMENT = "kyverno-admission-controller";
+export const ADMISSION_SELECTOR =
+  "app.kubernetes.io/component=admission-controller";
+
+/** Namespace environment của lượt đo — nhãn `udp.environment` đưa nó vào tầm policy (selector Exists) */
+export const ENV_NAMESPACE = "udp-kyverno-env";
+export const ENVIRONMENT_LABEL = "udp.environment";
+
+/** Secret kéo image mà policy khai trong `credentials.secrets` (`registry-pull.ts` của sản phẩm) */
+export const PULL_SECRET = "udp-registry-pull";
+/** Tên ImageValidatingPolicy của sản phẩm (`image-policy.ts`) */
+export const POLICY_NAME = "udp-require-signed-images";
+
+/**
+ * certs.d của containerd trong node: `cluster-kyverno.yaml` mount thư mục CA của lượt vào đây và
+ * trỏ `config_path` tới thư mục cha. Đường dẫn host trong yaml là tương đối (`./kyverno-certs.d/...`);
+ * `up-kyverno.ts` thay bằng đường dẫn tuyệt đối của thư mục lượt trước khi `kind create`.
+ */
+export const CERTS_HOST_PATH = "./kyverno-certs.d/kind-registry:5000";
+export const CERTS_CONTAINER_PATH =
+  "/etc/containerd/certs.d/kind-registry:5000";

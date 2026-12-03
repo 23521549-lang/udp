@@ -145,6 +145,29 @@ describe("CI (§13.5)", () => {
     expect(diagnose?.if).toBe("failure()");
   });
 
+  it("cluster-kyverno: công cụ ký trước, dựng cụm rồi cổng mảnh 4; raw lên artifact kể cả khi đỏ", () => {
+    const kyverno = job("cluster-kyverno");
+    expect(kyverno.if).toBeUndefined();
+    const tools = indexOfRun(kyverno, "$E2E tools");
+    const up = indexOfRun(kyverno, "kind-up-kyverno");
+    const gate = indexOfRun(kyverno, "e2e:kyverno");
+    expect(tools).toBeGreaterThan(-1);
+    expect(up).toBeGreaterThan(tools);
+    expect(gate).toBeGreaterThan(up);
+    const uploads = kyverno.steps.filter((s) =>
+      s.uses?.startsWith("actions/upload-artifact"),
+    );
+    expect(uploads.map((s) => s.with?.["path"])).toEqual([
+      "docs/measurements/raw/cluster-m4-*.json",
+    ]);
+    expect(uploads.every((s) => s.if === "always()")).toBe(true);
+    const diagnose = kyverno.steps.find((s) =>
+      s.run?.includes("get policyreport"),
+    );
+    expect(diagnose?.if).toBe("failure()");
+    expect(diagnose?.run).toContain("kyverno-admission-controller");
+  });
+
   it("test-cluster.sh: không comment chen trong khối nối dòng — comment cắt lệnh, env không tới được bộ đo", () => {
     const script = readFileSync(
       resolve(root, "deploy/kind/test-cluster.sh"),
