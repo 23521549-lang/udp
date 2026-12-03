@@ -1,0 +1,41 @@
+{
+  "experiment": "cluster-m0",
+  "at": "2026-12-03T03:08:18.972Z",
+  "environment": {
+    "commit": "06fbebc25e28b532c018747e42413997846d4e2c",
+    "geometry": "kind-calico",
+    "context": "kind-udp-calico"
+  },
+  "data": {
+    "platformNode": {
+      "state": "ok",
+      "name": "udp-calico-control-plane",
+      "cpuCores": 4,
+      "cpuUsedCores": 1.17,
+      "memoryBytes": 16464273408,
+      "memoryUsedBytes": 2976772096
+    },
+    "up": {
+      "metric": {
+        "__name__": "up",
+        "container": "sample-app",
+        "endpoint": "http",
+        "instance": "192.168.39.213:3010",
+        "job": "udp-system/sample-app",
+        "namespace": "udp-demo-service-000000-dev",
+        "pod": "sample-app-5c7dd76784-9jjtl"
+      },
+      "value": [
+        1796267273.448,
+        "1"
+      ]
+    },
+    "countSeries": {
+      "metric": {},
+      "value": [
+        1796267298.953,
+        "364"
+      ]
+    }
+  }
+}

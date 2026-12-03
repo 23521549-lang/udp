@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { env } from "@udp/config";
 import { k8sNamespaceFor } from "@udp/config/constants";
+import { clusterRawEnvironment, rawStamp } from "@udp/experiments";
 import { createPrismaClient } from "@udp/db";
 import { SEED_IDS, SEED_PROJECT_NAME } from "@udp/db/seed-constants";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -469,24 +470,16 @@ afterAll(async () => {
   await admin.$disconnect();
   raw["cleanupErrors"] = cleanupErrors;
 
-  const stamp = new Date()
-    .toISOString()
-    .replace(/[-:]/g, "")
-    .replace(/\..+$/, "")
-    .replace("T", "-");
+  const at = new Date();
   const dir = resolve(ROOT, "docs/measurements/raw");
   mkdirSync(dir, { recursive: true });
   writeFileSync(
-    resolve(dir, `cluster-m1-${stamp}.json`),
+    resolve(dir, `cluster-m1-${rawStamp(at)}.json`),
     `${JSON.stringify(
       {
         experiment: "cluster-m1",
-        at: new Date().toISOString(),
-        environment: {
-          commit: process.env["GITHUB_SHA"] ?? null,
-          geometry: "kind-calico",
-          context: CONTEXT,
-        },
+        at: at.toISOString(),
+        environment: clusterRawEnvironment("kind-calico", CONTEXT),
         data: raw,
       },
       null,

@@ -1,0 +1,641 @@
+{
+  "experiment": "cluster-m1",
+  "at": "2026-12-03T06:25:34.981Z",
+  "environment": {
+    "commit": "bad6f2d7450ca0fe3faa8c5feaea170363460889",
+    "geometry": "kind-calico",
+    "context": "kind-udp-calico"
+  },
+  "data": {
+    "prometheusPodLabels": [
+      {
+        "name": "prometheus-udp-prometheus-prometheus-0",
+        "labels": {
+          "app.kubernetes.io/instance": "udp-prometheus-prometheus",
+          "app.kubernetes.io/managed-by": "prometheus-operator",
+          "app.kubernetes.io/name": "prometheus",
+          "app.kubernetes.io/version": "2.54.1",
+          "apps.kubernetes.io/pod-index": "0",
+          "controller-revision-hash": "prometheus-udp-prometheus-prometheus-58cd859c4c",
+          "operator.prometheus.io/name": "udp-prometheus-prometheus",
+          "operator.prometheus.io/shard": "0",
+          "prometheus": "udp-prometheus-prometheus",
+          "statefulset.kubernetes.io/pod-name": "prometheus-udp-prometheus-prometheus-0"
+        }
+      }
+    ],
+    "scrapeAfterBootstrap": {
+      "up": [
+        {
+          "metric": {
+            "__name__": "up",
+            "container": "sample-app",
+            "endpoint": "http",
+            "instance": "192.168.39.213:3010",
+            "job": "udp-system/sample-app",
+            "namespace": "udp-demo-service-000000-dev",
+            "pod": "sample-app-7d8f9dc9dc-skmzr"
+          },
+          "value": [
+            1796278470.957,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "up",
+            "container": "sample-app",
+            "endpoint": "http",
+            "instance": "192.168.39.212:3010",
+            "job": "udp-system/sample-app",
+            "namespace": "udp-demo-service-000000-dev",
+            "pod": "sample-app-7d8f9dc9dc-nn57s"
+          },
+          "value": [
+            1796278470.957,
+            "1"
+          ]
+        }
+      ],
+      "sampleTarget": {
+        "discoveredLabels": {
+          "__address__": "192.168.39.212:3010",
+          "__meta_kubernetes_namespace": "udp-demo-service-000000-dev",
+          "__meta_kubernetes_pod_annotation_cni_projectcalico_org_containerID": "d0b9109d91eb78cec7b207fe092e007e6bdf59f90b4ab91aad43a91dc30e635d",
+          "__meta_kubernetes_pod_annotation_cni_projectcalico_org_podIP": "192.168.39.212/32",
+          "__meta_kubernetes_pod_annotation_cni_projectcalico_org_podIPs": "192.168.39.212/32",
+          "__meta_kubernetes_pod_annotation_kubectl_kubernetes_io_restartedAt": "2026-12-03T06:10:44Z",
+          "__meta_kubernetes_pod_annotation_prometheus_io_path": "/metrics",
+          "__meta_kubernetes_pod_annotation_prometheus_io_port": "3010",
+          "__meta_kubernetes_pod_annotation_prometheus_io_scrape": "true",
+          "__meta_kubernetes_pod_annotationpresent_cni_projectcalico_org_containerID": "true",
+          "__meta_kubernetes_pod_annotationpresent_cni_projectcalico_org_podIP": "true",
+          "__meta_kubernetes_pod_annotationpresent_cni_projectcalico_org_podIPs": "true",
+          "__meta_kubernetes_pod_annotationpresent_kubectl_kubernetes_io_restartedAt": "true",
+          "__meta_kubernetes_pod_annotationpresent_prometheus_io_path": "true",
+          "__meta_kubernetes_pod_annotationpresent_prometheus_io_port": "true",
+          "__meta_kubernetes_pod_annotationpresent_prometheus_io_scrape": "true",
+          "__meta_kubernetes_pod_container_id": "containerd://91b99daccd189ebfac58a3a465fa1d218b2d36358fec6e69488ace96162c730f",
+          "__meta_kubernetes_pod_container_image": "udp/sample-app:local",
+          "__meta_kubernetes_pod_container_init": "false",
+          "__meta_kubernetes_pod_container_name": "sample-app",
+          "__meta_kubernetes_pod_container_port_name": "http",
+          "__meta_kubernetes_pod_container_port_number": "3010",
+          "__meta_kubernetes_pod_container_port_protocol": "TCP",
+          "__meta_kubernetes_pod_controller_kind": "ReplicaSet",
+          "__meta_kubernetes_pod_controller_name": "sample-app-7d8f9dc9dc",
+          "__meta_kubernetes_pod_host_ip": "172.18.0.2",
+          "__meta_kubernetes_pod_ip": "192.168.39.212",
+          "__meta_kubernetes_pod_label_app_kubernetes_io_name": "sample-app",
+          "__meta_kubernetes_pod_label_app_kubernetes_io_version": "local",
+          "__meta_kubernetes_pod_label_pod_template_hash": "7d8f9dc9dc",
+          "__meta_kubernetes_pod_labelpresent_app_kubernetes_io_name": "true",
+          "__meta_kubernetes_pod_labelpresent_app_kubernetes_io_version": "true",
+          "__meta_kubernetes_pod_labelpresent_pod_template_hash": "true",
+          "__meta_kubernetes_pod_name": "sample-app-7d8f9dc9dc-nn57s",
+          "__meta_kubernetes_pod_node_name": "udp-calico-control-plane",
+          "__meta_kubernetes_pod_phase": "Running",
+          "__meta_kubernetes_pod_ready": "true",
+          "__meta_kubernetes_pod_uid": "b99059a7-1957-4a82-901e-8d0738fa2c02",
+          "__metrics_path__": "/metrics",
+          "__scheme__": "http",
+          "__scrape_interval__": "15s",
+          "__scrape_timeout__": "10s",
+          "job": "podMonitor/udp-system/sample-app/0"
+        },
+        "labels": {
+          "container": "sample-app",
+          "endpoint": "http",
+          "instance": "192.168.39.212:3010",
+          "job": "udp-system/sample-app",
+          "namespace": "udp-demo-service-000000-dev",
+          "pod": "sample-app-7d8f9dc9dc-nn57s"
+        },
+        "scrapePool": "podMonitor/udp-system/sample-app/0",
+        "scrapeUrl": "http://192.168.39.212:3010/metrics",
+        "globalUrl": "http://192.168.39.212:3010/metrics",
+        "lastError": "",
+        "lastScrape": "2026-12-03T06:14:23.365939163Z",
+        "lastScrapeDuration": 0.002377154,
+        "health": "up",
+        "scrapeInterval": "15s",
+        "scrapeTimeout": "10s"
+      }
+    },
+    "redPreLoad": {
+      "start": "2026-12-03T05:14:00.000Z",
+      "points": 61,
+      "nonNull": [
+        {
+          "workload": "sample-app",
+          "requestRate": 1,
+          "errorRatio": 1,
+          "latencyP99Ms": 1
+        }
+      ]
+    },
+    "phases": {
+      "baseline": {
+        "startMs": 1796278471102,
+        "endMs": 1796278651595
+      },
+      "fault": {
+        "startMs": 1796278651642,
+        "endMs": 1796278832436
+      }
+    },
+    "loadSummaries": {
+      "baseline": {
+        "bases": [
+          "http://127.0.0.1:3010"
+        ],
+        "rps": 20,
+        "durationSeconds": 180,
+        "sent": 3600,
+        "achievedRps": 20.005212827435567,
+        "maxInFlight": 1,
+        "byStatus": {
+          "200": 3600
+        },
+        "latencyMs": {
+          "p50": 1.8108339999998861,
+          "p90": 2.217828000008012,
+          "p99": 3.446523000020534
+        }
+      },
+      "fault": {
+        "bases": [
+          "http://127.0.0.1:3010"
+        ],
+        "rps": 20,
+        "durationSeconds": 180,
+        "sent": 3600,
+        "achievedRps": 19.971939453140006,
+        "maxInFlight": 6,
+        "byStatus": {
+          "200": 2302,
+          "500": 1298
+        },
+        "latencyMs": {
+          "p50": 301.66916499999934,
+          "p90": 302.4984289999993,
+          "p99": 303.4767400000055
+        }
+      }
+    },
+    "chaosAttempts": {
+      "/error-rate?p=0.5&scope=shared": 1,
+      "/latency?ms=300&rampSeconds=0&scope=shared": 1,
+      "/reset": 1
+    },
+    "idleStartMs": 1796278832442,
+    "upAtQuery": [
+      {
+        "metric": {
+          "__name__": "up",
+          "container": "sample-app",
+          "endpoint": "http",
+          "instance": "192.168.39.213:3010",
+          "job": "udp-system/sample-app",
+          "namespace": "udp-demo-service-000000-dev",
+          "pod": "sample-app-7d8f9dc9dc-skmzr"
+        },
+        "value": [
+          1796279132.601,
+          "1"
+        ]
+      },
+      {
+        "metric": {
+          "__name__": "up",
+          "container": "sample-app",
+          "endpoint": "http",
+          "instance": "192.168.39.212:3010",
+          "job": "udp-system/sample-app",
+          "namespace": "udp-demo-service-000000-dev",
+          "pod": "sample-app-7d8f9dc9dc-nn57s"
+        },
+        "value": [
+          1796279132.601,
+          "1"
+        ]
+      }
+    ],
+    "red": {
+      "environmentId": "c81f7a50-d5b1-41b8-88fa-35c5fc05ead3",
+      "range": "1h",
+      "stepSeconds": 60,
+      "start": "2026-12-03T05:25:00.000Z",
+      "points": 61,
+      "source": {
+        "providerId": "prometheus",
+        "tool": "monitoring:prometheus-grafana"
+      },
+      "console": {
+        "kind": "portForward",
+        "app": "grafana",
+        "command": "kubectl -n udp-system port-forward svc/udp-prometheus-grafana 3000:80",
+        "localUrl": "http://localhost:3000"
+      },
+      "workloads": [
+        {
+          "workload": "sample-app",
+          "requestRate": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            5.3207194444444434,
+            9.688888888888888,
+            19.999999999999996,
+            19.999999999999996,
+            19.644594444444444,
+            19.977777777777774,
+            20.02222222222222,
+            10.644444444444442,
+            0,
+            0,
+            0,
+            0
+          ],
+          "errorRatio": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            0,
+            0,
+            0,
+            0,
+            0.1549838278949793,
+            0.3548387096774194,
+            0.3729189789123197,
+            0.37160751565762007,
+            null,
+            null,
+            null,
+            null
+          ],
+          "latencyP99Ms": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            4.95,
+            4.95,
+            4.95,
+            4.95,
+            492.4316240121162,
+            496.43253968253964,
+            496.4302694136291,
+            496.44658753709206,
+            null,
+            null,
+            null,
+            null
+          ]
+        }
+      ]
+    },
+    "hand": {
+      "queries": {
+        "requestRate": "sum(rate(http_server_request_duration_seconds_count{service_name=\"sample-app\", namespace=\"udp-demo-service-000000-dev\", ff=\"\"}[60s]))",
+        "errorRatio": "(sum(rate(http_server_request_duration_seconds_count{service_name=\"sample-app\", namespace=\"udp-demo-service-000000-dev\", ff=\"\", http_response_status_code=~\"5..\"}[60s])) or 0 * sum(rate(http_server_request_duration_seconds_count{service_name=\"sample-app\", namespace=\"udp-demo-service-000000-dev\", ff=\"\"}[60s]))) / sum(rate(http_server_request_duration_seconds_count{service_name=\"sample-app\", namespace=\"udp-demo-service-000000-dev\", ff=\"\"}[60s]))",
+        "latencyP99Ms": "histogram_quantile(0.99, sum by (le) (rate(http_server_request_duration_seconds_bucket{service_name=\"sample-app\", namespace=\"udp-demo-service-000000-dev\", ff=\"\"}[60s]))) * 1000"
+      },
+      "series": {
+        "requestRate": [
+          [
+            1796278440,
+            5.3207194444444434
+          ],
+          [
+            1796278500,
+            9.688888888888888
+          ],
+          [
+            1796278560,
+            19.999999999999996
+          ],
+          [
+            1796278620,
+            19.999999999999996
+          ],
+          [
+            1796278680,
+            19.644594444444444
+          ],
+          [
+            1796278740,
+            19.977777777777774
+          ],
+          [
+            1796278800,
+            20.02222222222222
+          ],
+          [
+            1796278860,
+            10.644444444444442
+          ],
+          [
+            1796278920,
+            0
+          ],
+          [
+            1796278980,
+            0
+          ],
+          [
+            1796279040,
+            0
+          ],
+          [
+            1796279100,
+            0
+          ]
+        ],
+        "errorRatio": [
+          [
+            1796278440,
+            0
+          ],
+          [
+            1796278500,
+            0
+          ],
+          [
+            1796278560,
+            0
+          ],
+          [
+            1796278620,
+            0
+          ],
+          [
+            1796278680,
+            0.1549838278949793
+          ],
+          [
+            1796278740,
+            0.3548387096774194
+          ],
+          [
+            1796278800,
+            0.3729189789123197
+          ],
+          [
+            1796278860,
+            0.37160751565762007
+          ],
+          [
+            1796278920,
+            null
+          ],
+          [
+            1796278980,
+            null
+          ],
+          [
+            1796279040,
+            null
+          ],
+          [
+            1796279100,
+            null
+          ]
+        ],
+        "latencyP99Ms": [
+          [
+            1796278440,
+            4.95
+          ],
+          [
+            1796278500,
+            4.95
+          ],
+          [
+            1796278560,
+            4.95
+          ],
+          [
+            1796278620,
+            4.95
+          ],
+          [
+            1796278680,
+            492.4316240121162
+          ],
+          [
+            1796278740,
+            496.43253968253964
+          ],
+          [
+            1796278800,
+            496.4302694136291
+          ],
+          [
+            1796278860,
+            496.44658753709206
+          ],
+          [
+            1796278920,
+            null
+          ],
+          [
+            1796278980,
+            null
+          ],
+          [
+            1796279040,
+            null
+          ],
+          [
+            1796279100,
+            null
+          ]
+        ]
+      }
+    },
+    "comparison": {
+      "requestRate": {
+        "matched": 61,
+        "shifted": 0,
+        "unexplained": [],
+        "maxAbsDiff": 0,
+        "nonNullRed": 12,
+        "points": 61
+      },
+      "errorRatio": {
+        "matched": 61,
+        "shifted": 0,
+        "unexplained": [],
+        "maxAbsDiff": 0,
+        "nonNullRed": 8,
+        "points": 61
+      },
+      "latencyP99Ms": {
+        "matched": 61,
+        "shifted": 0,
+        "unexplained": [],
+        "maxAbsDiff": 0,
+        "nonNullRed": 8,
+        "points": 61
+      }
+    },
+    "verdict": {
+      "pointMatch": true,
+      "trafficTruth": true,
+      "gapIsNull": true,
+      "grafanaPortForward": true,
+      "proxyServiceReal": true
+    },
+    "grafana": {
+      "command": "kubectl -n udp-system port-forward svc/udp-prometheus-grafana 3000:80",
+      "health": {
+        "database": "ok",
+        "version": "11.2.1",
+        "commit": "6291d0d71414b7ad982a9a5f5e7f0e13a4a42cba"
+      }
+    },
+    "proxyService": {
+      "udpSystem": 200,
+      "outside": 403
+    },
+    "cleanupErrors": []
+  }
+}

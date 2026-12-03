@@ -152,6 +152,9 @@ importers:
         specifier: ^3.23.8
         version: 3.25.76
     devDependencies:
+      '@udp/experiments':
+        specifier: workspace:*
+        version: link:../packages/experiments
       '@udp/http':
         specifier: workspace:*
         version: link:../packages/http
