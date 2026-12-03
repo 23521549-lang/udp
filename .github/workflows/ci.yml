@@ -207,11 +207,11 @@ jobs:
         with:
           go-version: "1.26.11"
       - name: "envtest up (API server thật cho test:real-db)"
-        if: env.DATABASE_URL_DIRECT !=<redacted>
+        if: env.DATABASE_URL_DIRECT != ''
         timeout-minutes: 10
         run: bash deploy/envtest/up.sh
       - name: "pnpm test:real-db — I24-cluster trên API server thật + database scratch"
-        if: env.DATABASE_URL_DIRECT !=<redacted>
+        if: env.DATABASE_URL_DIRECT != ''
         timeout-minutes: 15
         env:
           UDP_I24_RAW_OUT: ${{ github.workspace }}/docs/measurements/raw/I24-ci.json
