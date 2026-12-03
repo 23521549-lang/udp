@@ -607,6 +607,52 @@ jobs:
         if: failure()
         run: pnpm --filter @udp/deploy diagnose
 
+  cluster-metrics:
+    # Chương trình cụm kind + Prometheus thật (mảnh 0): cụm Calico riêng + metrics-server + stack UDP +
+    # Prometheus của domain Monitoring (kube-prometheus-stack ở udp-system) + workload §7.4. Job `kind`
+    # cũ giữ nguyên; cụm này tên riêng (udp-calico) và config riêng (cluster-calico.yaml).
+    name: cluster-metrics — cụm Calico, Prometheus domain, cổng mảnh 0
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: dọn đĩa runner
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: helm/kind-action@v1
+        with:
+          install_only: true
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.16.3
+      - name: dựng cụm đo Calico
+        timeout-minutes: 50
+        run: pnpm --filter @udp/deploy kind-up-calico
+      - name: cổng mảnh 0 — node ok, up = 1, chuỗi §7.4
+        timeout-minutes: 25
+        env:
+          UDP_E2E_KUBE_CONTEXT: kind-udp-calico
+        run: pnpm --filter @udp/deploy e2e:cluster
+      - name: kết quả mảnh 0
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cluster-m0-${{ github.run_id }}
+          path: docs/measurements/raw/cluster-m0-*.json
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: chẩn đoán cụm đo
+        if: failure()
+        run: |
+          kubectl --context kind-udp-calico get pods -A -o wide || true
+          kubectl --context kind-udp-calico get events -A --sort-by=.lastTimestamp || true
+          kubectl --context kind-udp-calico describe pods -n udp-system || true
+
   vm:
     # [Plan #52 QĐ-11] Diễn tập máy ảo công khai (Oracle Always Free) trên runner: CHÍNH `bootstrap.sh` (k3s,
     # cert-manager, Docker, Node — thứ đã có thì bỏ qua), CHÍNH `release.sh` (build image, nạp vào k3s, bản phát

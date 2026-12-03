@@ -1,0 +1,29 @@
+# Giá trị kube-prometheus-stack cho cụm đo (release udp-prometheus, namespace udp-system) — soi theo
+# values mà adapter monitoring:prometheus-grafana sinh (retention + storage PVC + Grafana bật), cộng
+# giới hạn tài nguyên cho runner. Mật khẩu admin Grafana KHÔNG ở đây: script dựng cụm sinh ngẫu nhiên
+# cho từng lượt và truyền qua tệp tạm quyền 0600.
+prometheus:
+  prometheusSpec:
+    retention: 2d
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          resources:
+            requests:
+              storage: 2Gi
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        memory: 768Mi
+grafana:
+  enabled: true
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 256Mi
+alertmanager:
+  enabled: false

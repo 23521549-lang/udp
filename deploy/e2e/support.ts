@@ -12,6 +12,10 @@ import { HOST_PORTS, KUBE_CONTEXT } from "../src/cluster.js";
 export const PORTAL = `http://127.0.0.1:${String(HOST_PORTS.portal)}`;
 export const FLAG_SERVICE = `http://127.0.0.1:${String(HOST_PORTS.flagService)}`;
 
+/** Context kubectl của cụm đang đo — cụm Calico của chương trình đo ghi đè bằng env, mặc định cụm kind cũ */
+export const E2E_KUBE_CONTEXT =
+  process.env["UDP_E2E_KUBE_CONTEXT"] ?? KUBE_CONTEXT;
+
 export interface Session {
   cookie: string;
   csrf: string;
@@ -154,15 +158,16 @@ export function openStream(sdkKey: string): SseStream {
 export function promQuery(
   namespace: string,
   query: string,
+  service = "prometheus:9090",
 ): { metric: Record<string, string>; value: [number, string] }[] {
   const raw = execFileSync(
     "kubectl",
     [
       "--context",
-      KUBE_CONTEXT,
+      E2E_KUBE_CONTEXT,
       "get",
       "--raw",
-      `/api/v1/namespaces/${namespace}/services/prometheus:9090/proxy/api/v1/query?query=${encodeURIComponent(query)}`,
+      `/api/v1/namespaces/${namespace}/services/${service}/proxy/api/v1/query?query=${encodeURIComponent(query)}`,
     ],
     { encoding: "utf8" },
   );

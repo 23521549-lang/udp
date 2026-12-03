@@ -109,6 +109,26 @@ describe("CI (§13.5)", () => {
     expect(diagnose?.if).toBe("failure()");
   });
 
+  it("cluster-metrics: dựng cụm Calico rồi mới cổng mảnh 0; raw lên artifact kể cả khi đỏ", () => {
+    const metrics = job("cluster-metrics");
+    expect(metrics.if).toBeUndefined();
+    const up = indexOfRun(metrics, "kind-up-calico");
+    const gate = indexOfRun(metrics, "e2e:cluster");
+    expect(up).toBeGreaterThan(-1);
+    expect(gate).toBeGreaterThan(up);
+    const upload = metrics.steps.find((s) =>
+      s.uses?.startsWith("actions/upload-artifact"),
+    );
+    expect(upload?.if).toBe("always()");
+    expect(upload?.with?.["path"]).toBe(
+      "docs/measurements/raw/cluster-m0-*.json",
+    );
+    const diagnose = metrics.steps.find((s) =>
+      s.run?.includes("kind-udp-calico get pods"),
+    );
+    expect(diagnose?.if).toBe("failure()");
+  });
+
   it("portal-demo: build bản xem thử, cài Chromium, rồi mới chụp; ảnh chụp lên artifact kể cả khi đỏ (Plan #53 QĐ-11)", () => {
     const demo = job("portal-demo");
     expect(demo.if).toBeUndefined();
