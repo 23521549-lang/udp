@@ -21,7 +21,12 @@
 //     (mỗi lượt một fixture riêng) cho 10 mẫu mỗi số như bảng SAU tháng 9;
 //   - thời gian transaction bằng `max(now() - xact_start)` trên
 //     `pg_stat_activity`, lấy mẫu mỗi 40 ms từ MỘT kết nối `pg` riêng
-//     (xoá `sslmode`, `ssl: {rejectUnauthorized: false}`);
+//     (xoá `sslmode`, `ssl: {rejectUnauthorized: false}`); tick bị bỏ khi
+//     một mẫu đang chạy nên nhịp hiệu dụng là max(40 ms, RTT) — sửa
+//     03/12/2026 sau lượt đo đầu (run 47094181309) chết ở trần 15 phút vì
+//     bản đầu xếp hàng truy vấn chồng nhau khi RTT 56,6 ms > 40 ms, hàng
+//     đợi phình vô hạn trên một kết nối; nhịp hiệu dụng + RTT mẫu ghi vào
+//     raw để người đọc thấy mật độ lấy mẫu thật;
 //   - khẳng định cơ học chạy kèm phép đo và ghi vào raw: byte SQL đúng trần,
 //     5 PUT đều 200, mỗi PUT đúng 10 dòng outbox `segment.updated`, bộ lấy
 //     mẫu thấy transaction trong cửa sổ mỗi PUT, histogram có mẫu,
@@ -84,6 +89,10 @@ interface PutSample {
   eventLoopMeanMs: number;
   outboxRows: number;
   samplerSamples: number;
+  /** Nhịp lấy mẫu hiệu dụng của cửa sổ (callMs / số mẫu hoàn thành) */
+  samplerCadenceMs: number;
+  /** Trung vị thời gian một truy vấn mẫu (RTT của kết nối lấy mẫu) */
+  samplerRttMedianMs: number;
   status: number;
 }
 
@@ -91,6 +100,8 @@ interface FlagSample {
   txMs: number;
   callMs: number;
   samplerSamples: number;
+  samplerCadenceMs: number;
+  samplerRttMedianMs: number;
   status: number;
 }
 
@@ -116,11 +127,23 @@ interface Assertions {
  * Database scratch chỉ phục vụ lượt đo nên transaction già nhất trong cửa
  * sổ một lần gọi là transaction của lần gọi đó; thời gian cả lần gọi ghi
  * kèm làm chặn trên đối chiếu (hàng (a') của bảng gốc).
+ *
+ * Không bao giờ có quá một truy vấn mẫu đang chạy: tick đến khi một mẫu
+ * chưa xong thì bỏ tick đó (nhịp hiệu dụng = max(40 ms, RTT)). Một `pg`
+ * Client xếp hàng FIFO mọi truy vấn chồng nhau, nên bản đầu — tick không
+ * chờ mẫu trước — phình hàng đợi vô hạn khi RTT > 40 ms và mẫu cuối sau
+ * mỗi lần gọi phải xả hết hàng đợi trong lúc interval vẫn thêm truy vấn:
+ * lượt đo đầu (run 47094181309, RTT 56,6 ms) chết ở trần 15 phút. Mật độ
+ * lấy mẫu thật (nhịp hiệu dụng + RTT mẫu) ghi vào raw thay vì giả định
+ * đúng 40 ms.
  */
 class TxSampler {
   private client: Client | null = null;
   private timer: NodeJS.Timeout | null = null;
   private agesMs: number[] = [];
+  private inFlight: Promise<void> | null = null;
+  private completedSamples = 0;
+  private sampleDurationsMs: number[] = [];
 
   async connect(): Promise<void> {
     const url = new URL(env.DATABASE_URL_S2);
@@ -137,26 +160,53 @@ class TxSampler {
     await this.client.connect();
   }
 
-  private async sampleOnce(): Promise<void> {
-    if (this.client === null) return;
-    const res = await this.client.query<{ age: string | null }>(
-      `SELECT max(extract(epoch from (now() - xact_start))) AS age
-         FROM pg_stat_activity
-        WHERE xact_start IS NOT NULL
-          AND pid <> pg_backend_pid()
-          AND datname = current_database()`,
-    );
-    const age = res.rows[0]?.age;
-    if (age !== null && age !== undefined) {
-      this.agesMs.push(Number(age) * 1000);
-    }
+  /**
+   * Một mẫu. Đang có mẫu chạy thì trả chính promise đó thay vì xếp thêm
+   * truy vấn vào hàng đợi của Client — đây là chốt chống phình hàng đợi.
+   */
+  private sampleOnce(): Promise<void> {
+    if (this.inFlight !== null) return this.inFlight;
+    const run = (async (): Promise<void> => {
+      if (this.client === null) return;
+      const t0 = performance.now();
+      const res = await this.client.query<{ age: string | null }>(
+        `SELECT max(extract(epoch from (now() - xact_start))) AS age
+           FROM pg_stat_activity
+          WHERE xact_start IS NOT NULL
+            AND pid <> pg_backend_pid()
+            AND datname = current_database()`,
+      );
+      this.completedSamples += 1;
+      this.sampleDurationsMs.push(performance.now() - t0);
+      const age = res.rows[0]?.age;
+      if (age !== null && age !== undefined) {
+        this.agesMs.push(Number(age) * 1000);
+      }
+    })();
+    this.inFlight = run;
+    void run.finally(() => {
+      if (this.inFlight === run) this.inFlight = null;
+    });
+    return run;
   }
 
   /** Chạy `fn` trong cửa sổ lấy mẫu; trả thời gian cả lần gọi + tuổi transaction lớn nhất thấy được */
-  async measure<T>(
-    fn: () => Promise<T>,
-  ): Promise<{ value: T; callMs: number; txMs: number; samples: number }> {
+  async measure<T>(fn: () => Promise<T>): Promise<{
+    value: T;
+    callMs: number;
+    txMs: number;
+    samples: number;
+    cadenceMs: number;
+    sampleRttMedianMs: number;
+  }> {
+    // Mẫu sót từ cửa sổ trước (fn ném lỗi) phải xong trước khi xoá bộ đếm,
+    // không thì nó ghi tuổi vào cửa sổ này.
+    if (this.inFlight !== null) {
+      await this.inFlight.catch(() => undefined);
+    }
     this.agesMs = [];
+    this.completedSamples = 0;
+    this.sampleDurationsMs = [];
     const tick = (): void => {
       void this.sampleOnce().catch(() => {
         // Một mẫu hụt (kết nối bận) không được giết phép đo; số mẫu ghi vào
@@ -170,11 +220,29 @@ class TxSampler {
     try {
       const value = await fn();
       const callMs = performance.now() - t0;
-      // Một mẫu cuối ngay sau khi lần gọi xong: transaction vừa commit thì
-      // mẫu này không thấy nữa, nhưng nó khép cửa sổ sát nhất có thể.
+      clearInterval(timer);
+      // Mẫu đang chạy dở bắt đầu trong cửa sổ: chờ nó xong rồi lấy một mẫu
+      // cuối khép cửa sổ sát nhất có thể. Hàng đợi tối đa một truy vấn nên
+      // đoạn chờ này bị chặn bởi ~2 RTT, không tăng dần theo số mẫu.
+      if (this.inFlight !== null) {
+        await this.inFlight.catch(() => undefined);
+      }
       await this.sampleOnce().catch(() => undefined);
       const txMs = this.agesMs.length > 0 ? Math.max(...this.agesMs) : 0;
-      return { value, callMs, txMs, samples: this.agesMs.length };
+      const cadenceMs =
+        this.completedSamples > 0 ? callMs / this.completedSamples : 0;
+      const sampleRttMedianMs =
+        this.sampleDurationsMs.length > 0
+          ? summarize(this.sampleDurationsMs).p50
+          : 0;
+      return {
+        value,
+        callMs,
+        txMs,
+        samples: this.agesMs.length,
+        cadenceMs,
+        sampleRttMedianMs,
+      };
     } finally {
       clearInterval(timer);
       this.timer = null;
@@ -328,6 +396,8 @@ async function runRound(roundIndex: number): Promise<{
       eventLoopMeanMs: round(histogram.mean / 1e6, 1),
       outboxRows: outbox.rows,
       samplerSamples: measured.samples,
+      samplerCadenceMs: round(measured.cadenceMs, 1),
+      samplerRttMedianMs: round(measured.sampleRttMedianMs, 1),
       status: res.status,
     });
     console.log(
@@ -359,6 +429,8 @@ async function runRound(roundIndex: number): Promise<{
       txMs: round(measured.txMs, 1),
       callMs: round(measured.callMs, 1),
       samplerSamples: measured.samples,
+      samplerCadenceMs: round(measured.cadenceMs, 1),
+      samplerRttMedianMs: round(measured.sampleRttMedianMs, 1),
       status: measured.value.status,
     });
     console.log(
@@ -466,7 +538,7 @@ async function main(): Promise<void> {
       originalScript:
         "mất (bằng chứng tìm kiếm 02/12/2026); dựng lại theo công thức trường Lệnh của sổ nợ",
       txSampling:
-        "max(now() - xact_start) trên pg_stat_activity, kết nối pg riêng, mỗi 40 ms",
+        "max(now() - xact_start) trên pg_stat_activity, kết nối pg riêng, đích 40 ms, bỏ tick khi một mẫu đang chạy (nhịp hiệu dụng max(40 ms, RTT) ghi ở samplerCadenceMs từng phép đo; sửa 03/12/2026 sau run 47094181309)",
       eventLoop:
         "monitorEventLoopDelay({resolution: 5}) trong tiến trình app S2, reset mỗi PUT",
       putVariant:
