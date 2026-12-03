@@ -1640,20 +1640,21 @@ udp_openfeature` được — không 404 ở cả hai phía; (e) chốt duyệt 
 
 ## ci-github-green — CI xanh thật trên runner GitHub, trên PR rồi sau merge
 
-- **Vì sao nợ:** [Plan #63] Lượt CI đầu tiên của nhánh Plan #16–#62 (PR #1, run `37154337078`) đỏ bốn job; Plan #63
-  sửa năm gốc lỗi và thêm cổng cho từng loại, mọi cổng xanh **tại chỗ** (`@udp/deploy` 84 ô, ba cổng mới của
-  `design-lint`, `fixture-constants` 15 ô, typecheck sáu package). Nhưng "CI xanh" chỉ chứng minh được trên runner, và
-  chạy runner cần một lượt push — việc của chủ repo. Ba thứ chỉ runner đo được: (a) cả bộ test có hết trong trần 90
-  phút không (con số ~64 phút là **ước** từ số đo ở máy dev và một lượt bị cắt); (b) cụm `kind` và máy diễn tập `vm`
-  có lên và qua E2E không — lỗi kế tiếp sau một lỗi đã sửa chỉ lộ khi lỗi trước hết che nó; (c) những job chỉ có sau
-  merge (`build-smoke`, `Deploy`, lượt chạy tay của `toolchain.yml` và `publish-rehearsal.yml`).
+- **Vì sao VẪN nợ:** không còn — pha 2 đã đạt trên runner thật (02–03/12/2026, dưới đây).
+- **Đã đo (pha 2, 02–03/12/2026):** sáu ô `build-smoke` xanh 6/6 ở lượt `push` của `main` run `46874140985`
+  (02/12/2026, commit `095acac`); lượt chạy tay `publish-rehearsal.yml` xanh run `46915556072` (02/12/2026,
+  `workflow_dispatch` trên `main` `095acac`, version 0.1.0); lượt chạy tay `toolchain.yml` xanh run `47094192425`
+  (03/12/2026, trên nhánh `feat/toolchain-segment-cap` commit `909251c` — sau khi PR #24 làm mới 19 ghim toolchain
+  và 20 ghim chart; lượt toolchain ngày 02/12 run `46915542051` đỏ vì ghim `mysql-operator@2.3.0` hỏng và 19 mục
+  toolchain hết hạn, đúng gốc lỗi mà PR #24 sửa). Ba bằng chứng khớp tiêu chí pha 2 ở trường **Đạt** — **pha 2
+  ĐẠT**, mục này đóng.
 - **Tiến độ (21/10/2026, Plan #64):** pha 1 đã chạy ba lượt trên PR. Lượt `38879844829` (16/10, `46d6ed6`): 5 xanh,
   4 đỏ (`signing-e2e`, `kind`, `vm`, `test`) - bốn gốc lỗi sửa ở 64a-64d. Lượt `39024324636` (17/10, `340b316`):
   `check`, `python`, `i28`, `portal-demo`, `signing-e2e`, `kind` **xanh**; `test` đỏ vì catalog rỗng trên database
   scratch (64e), `vm` đỏ ở test sao lưu vì bồn nhận bị chặn event loop (64f). Bước `test:scratch` của lượt xanh duy
   nhất (`39019594153`) đo được 48m21s - dưới trần, xem `README.md`. Các lượt PR này chạy trên nhánh
   `p64-sua-loi-ci` (PR #2, đích `p61-dong-goi`); pha 1 của PR #1 xanh khi PR #2 xanh và được gộp vào. Phần sau bước
-  sao lưu của `vm` (khôi phục, đăng nhập lại) chưa từng chạy trên runner. **Cập nhật cùng ngày:** lượt `39506463646` (`9737605`) xanh cả 8 job của PR #2, gồm `vm` chạy trọn sao lưu, khôi phục, đăng nhập lại; ba lượt xanh của `test:scratch` đo 31m50s - 48m21s (`README.md`). **Pha 1 ĐẠT:** PR #2 gộp vào `p61-dong-goi` (`a1850d5`), lượt `pull_request` của PR #1 (`39581069691`) xanh cả 8 job, gồm phép thử NetworkPolicy trên kind và k3s (Plan #65). Còn pha 2 - cần chủ repo gộp PR #1 vào `main`.
+  sao lưu của `vm` (khôi phục, đăng nhập lại) chưa từng chạy trên runner. **Cập nhật cùng ngày:** lượt `39506463646` (`9737605`) xanh cả 8 job của PR #2, gồm `vm` chạy trọn sao lưu, khôi phục, đăng nhập lại; ba lượt xanh của `test:scratch` đo 31m50s - 48m21s (`README.md`). **Pha 1 ĐẠT:** PR #2 gộp vào `p61-dong-goi` (`a1850d5`), lượt `pull_request` của PR #1 (`39581069691`) xanh cả 8 job, gồm phép thử NetworkPolicy trên kind và k3s (Plan #65). Pha 2 đóng ở mục **Đã đo** trên đây (02–03/12/2026).
 - **Tiền đề:** quyền push lên `23521549-lang/udp`; secret của project Supabase CI đã nạp (đã có — job `test` của lượt
   đầu tạo và xoá được database scratch). Không cần tài khoản nào khác.
 - **Runbook:** hai pha, vì `workflow_dispatch` chỉ hiện khi tệp workflow nằm trên nhánh mặc định (`main` đang ở Plan
@@ -1672,9 +1673,11 @@ udp_openfeature` được — không 404 ở cả hai phía; (e) chốt duyệt 
 - **Đạt:** pha 1 — tám job của lượt PR kết thúc `success` (hoặc `skipped` đúng thiết kế), bước `test:scratch` dưới
   trần; pha 2 — sáu ô `build-smoke` xanh, hai lượt chạy tay xanh. **Không đạt:** job nào đỏ ⇒ đó là gốc lỗi kế tiếp:
   chẩn đoán từ log (job `kind`, `vm` tự in trạng thái cụm khi đỏ), sửa, thêm cổng cùng loại như Plan #63, rồi chạy
-  lại — không chạy lại cùng một commit cho tới khi xanh.
+  lại — không chạy lại cùng một commit cho tới khi xanh. **Kết quả:** pha 1 ĐẠT 21/10/2026 (xem **Tiến độ**); pha 2
+  ĐẠT 03/12/2026 (xem **Đã đo**).
 - **Tài nguyên:** runner GitHub miễn phí (repo public); một lượt đầy đủ ~1,5 giờ (`test` là đường dài nhất).
 - **Ảnh hưởng tới kết luận:** §13.5 nói "toàn bộ bộ test chạy mỗi push và mỗi PR", "build image, `kind` và E2E rút
-  gọn đã dựng" và §16 nói "dựng cụm, E2E rút gọn và E9 chỉ chạy được ở CI". Cả ba đúng về **cấu hình** và về các cổng
-  tại chỗ, chưa đúng về **kết quả** cho tới khi mục này xanh. Mục `sdk-publish-real` phụ thuộc nó: cổng phát hành đòi
-  `ci.yml` xanh trên đúng commit được tag.
+  gọn đã dựng" và §16 nói "dựng cụm, E2E rút gọn và E9 chỉ chạy được ở CI". Cả ba nay đúng cả về **kết quả** trên
+  runner: lượt `push` của `main` và các lượt PR xanh toàn bộ gồm `build-smoke`, `kind`, `vm` và `test:scratch` dưới
+  trần, hai lượt chạy tay `toolchain.yml` và `publish-rehearsal.yml` xanh (run ở mục **Đã đo**). Mục
+  `sdk-publish-real` từng phụ thuộc nó đã đóng riêng bằng lượt phát hành thật ngày 02/12/2026.
