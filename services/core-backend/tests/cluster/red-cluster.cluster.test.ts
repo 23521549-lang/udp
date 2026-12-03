@@ -1,7 +1,8 @@
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { env } from "@udp/config";
 import { k8sNamespaceFor } from "@udp/config/constants";
 import { createPrismaClient } from "@udp/db";
@@ -157,22 +158,41 @@ function portForward(args: string[]): ChildProcess {
 
 /** Một pha tải vòng mở của sample-app; tóm tắt JSON của script tải đi vào raw */
 function load(seconds: number): Record<string, unknown> {
-  const out = execFileSync(
-    "pnpm",
-    [
-      "--filter",
-      "@udp/sample-app",
-      "load",
-      "--base",
-      "http://127.0.0.1:3010",
-      "--rps",
-      String(RPS),
-      "--duration",
-      String(seconds),
-    ],
-    { cwd: ROOT, encoding: "utf8", timeout: (seconds + 90) * 1000 },
-  );
-  return JSON.parse(out) as Record<string, unknown>;
+  // pnpm in banner "> @udp/sample-app..." trước JSON của script tải nên stdout
+  // không parse trực tiếp được (CI vòng 3, run 47036404247): tóm tắt lấy qua
+  // --out, tệp do chính script ghi, không phụ thuộc định dạng stdout của pnpm.
+  const outFile = join(tmpdir(), `udp-cluster-m1-load-${randomUUID()}.json`);
+  try {
+    const out = execFileSync(
+      "pnpm",
+      [
+        "--filter",
+        "@udp/sample-app",
+        "load",
+        "--base",
+        "http://127.0.0.1:3010",
+        "--rps",
+        String(RPS),
+        "--duration",
+        String(seconds),
+        "--out",
+        outFile,
+      ],
+      { cwd: ROOT, encoding: "utf8", timeout: (seconds + 90) * 1000 },
+    );
+    try {
+      return JSON.parse(readFileSync(outFile, "utf8")) as Record<
+        string,
+        unknown
+      >;
+    } catch (err) {
+      throw new Error(
+        `tóm tắt tải không đọc được từ ${outFile}: ${String(err)}; stdout cuối: ${out.slice(-500)}`,
+      );
+    }
+  } finally {
+    rmSync(outFile, { force: true });
+  }
 }
 
 async function chaos(path: string): Promise<void> {
