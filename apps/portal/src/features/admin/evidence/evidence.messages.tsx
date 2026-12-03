@@ -170,6 +170,13 @@ export const evidenceMessages = defineMessages({
         proves:
           "Hai route thống kê trả p95 trong 500 ms khi bảng giờ có 864 000 hàng. Đo ở hình học CI: stale p95 136,6 ms, stats p95 158,4 ms, đạt.",
       },
+      "segment-cap-perf": {
+        title: "Đường ghi segment ở trần 4 MiB",
+        proves:
+          "Project 10 environment với một segment ở đúng trần 4 MiB: transaction của PUT segment dưới 10 s và của POST flag dưới 2 s (trung vị 10 mẫu) ở hình học triển khai.",
+        needs:
+          "Một lượt dispatch job measure trên database scratch cùng vùng; script đo là bản dựng lại theo công thức của sổ nợ.",
+      },
       "kyverno-crd": {
         title: "Policy admission hợp lệ theo CRD thật",
         proves:
@@ -445,6 +452,13 @@ export const evidenceMessages = defineMessages({
         title: "Stale flags at 864,000 statistic rows",
         proves:
           "Both statistics routes answer at p95 within 500 ms with 864,000 hourly rows. Measured at CI geometry: stale p95 136.6 ms, stats p95 158.4 ms, meets it.",
+      },
+      "segment-cap-perf": {
+        title: "Segment write path at the 4 MiB cap",
+        proves:
+          "A 10-environment project with one segment exactly at the 4 MiB cap: the segment PUT transaction stays under 10 s and the flag POST transaction under 2 s (median of 10 samples) at deployment geometry.",
+        needs:
+          "One dispatched measure job run on a same-region scratch database; the measurement script is rebuilt from the debt ledger formula.",
       },
       "kyverno-crd": {
         title: "Admission policy valid against the real CRD",
