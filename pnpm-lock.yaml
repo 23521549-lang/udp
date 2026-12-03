@@ -371,9 +371,6 @@ importers:
       '@udp/db':
         specifier: workspace:*
         version: link:../db
-      '@udp/deploy':
-        specifier: workspace:*
-        version: link:../../deploy
       '@udp/design-lint':
         specifier: workspace:*
         version: link:../design-lint
