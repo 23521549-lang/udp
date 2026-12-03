@@ -104,7 +104,9 @@ UDP_REAL_KUBE_API="$API" UDP_REAL_KUBE_CA="$CA" UDP_REAL_KUBE_TOKEN="$TOKEN" \
   UDP_KEK_V1="$UDP_KEK_V1" INTERNAL_SERVICE_SECRET="$INTERNAL_SERVICE_SECRET" \
   FLAG_SERVICE_URL="http://127.0.0.1:3002" CORE_BACKEND_URL="http://127.0.0.1:3001" \
   PROMETHEUS_URL="http://127.0.0.1:9090" CORS_ORIGIN="http://127.0.0.1:5173" \
-  pnpm --filter @udp/core-backend test:cluster -- "${TEST_FILES[@]}" 2>&1 | tee "$OUT"
+  # Không dấu phân cách `--`: pnpm chuyển nguyên văn nó vào vitest làm bộ lọc
+  # file mất tác dụng (run 47086751262: bước mảnh 1+2 chạy cả file mảnh 3).
+  pnpm --filter @udp/core-backend test:cluster "${TEST_FILES[@]}" 2>&1 | tee "$OUT"
 STATUS="${PIPESTATUS[0]}"
 set -e
 

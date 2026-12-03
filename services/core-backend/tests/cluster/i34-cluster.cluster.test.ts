@@ -26,7 +26,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
  * trong ngưỡng").
  *
  * Hình học đo: provider chạy trong pod (`packages/experiments/scripts/i34-pod.ts`
- * trên image `udp/sample-app`, mount qua ConfigMap) ở namespace env dev của
+ * trên image `udp/sample-app:local`, mount qua ConfigMap) ở namespace env dev của
  * seed, host trỏ qua Service trong cluster
  * (`flag-service.udp.svc.cluster.local:3002`) — có DNS và kube-proxy như sổ nợ
  * đòi. Đánh giá 20 lần/giây suốt thời gian đo, mỗi lần một dòng JSON trong log
@@ -464,8 +464,10 @@ spec:
     runAsUser: 1000
   containers:
     - name: ${POD_NAME}
-      image: udp/sample-app
-      imagePullPolicy: IfNotPresent
+      # Tag local là image kind load vào node (IMAGE_TAG ở deploy/src/cluster.ts);
+      # thiếu tag sẽ thành docker.io/...:latest và bị từ chối kéo (run 47086751262).
+      image: udp/sample-app:local
+      imagePullPolicy: Never
       command:
         - node
         - --import
