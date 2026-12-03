@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import {
   createRolloutInProgress,
   devEnvId,
@@ -9,6 +9,8 @@ import {
   ruleWeights,
   SEED_IDS,
   setFlagEnabled,
+  type Session,
+  startSampleTraffic,
   waitRolloutStatus,
 } from "./fixtures";
 
@@ -34,6 +36,20 @@ test("rollback rollout đang chạy bằng giao diện", async ({ page }) => {
     envId,
   );
 
+  const stopTraffic = await startSampleTraffic();
+  try {
+    await rollbackFlow(page, session, envId, configId);
+  } finally {
+    stopTraffic();
+  }
+});
+
+async function rollbackFlow(
+  page: Page,
+  session: Session,
+  envId: string,
+  configId: string,
+): Promise<void> {
   const rollout = await createRolloutInProgress(session, envId, configId);
   expect(rollout.currentTrafficPercentage).toBe(20);
 
@@ -83,4 +99,4 @@ test("rollback rollout đang chạy bằng giao diện", async ({ page }) => {
 
   // Lớp giao diện: trang chi tiết hiện trạng thái đã rollback.
   await expect(page.getByText("Đã rollback", { exact: true })).toBeVisible();
-});
+}

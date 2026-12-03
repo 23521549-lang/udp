@@ -216,7 +216,7 @@ export async function createRolloutInProgress(
     if (status === 201 && body.rollout !== undefined) {
       return waitRolloutStatus(session, body.rollout.id, "IN_PROGRESS");
     }
-    lastError = `tạo rollout → ${String(status)}`;
+    lastError = `tạo rollout → ${String(status)} ${JSON.stringify(body)}`;
     await new Promise((resolve) => setTimeout(resolve, 5_000));
   }
   throw new Error(`tạo rollout quá trần 180 s: ${lastError}`);
@@ -261,4 +261,57 @@ export async function loginUi(page: Page): Promise<void> {
   await page.getByLabel("Mật khẩu", { exact: true }).fill(SEED_DEV_PASSWORD);
   await page.getByRole("button", { name: "Đăng nhập" }).click();
   await page.waitForURL(/\/app\/home$/);
+}
+
+/**
+ * Bơm lưu lượng thật vào sample-app của cụm: probe pha 1 của tạo rollout đòi
+ * series HTTP của workload trong cửa sổ 300 s, và Service 3 cần đủ request hâm
+ * nóng (100) trước bậc đầu — cụm mới dựng không ai gọi sample-app nên không có
+ * series nào. Lưu lượng đi qua `kubectl port-forward` tới Service của sample-app
+ * (cùng đường Mảnh 2 chương trình cụm đã đo), POST `/api/checkout` với
+ * `x-user-id` xoay vòng để mỗi request đánh giá flag canary và gắn nhãn `ff`.
+ */
+export async function startSampleTraffic(): Promise<() => void> {
+  const { spawn } = await import("node:child_process");
+  const context = process.env["UDP_E2E_KUBE_CONTEXT"] ?? "kind-udp";
+  const forward = spawn(
+    "kubectl",
+    [
+      "--context",
+      context,
+      "-n",
+      "udp-demo-service-000000-dev",
+      "port-forward",
+      "svc/sample-app",
+      "13010:3010",
+    ],
+    { stdio: "ignore" },
+  );
+  const base = "http://127.0.0.1:13010";
+  const deadline = Date.now() + 60_000;
+  for (;;) {
+    try {
+      const res = await fetch(`${base}/healthz`);
+      if (res.ok) break;
+    } catch {
+      // port-forward chưa sẵn sàng
+    }
+    if (Date.now() > deadline) {
+      forward.kill();
+      throw new Error("port-forward tới sample-app không sẵn sàng trong 60 s");
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+  }
+  let n = 0;
+  const timer = setInterval(() => {
+    n += 1;
+    void fetch(`${base}/api/checkout`, {
+      method: "POST",
+      headers: { "x-user-id": `e2e-${String(n % 200)}` },
+    }).catch(() => undefined);
+  }, 100);
+  return () => {
+    clearInterval(timer);
+    forward.kill();
+  };
 }

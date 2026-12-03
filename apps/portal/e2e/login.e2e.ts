@@ -47,10 +47,17 @@ test("đăng nhập bằng tài khoản seed vào được trang chủ", async (
   await expect(page.getByRole("heading", { name: /Chào/ })).toBeVisible();
 
   // Lớp máy chủ: phiên cookie của trình duyệt đọc được danh tính của chính nó.
-  const me = await page.request.get("/api/v1/auth/me");
-  expect(me.status()).toBe(200);
-  const body = (await me.json()) as { user: { email: string } };
-  expect(body.user.email).toBe(SEED_OWNER_EMAIL);
+  // Fetch chạy TRONG trang (stack mạng của Chromium): cookie của cụm là Secure,
+  // stack Node của page.request không gửi cookie Secure qua http nên nhận 401 giả.
+  const me = await page.evaluate(async () => {
+    const res = await fetch("/api/v1/auth/me");
+    return {
+      status: res.status,
+      body: (await res.json()) as { user: { email: string } },
+    };
+  });
+  expect(me.status).toBe(200);
+  expect(me.body.user.email).toBe(SEED_OWNER_EMAIL);
 
   expect(consoleErrors, "không lỗi console").toEqual([]);
 });
