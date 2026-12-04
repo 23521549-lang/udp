@@ -785,8 +785,8 @@ adapter.
   đều nhận; token không có trong `JSON.stringify(access)` hay thông điệp lỗi ném ra;
   `deploy/kind/test-real.sh` grep đúng chuỗi token quản trị trong đầu ra của test và
   trong audit log của API server — không thấy (0 lần khớp).
-- **Đã đo (04/12/2026, CI run `47206647222`, commit `bec48f4`, envtest
-  `kube-apiserver` 1.35.x + database scratch Supabase; `raw/I24-20261204-0120.json`):**
+- **Đã đo (04/12/2026, CI, envtest `kube-apiserver` 1.35.x + database
+  scratch Supabase; raw của lượt verdict ở `docs/measurements/raw/I24-*.json`):**
   bộ `test:real-db` (`tests/real-db/`, job `test`) chạy luồng PROVISION đầy đủ trên
   database scratch với cluster là API server envtest thật (adapter ghi đè hai
   phương thức trỏ cluster vào envtest; `createClusterRuntime`, worker và route

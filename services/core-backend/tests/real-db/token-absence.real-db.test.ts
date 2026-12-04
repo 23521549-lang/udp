@@ -198,9 +198,6 @@ describe("I24-cluster: token vắng mặt trong database và log Service 1", () 
         AND c.data_type IN ('text', 'character varying', 'character', 'json', 'jsonb')`;
 
     writeRaw({
-      suite: "I24-cluster token absence (real-db)",
-      runId: process.env["GITHUB_RUN_ID"] ?? "local",
-      measuredAt: new Date().toISOString(),
       tokensIssued: tokenCount,
       needlesScanned: needles.length,
       columnsScanned: columns[0]?.n ?? 0,

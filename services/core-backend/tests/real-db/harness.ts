@@ -1,5 +1,9 @@
-import { randomUUID } from "node:crypto";
-import { writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { createHash, randomUUID } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
+import { cpus, freemem, platform, release, totalmem } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   IDENTITY_SERVICE_ACCOUNTS,
   type CloudAdapter,
@@ -391,9 +395,82 @@ export async function setupRealDb(): Promise<RealDbHarness> {
   };
 }
 
-/** Ghi raw bằng chứng (chỉ số đếm/số đo, không token) khi `UDP_I24_RAW_OUT` được đặt */
-export function writeRaw(raw: Record<string, unknown>): void {
+/**
+ * Ghi raw bằng chứng (chỉ số đếm/số đo, không token) khi `UDP_I24_RAW_OUT` được đặt — đúng vỏ
+ * chuẩn của mọi tệp `docs/measurements/raw/*.json` (`measurementEnvelopeSchema`): `experiment`,
+ * `at`, `environment` (commit + trạng thái nguồn + máy đo + hình học, cùng cách tính với
+ * `writeResult` của `@udp/experiments`), `complete`, `data`. Tệp thiếu vỏ bị cổng
+ * `measurements`/`evidence` từ chối — raw của lượt verdict phải qua được chính các cổng đó.
+ */
+export function writeRaw(data: Record<string, unknown>): void {
   const out = process.env["UDP_I24_RAW_OUT"];
   if (out === undefined || out === "") return;
-  writeFileSync(out, `${JSON.stringify(raw, null, 2)}\n`, "utf8");
+  const onCi = process.env["GITHUB_ACTIONS"] === "true";
+  const runId = process.env["GITHUB_RUN_ID"];
+  const body = {
+    experiment: "I24",
+    at: new Date().toISOString(),
+    environment: {
+      ...sourceState(),
+      node: process.version,
+      os: `${platform()} ${release()}`,
+      cpu: cpus()[0]?.model ?? "unknown",
+      cpuCount: cpus().length,
+      memoryGiB: gib(totalmem()),
+      freeMemoryGiB: gib(freemem()),
+      geometry: onCi
+        ? "CI runner (ubuntu-24.04) → API server envtest cùng máy + database scratch cùng vùng"
+        : "dev-box → API server envtest cùng máy + Postgres local",
+      ...(runId === undefined ? {} : { note: `CI-run-${runId}` }),
+    },
+    complete: true,
+    data,
+  };
+  writeFileSync(out, `${JSON.stringify(body, null, 2)}\n`, "utf8");
+}
+
+const gib = (bytes: number): number =>
+  Math.round((bytes / 1024 ** 3) * 10) / 10;
+
+function sourceState(): {
+  commit: string;
+  sourceDirty: boolean;
+  sourceDiffSha256: string;
+} {
+  const notSource = [":(exclude)docs", ":(exclude,glob)**/*.md"];
+  const git = (args: string[]): string =>
+    execFileSync("git", args, {
+      cwd: resolve(dirname(fileURLToPath(import.meta.url)), "../../../.."),
+      encoding: "utf8",
+      maxBuffer: 256 * 1024 * 1024,
+    });
+  const diff = git(["diff", "HEAD", "--binary", "--", ".", ...notSource]);
+  const untracked = git([
+    "ls-files",
+    "--others",
+    "--exclude-standard",
+    "--",
+    ".",
+    ...notSource,
+  ])
+    .split("\n")
+    .filter((f) => f.length > 0)
+    .sort();
+  const hash = createHash("sha256").update(diff);
+  for (const file of untracked) {
+    hash.update(`\0${file}\0`);
+    hash.update(
+      readFileSync(
+        join(
+          resolve(dirname(fileURLToPath(import.meta.url)), "../../../.."),
+          file,
+        ),
+      ),
+    );
+  }
+  return {
+    commit: git(["rev-parse", "HEAD"]).trim(),
+    sourceDirty: diff.length > 0 || untracked.length > 0,
+    sourceDiffSha256: hash.digest("hex"),
+  };
 }
