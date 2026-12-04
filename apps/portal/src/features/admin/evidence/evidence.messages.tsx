@@ -200,6 +200,11 @@ export const evidenceMessages = defineMessages({
         proves:
           "Provider trong pod vẫn đánh giá đúng giá trị cuối suốt 300 giây ngắt mạng bằng NetworkPolicy và 300 giây Service 2 bị scale về 0, thời gian stale nằm trong cửa sổ đã đăng ký và đánh giá hội tụ sau khi mạng thông lại.",
       },
+      "cluster-m4": {
+        title: "Nền Kyverno trên cụm có registry thật",
+        proves:
+          "Pod ở namespace environment kéo được image từ registry TLS của cụm và digest khớp registry, admission controller của Kyverno sẵn sàng với policy chữ ký image đúng trường, và pod thăm dò mang image chưa ký sinh vi phạm trong PolicyReport.",
+      },
     } satisfies Record<ExperimentId, ExperimentText>,
     charts: {
       e1: {
@@ -495,6 +500,11 @@ export const evidenceMessages = defineMessages({
         title: "Real network loss in the cluster keeps the last value",
         proves:
           "The in-pod provider keeps evaluating the last value through 300 seconds of NetworkPolicy egress loss and 300 seconds with Service 2 scaled to zero, stale stays inside the registered window, and evaluation converges once the network returns.",
+      },
+      "cluster-m4": {
+        title: "Kyverno foundation on a cluster with a real registry",
+        proves:
+          "A pod in an environment namespace pulls the image from the cluster TLS registry with a digest matching the registry, the Kyverno admission controller is ready with the image-signature policy carrying the right fields, and a probe pod with an unsigned image produces a PolicyReport violation.",
       },
     },
     charts: {

@@ -696,6 +696,67 @@ jobs:
           kubectl --context kind-udp-calico get events -A --sort-by=.lastTimestamp || true
           kubectl --context kind-udp-calico describe pods -n udp-system || true
 
+  cluster-kyverno:
+    # Chương trình cụm kind + Prometheus thật, Mảnh 4 (nền Job 2): cụm kind riêng udp-kyverno +
+    # registry zot TLS trên mạng kind (cả kubelet lẫn pod Kyverno gọi cùng chuỗi
+    # kind-registry:5000/...) + Kyverno Helm thật với policy sinh từ adapter sản phẩm. Cổng M4:
+    # pod env kéo được image và digest khớp registry; admission Ready + webhook + policy đọc lại
+    # đúng trường; pod thăm dò image chưa ký sinh vi phạm trong PolicyReport. Ký image thật là
+    # mảnh 5. Mật khẩu registry và khoá cosign sinh trong runner cho lượt này, mask trong log.
+    name: cluster-kyverno — cụm registry TLS, Kyverno thật, cổng mảnh 4
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      E2E: pnpm --filter @udp/core-backend exec tsx scripts/signing-e2e.ts
+    steps:
+      # Context `runner` không dùng được trong env cấp job — thư mục lượt đi qua GITHUB_ENV như signing-e2e
+      - name: thư mục lượt đo Kyverno
+        run: |
+          echo "UDP_KYVERNO_DIR=$RUNNER_TEMP/udp-kyverno" >> "$GITHUB_ENV"
+          echo "UDP_TMP=$RUNNER_TEMP/udp-kyverno/keys" >> "$GITHUB_ENV"
+      - name: dọn đĩa runner
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: helm/kind-action@v1
+        with:
+          install_only: true
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.16.3
+      - name: công cụ ký (cosign) như pipeline tải, kiểm sha256
+        run: |
+          mkdir -p "$UDP_TMP"
+          $E2E tools > "$RUNNER_TEMP/tools.sh"
+          bash -eu "$RUNNER_TEMP/tools.sh"
+      - name: dựng cụm đo Kyverno
+        timeout-minutes: 30
+        run: UDP_KYVERNO_COSIGN="$UDP_TMP/cosign" pnpm --filter @udp/deploy kind-up-kyverno
+      - name: cổng mảnh 4 — registry TLS, admission, policy, vi phạm PolicyReport
+        timeout-minutes: 20
+        run: pnpm --filter @udp/deploy e2e:kyverno
+      - name: kết quả mảnh 4
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cluster-m4-${{ github.run_id }}
+          path: docs/measurements/raw/cluster-m4-*.json
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: chẩn đoán cụm Kyverno
+        if: failure()
+        run: |
+          kubectl --context kind-udp-kyverno get pods -A -o wide || true
+          kubectl --context kind-udp-kyverno get policyreport -A -o yaml || true
+          kubectl --context kind-udp-kyverno get imagevalidatingpolicy -o yaml || true
+          kubectl --context kind-udp-kyverno logs deployment/kyverno-admission-controller -n udp-system --tail=200 || true
+          docker logs kind-registry || true
+
   vm:
     # [Plan #52 QĐ-11] Diễn tập máy ảo công khai (Oracle Always Free) trên runner: CHÍNH `bootstrap.sh` (k3s,
     # cert-manager, Docker, Node — thứ đã có thì bỏ qua), CHÍNH `release.sh` (build image, nạp vào k3s, bản phát
