@@ -581,7 +581,8 @@ adapter.
   driver sim) — **ĐẠT**. K3 xanh 16/16 step gồm K3@eip; K10a xanh 16/16 step;
   K1, K2, K4, K5, K6, K7, K8, K8b, K9, K10b, ô indeterminate, O-3 và 3 meta-test
   đều xanh, mỗi ô có lượt `PrismaLedger` thật (meta-test canh). Tổng thời gian
-  lưới 192,7 s; trần moto chốt 290 s (đo × 1,5, QĐ-23). Hai sửa discovery đi
+  lưới 192,7 s; trần moto chốt 560 s (số đo lớn nhất trong hai lượt CI 369 s ×
+  1,5, QĐ-23). Hai sửa discovery đi
   kèm, đều có probe + test đơn vị: EKS-native (`ListClusters`/`ListNodegroups`
   - `Describe*`) vì Moto không chỉ mục EKS vào tagging API, và EIP-native
     (`DescribeAddresses` + lọc tag, khử trùng theo id) vì Moto không chỉ mục

@@ -314,11 +314,12 @@ const motoDriver: Tier2Driver = {
   representativeStep: MOTO_REPRESENTATIVE_STEP,
   fixture: MOTO_FIXTURE,
   /**
-   * Trần chốt từ lượt verdict CI 04/12/2026 (run 47275001253): tổng thời gian
-   * lưới đo 192,7 s, trần = đo × 1,5 ≈ 290 s (QĐ-23). Trần thời gian không
+   * Trần chốt từ hai số đo CI 04/12/2026: lượt verdict (run 47275001253) tổng
+   * thời gian lưới 192,7 s, lượt sau (run 47351340525) 369 s trên runner chậm
+   * hơn — trần = số đo lớn nhất × 1,5 ≈ 560 s (QĐ-23). Trần thời gian không
    * phải ngưỡng verdict, nhưng meta-test vẫn đỏ khi vượt.
    */
-  timeCapMs: 290_000,
+  timeCapMs: 560_000,
   cellTimeoutMs: 600_000,
   fresh: async () => {
     const config = motoConfigFromEnv(process.env);
