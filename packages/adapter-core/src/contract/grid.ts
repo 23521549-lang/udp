@@ -169,6 +169,13 @@ export async function runFullProvision(args: {
   fence?: Fence;
 }): Promise<RunOutcome[]> {
   const outcomes: RunOutcome[] = [];
+  /**
+   * [I31] Tài nguyên pha trước đi vào `inherited` của pha sau, đúng đường sản
+   * phẩm (`provision.job` truyền `network` outcome). Adapter thật (planned)
+   * ném lỗi khi cha vắng trong prior (v4.11) — sim bỏ qua cha vắng nên thiếu
+   * sót này chỉ lộ khi lưới chạy adapter thật trên emulator.
+   */
+  let inherited: Record<string, CreatedResource> | undefined;
   for (const plan of plansOf(args.adapter, args.credential)) {
     const runner = new CloudAdapterRunner({
       ledger: args.ledger,
@@ -176,9 +183,12 @@ export async function runFullProvision(args: {
       observer: args.observer,
       sleep: () => Promise.resolve(),
     });
-    const outcome = await runner.run(plan);
+    const outcome = await runner.run(
+      inherited === undefined ? plan : { ...plan, inherited },
+    );
     outcomes.push(outcome);
     if (outcome.status !== "SUCCESS") break;
+    inherited = outcome.created;
   }
   return outcomes;
 }
