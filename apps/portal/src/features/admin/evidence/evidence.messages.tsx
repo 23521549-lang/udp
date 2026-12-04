@@ -149,6 +149,11 @@ export const evidenceMessages = defineMessages({
           "Bằng chứng chính của C3: giết tiến trình ở từng điểm của lưới K1–K10, đếm tài nguyên trùng, mồ côi, can thiệp tay.",
         needs: "LocalStack và các ô EKS trên AWS thật.",
       },
+      "I31-moto": {
+        title: "Lưới khôi phục K1–K10 trên emulator AWS (Moto)",
+        proves:
+          "Máy trạng thái khôi phục hội tụ ở cả mười điểm crash trên một hiện thực cloud độc lập: 50/51 ô xanh, K3 và K10a xanh ở mọi step, không tạo trùng và không tài nguyên mồ côi. Đo trên CI 04/12/2026, đạt.",
+      },
       E16: {
         title: "Ma trận drift, đối chứng Helm và Argo CD",
         proves:
@@ -436,6 +441,11 @@ export const evidenceMessages = defineMessages({
         proves:
           "The main C3 evidence: kill the process at every point of the K1–K10 grid, count duplicate and orphaned resources and manual fixes.",
         needs: "LocalStack, and the EKS cells on real AWS.",
+      },
+      "I31-moto": {
+        title: "K1–K10 recovery grid on the AWS emulator (Moto)",
+        proves:
+          "The recovery state machine converges at all ten crash points on an independent cloud implementation: 50/51 cells green, K3 and K10a green at every step, no duplicates and no orphaned resources. Measured on CI 04/12/2026, meets it.",
       },
       E16: {
         title: "Drift matrix against Helm and Argo CD",

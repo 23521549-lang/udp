@@ -20,7 +20,10 @@ import {
 import {
   DeleteClusterCommand,
   DescribeClusterCommand,
+  DescribeNodegroupCommand,
   EKSClient,
+  ListClustersCommand,
+  ListNodegroupsCommand,
 } from "@aws-sdk/client-eks";
 import { ElasticLoadBalancingV2Client } from "@aws-sdk/client-elastic-load-balancing-v2";
 import {
@@ -267,6 +270,23 @@ describe("đọc và xoá", () => {
   });
 });
 
+describe("endpoint tiêm được (T2 I31)", () => {
+  it("endpoint đặt ⇒ mọi client trỏ endpoint đó; không đặt ⇒ endpoint AWS thật", async () => {
+    const cred = credential();
+    const emu = awsClientsFor(cred, "ap-southeast-1", {
+      endpoint: "http://127.0.0.1:5000",
+    });
+    const epFn = emu.eks.config.endpoint;
+    expect(epFn).toBeDefined();
+    const ep = await epFn?.();
+    expect(ep?.hostname).toBe("127.0.0.1");
+    expect(ep?.port).toBe(5000);
+    const real = awsClientsFor(cred, "ap-southeast-1");
+    // Không đặt endpoint ⇒ config không mang endpoint: SDK tự phân giải AWS thật
+    expect(real.eks.config.endpoint).toBeUndefined();
+  });
+});
+
 describe("tra theo tag", () => {
   it("udp.key của kind IAM ⇒ chỉ quét IAM, không gọi API tag theo region", async () => {
     iam.on(ListRolesCommand).resolves({
@@ -290,7 +310,7 @@ describe("tra theo tag", () => {
     expect(tagging.commandCalls(GetResourcesCommand)).toHaveLength(0);
   });
 
-  it("đọc ĐỦ mọi trang; ARN lạ (không phải của UDP) bị bỏ", async () => {
+  it("đọc ĐỦ mọi trang; ARN lạ (không phải của UDP) bị bỏ; EKS lấy từ nguồn EKS-native", async () => {
     tagging
       .on(GetResourcesCommand)
       .resolvesOnce({
@@ -307,20 +327,176 @@ describe("tra theo tag", () => {
         PaginationToken: "",
         ResourceTagMappingList: [
           {
+            // tagging API cũng trả nodegroup — nguồn EKS-native là bản đúng, không đếm hai lần
             ResourceARN: "arn:aws:eks:ap-southeast-1:1:nodegroup/c/ng/uuid",
-            Tags: [],
+            Tags: [{ Key: "udp.project", Value: "p" }],
           },
         ],
       });
+    eks.on(ListClustersCommand).resolves({ clusters: ["c"] });
+    eks
+      .on(DescribeClusterCommand)
+      .resolves({ cluster: { name: "c", tags: {} } });
+    eks.on(ListNodegroupsCommand).resolves({ nodegroups: ["ng"] });
+    eks.on(DescribeNodegroupCommand).resolves({
+      nodegroup: { nodegroupName: "ng", tags: { "udp.project": "p" } },
+    });
+    iam.on(ListRolesCommand).resolves({ Roles: [] });
+    iam
+      .on(ListOpenIDConnectProvidersCommand)
+      .resolves({ OpenIDConnectProviderList: [] });
+    ec2.on(DescribeAddressesCommand).resolves({ Addresses: [] });
+    const found = await gateway().listByProject("p");
+    expect(found.map((r) => `${r.kind}:${r.id}`)).toEqual([
+      "vpc:vpc-1",
+      "nodegroup:c/ng",
+    ]);
+  });
+
+  it("udp.key của cluster ⇒ chỉ nguồn EKS-native, tagging API chưa thấy vẫn tìm được", async () => {
+    const key = "11111111-2222-3333-4444-555555555555:CLUSTER:cluster:cluster";
+    eks.on(ListClustersCommand).resolves({ clusters: ["udp-c"] });
+    eks.on(DescribeClusterCommand).resolves({
+      cluster: { name: "udp-c", tags: { "udp.key": key } },
+    });
+    eks.on(ListNodegroupsCommand).resolves({ nodegroups: [] });
+    const found = await gateway().findByTag("udp.key", key);
+    expect(found.map((r) => `${r.kind}:${r.id}`)).toEqual(["cluster:udp-c"]);
+    expect(tagging.commandCalls(GetResourcesCommand)).toHaveLength(0);
+  });
+
+  it("udp.key của nodegroup ⇒ ListNodegroups + DescribeNodegroup, đọc đủ trang cluster", async () => {
+    const key =
+      "11111111-2222-3333-4444-555555555555:CLUSTER:nodegroup:nodegroup-default";
+    eks
+      .on(ListClustersCommand)
+      .resolvesOnce({ clusters: ["cua-khach"], nextToken: "t2" })
+      .resolvesOnce({ clusters: ["udp-c"] });
+    eks
+      .on(DescribeClusterCommand, { name: "cua-khach" })
+      .resolves({ cluster: { name: "cua-khach", tags: {} } });
+    eks
+      .on(DescribeClusterCommand, { name: "udp-c" })
+      .resolves({ cluster: { name: "udp-c", tags: { "udp.key": "khac" } } });
+    eks
+      .on(ListNodegroupsCommand, { clusterName: "cua-khach" })
+      .resolves({ nodegroups: [] });
+    eks
+      .on(ListNodegroupsCommand, { clusterName: "udp-c" })
+      .resolves({ nodegroups: ["ng-default"] });
+    eks.on(DescribeNodegroupCommand).resolves({
+      nodegroup: { nodegroupName: "ng-default", tags: { "udp.key": key } },
+    });
+    const found = await gateway().findByTag("udp.key", key);
+    expect(found.map((r) => `${r.kind}:${r.id}`)).toEqual([
+      "nodegroup:udp-c/ng-default",
+    ]);
+    expect(tagging.commandCalls(GetResourcesCommand)).toHaveLength(0);
+  });
+
+  it("cluster bị xoá giữa chừng quét (Describe/ListNodegroups not-found) ⇒ bỏ qua, không vắng giả toàn bộ", async () => {
+    const key = "11111111-2222-3333-4444-555555555555:CLUSTER:cluster:cluster";
+    eks.on(ListClustersCommand).resolves({ clusters: ["da-xoa", "udp-c"] });
+    eks
+      .on(DescribeClusterCommand, { name: "da-xoa" })
+      .rejects(
+        Object.assign(new Error("x"), { name: "ResourceNotFoundException" }),
+      );
+    eks
+      .on(ListNodegroupsCommand, { clusterName: "da-xoa" })
+      .rejects(
+        Object.assign(new Error("x"), { name: "ResourceNotFoundException" }),
+      );
+    eks
+      .on(DescribeClusterCommand, { name: "udp-c" })
+      .resolves({ cluster: { name: "udp-c", tags: { "udp.key": key } } });
+    eks
+      .on(ListNodegroupsCommand, { clusterName: "udp-c" })
+      .resolves({ nodegroups: [] });
+    const found = await gateway().findByTag("udp.key", key);
+    expect(found.map((r) => r.id)).toEqual(["udp-c"]);
+  });
+
+  it("udp.key của elastic-ip ⇒ tagging API vắng vẫn thấy EIP qua DescribeAddresses", async () => {
+    const key = "11111111-2222-3333-4444-555555555555:NETWORK:elastic-ip:eip";
+    tagging.on(GetResourcesCommand).resolves({ ResourceTagMappingList: [] });
+    ec2.on(DescribeAddressesCommand).resolves({
+      Addresses: [
+        {
+          AllocationId: "eipalloc-1",
+          Tags: [{ Key: "udp.key", Value: key }],
+        },
+      ],
+    });
+    const found = await gateway().findByTag("udp.key", key);
+    expect(found.map((r) => `${r.kind}:${r.id}`)).toEqual([
+      "elastic-ip:eipalloc-1",
+    ]);
+  });
+
+  it("nhiều EIP ⇒ chỉ EIP mang đúng tag được trả, EIP của khách bị lọc", async () => {
+    tagging.on(GetResourcesCommand).resolves({ ResourceTagMappingList: [] });
+    ec2.on(DescribeAddressesCommand).resolves({
+      Addresses: [
+        {
+          AllocationId: "eipalloc-cua-khach",
+          Tags: [{ Key: "udp.project", Value: "du-an-khac" }],
+        },
+        {
+          AllocationId: "eipalloc-1",
+          Tags: [{ Key: "udp.project", Value: "p" }],
+        },
+        { AllocationId: "eipalloc-khong-tag", Tags: [] },
+        {
+          AllocationId: "eipalloc-2",
+          Tags: [{ Key: "udp.project", Value: "p" }],
+        },
+      ],
+    });
+    eks.on(ListClustersCommand).resolves({ clusters: [] });
     iam.on(ListRolesCommand).resolves({ Roles: [] });
     iam
       .on(ListOpenIDConnectProvidersCommand)
       .resolves({ OpenIDConnectProviderList: [] });
     const found = await gateway().listByProject("p");
     expect(found.map((r) => `${r.kind}:${r.id}`)).toEqual([
-      "vpc:vpc-1",
-      "nodegroup:c/ng",
+      "elastic-ip:eipalloc-1",
+      "elastic-ip:eipalloc-2",
     ]);
+  });
+
+  it("EIP thấy ở cả tagging API lẫn DescribeAddresses ⇒ khử trùng còn đúng một", async () => {
+    const key = "11111111-2222-3333-4444-555555555555:NETWORK:elastic-ip:eip";
+    tagging.on(GetResourcesCommand).resolves({
+      ResourceTagMappingList: [
+        {
+          ResourceARN: "arn:aws:ec2:ap-southeast-1:1:elastic-ip/eipalloc-1",
+          Tags: [{ Key: "udp.key", Value: key }],
+        },
+      ],
+    });
+    ec2.on(DescribeAddressesCommand).resolves({
+      Addresses: [
+        {
+          AllocationId: "eipalloc-1",
+          Tags: [{ Key: "udp.key", Value: key }],
+        },
+      ],
+    });
+    const found = await gateway().findByTag("udp.key", key);
+    expect(found.map((r) => `${r.kind}:${r.id}`)).toEqual([
+      "elastic-ip:eipalloc-1",
+    ]);
+  });
+
+  it("ListClusters lỗi throttling ⇒ NÉM throttled (indeterminate), không trả absent", async () => {
+    const key = "11111111-2222-3333-4444-555555555555:CLUSTER:cluster:cluster";
+    eks
+      .on(ListClustersCommand)
+      .rejects(Object.assign(new Error("x"), { name: "ThrottlingException" }));
+    await expect(gateway().findByTag("udp.key", key)).rejects.toMatchObject({
+      errorClass: "throttled",
+    });
   });
 
   it("một trang lỗi ⇒ NÉM, không trả danh sách thiếu", async () => {

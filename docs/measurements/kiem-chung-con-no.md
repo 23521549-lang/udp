@@ -622,24 +622,45 @@ adapter.
 
 ## I31-localstack — lưới K1..K10 trên LocalStack
 
-- **Vì sao nợ:** lưới giết tiến trình cần một cloud có hành vi lỗi ĐIỀU KHIỂN ĐƯỢC
-  (nhất quán cuối của tagging, `DependencyViolation` khi xoá VPC, phân trang dở,
-  `indeterminate` khi tra cứu). Cloud mô phỏng của §13.2 cho đúng những hành vi đó
-  và chạy trên máy 7,7 GiB RAM không Docker; LocalStack cần Docker engine.
-- **Tiền đề:** Docker engine chạy + ≥ 2,5 GiB RAM trống. LocalStack bản miễn phí
-  KHÔNG có EKS, nên ô cluster của lưới vẫn phải mô phỏng hoặc chuyển sang
-  `I31-aws`.
-- **Lệnh:** `pnpm --filter @udp/core-backend test -- grid-tier2` với
-  `UDP_CLOUD_DRIVER=localstack` (biến đó CHƯA CÓ: nó là phần việc đầu tiên của lần
-  chạy này, và nó chỉ đổi adapter được nạp chứ không đổi harness).
-- **Đạt:** cả 10 điểm crash cho cùng kết cục như trên cloud mô phỏng, và mỗi ô có ít
-  nhất một lượt `PrismaLedger` thật. **Không đạt:** ô nào lệch ⇒ chỗ lệch là một hành
-  vi cloud mà mô phỏng đoán sai, và nó phải được sửa vào mô phỏng chứ không vào
-  adapter.
-- **Tài nguyên:** Docker + LocalStack (~1,2 GiB) + 1 tiến trình Node.
-- **Ảnh hưởng tới kết luận:** độ trung thực của **I31** và của **E15**. Lưới trên
-  cloud mô phỏng chứng minh máy trạng thái khôi phục đúng theo ĐẶC TẢ hành vi cloud;
-  nó không chứng minh đặc tả đó khớp một hiện thực cloud độc lập.
+- **Vì sao VẪN nợ:** không còn — lưới đã chạy trên emulator AWS độc lập (Moto)
+  và đạt (số dưới đây). Mã mục giữ tên `I31-localstack` theo lệch giao thức đã
+  duyệt 03/12/2026: LocalStack từ bản 2026.03 bắt auth token và gói free chỉ
+  phi thương mại, nên emulator thay thế là Moto server mode 5.2.6 (MIT, ghim
+  version + hash trong `emulator-requirements.txt`).
+- **Đã đo (04/12/2026, job `grid-moto` trên runner CI, run 47275001253 attempt
+  7, head `3b425ee`, Moto 5.2.6, database scratch; `raw/I31-moto-20261204-1053.json`,
+  sha256 `faf4329e4b18…`):** 50/51 ô xanh, 0 đỏ, 1 skipped (ô `.tmp` chỉ thuộc
+  driver sim) — **ĐẠT**. K3 xanh 16/16 step gồm K3@eip; K10a xanh 16/16 step;
+  K1, K2, K4, K5, K6, K7, K8, K8b, K9, K10b, ô indeterminate, O-3 và 3 meta-test
+  đều xanh, mỗi ô có lượt `PrismaLedger` thật (meta-test canh). Tổng thời gian
+  lưới 192,7 s; trần moto chốt 560 s (số đo lớn nhất trong hai lượt CI 369 s ×
+  1,5, QĐ-23). Hai sửa discovery đi
+  kèm, đều có probe + test đơn vị: EKS-native (`ListClusters`/`ListNodegroups`
+  - `Describe*`) vì Moto không chỉ mục EKS vào tagging API, và EIP-native
+    (`DescribeAddresses` + lọc tag, khử trùng theo id) vì Moto không chỉ mục
+    elastic-ip — cả hai phân loại (b) khoảng trống emulator; trên AWS thật
+    tagging API trả cả hai loại nên hành vi thật không đổi. Giới hạn (b) còn
+    lại, không chặn verdict: không gỡ được tag nodegroup trên Moto nên
+    K7/K8@nodegroup không dựng được tiền đề (AWS thật gỡ được qua
+    `UntagResource`; ô đó vẫn đo trên sim và chờ `I31-aws`), và
+    `ListNodegroups` trên cluster vắng trả 500 thay `ResourceNotFoundException`
+    (adapter phân loại indeterminate, lưới vẫn hội tụ).
+- **Tiền đề:** Moto server mode ở `UDP_EMULATOR_AWS_ENDPOINT` + database
+  scratch — job CI `grid-moto` dựng cả hai; máy dev tự chạy `moto_server`
+  theo `services/core-backend/tests/helpers/emulator-requirements.txt`.
+- **Lệnh:** `pnpm --filter @udp/db grid-moto` (hợp đồng control trên emulator +
+  lưới tầng 2 với `UDP_CLOUD_DRIVER=moto`).
+- **Đạt:** cả 10 điểm crash cho cùng kết cục như trên cloud mô phỏng, và mỗi ô
+  có ít nhất một lượt `PrismaLedger` thật — đạt ở lượt trên. **Không đạt:** ô
+  nào lệch ⇒ chỗ lệch là một hành vi cloud mà mô phỏng đoán sai, và nó phải
+  được sửa vào mô phỏng chứ không vào adapter (trừ lệch phân loại (b) emulator
+  thiếu, ghi giới hạn như trên).
+- **Tài nguyên:** 1 tiến trình Moto (Python) + 1 tiến trình Node + database
+  scratch; lưới 192,7 s trên runner CI.
+- **Ảnh hưởng tới kết luận:** độ trung thực của **I31** và của **E15** nay đứng
+  trên một hiện thực cloud độc lập: máy trạng thái khôi phục đúng không chỉ
+  theo đặc tả hành vi cloud của sim mà trên API AWS của emulator. Phần còn chờ
+  cloud thật nằm ở `I31-aws`, `I31-gcp`, `I31-azure`.
 
 ## I31-aws — lưới K1..K10 trên AWS thật
 

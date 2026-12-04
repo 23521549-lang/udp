@@ -37,6 +37,7 @@ export type ExperimentId =
   | "E15"
   | "E16"
   | "I34"
+  | "I31-moto"
   | "I24"
   | "E4-segment"
   | "portal-pagination"
@@ -76,6 +77,12 @@ export const EXPERIMENTS: readonly Experiment[] = [
   { id: "E1", group: "C2", supports: ["C2", "C3"], source: "raw", debts: [] },
   { id: "E8", group: "C2", supports: ["C2"], source: "raw", debts: [] },
   { id: "E15", group: "C3", supports: ["C3"], source: "raw", debts: ["E15"] },
+  /**
+   * Lưới khôi phục K1..K10 trên emulator AWS độc lập (Moto) — bằng chứng I31
+   * cho C3, tệp thô riêng tiền tố I31-moto nên có thẻ riêng. Sổ nợ
+   * I31-localstack đã trả 04/12/2026.
+   */
+  { id: "I31-moto", group: "C3", supports: ["C3"], source: "raw", debts: [] },
   { id: "E16", group: "C3", supports: ["C3"], source: "raw", debts: ["E16"] },
   { id: "E2", group: "base", supports: [], source: "raw", debts: ["E2"] },
   {
