@@ -14,7 +14,16 @@ import { verifyDeploySignature } from "../src/modules/cicd/signature-gate.js";
  *   tsx scripts/signing-e2e.ts verify <bundle> <khoá công khai> <imageRef> <commit> <ok|MÃ>
  *
  * `verify` thoát 0 khi kết quả của cổng ĐÚNG như mong đợi (`ok`, hay mã từ chối).
+ *
+ * Annotation `dev.udp.project` mặc định là `e2e` (job `signing-e2e`); harness đo Kyverno
+ * (Mảnh 5 của chương trình cụm kind) đặt `UDP_PROJECT=udp-e2e` vì attestor của policy đòi đúng
+ * slug suy từ repository của project đo. Giá trị đi thẳng vào đoạn shell ký nên chỉ nhận slug.
  */
+
+const project = process.env["UDP_PROJECT"] ?? "e2e";
+if (!/^[a-z0-9][a-z0-9-]*$/.test(project)) {
+  throw new Error(`UDP_PROJECT không phải slug hợp lệ: ${project}`);
+}
 
 const [mode, ...args] = process.argv.slice(2);
 
@@ -28,7 +37,7 @@ switch (mode) {
         ...signLines("$UDP_KEY", true, {
           image: "$UDP_IMAGE",
           digest: "$UDP_DIGEST",
-          project: "e2e",
+          project,
           commit: "$UDP_COMMIT",
           ref: "main",
           run: "$UDP_RUN",
@@ -56,7 +65,7 @@ switch (mode) {
       [{ publicKey: readFileSync(publicKey, "utf8") }],
       {
         imageRef,
-        project: "e2e",
+        project,
         commit,
         branch: "main",
         notBefore: null,

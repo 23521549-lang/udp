@@ -20,6 +20,7 @@ import {
   ADMISSION_SELECTOR,
   CERTS_CONTAINER_PATH,
   CERTS_HOST_PATH,
+  CT2_TAG,
   ENV_NAMESPACE,
   ENVIRONMENT_LABEL,
   IMAGE_REF,
@@ -28,22 +29,27 @@ import {
   KYVERNO_CONTEXT,
   KYVERNO_POLICIES_RELEASE,
   KYVERNO_RELEASE,
+  OTHER_REPOSITORY,
+  OTHER_TAG,
   POLICY_NAME,
   PULL_SECRET,
   REGISTRY_CONTAINER,
   REGISTRY_HOST,
   REGISTRY_IMAGE,
   REGISTRY_USER,
+  SIGNED_TAG,
+  UNSIGNED_TAG,
   digestOnlyRef,
 } from "./kyverno-cluster.js";
 import { has, query, run } from "./shell.js";
 
 /**
- * Dựng cụm đo Kyverno của chương trình cụm kind + Prometheus thật (Mảnh 4 — nền Job 2): cụm kind
+ * Dựng cụm đo Kyverno của chương trình cụm kind + Prometheus thật (Mảnh 4 + 5 — Job 2): cụm kind
  * riêng `udp-kyverno`, registry zot TLS trên mạng docker `kind` mà cả kubelet lẫn pod Kyverno gọi
  * bằng cùng chuỗi `kind-registry:5000/...`, Kyverno Helm thật (chart ghim trong
- * `@udp/config/helm-charts`) với values sinh từ chính adapter của sản phẩm, và một image nhỏ đã
- * đẩy vào registry cho cổng M4.
+ * `@udp/config/helm-charts`) với values sinh từ chính adapter của sản phẩm, và các image ghim sẵn
+ * đã đẩy vào registry cho cổng M4 (một image) và M5 (bốn digest: đã ký, chưa ký, CT-2, project
+ * khác — ký do E2E M5 làm bằng đúng đoạn shell của pipeline).
  *
  *   pnpm --filter @udp/deploy kind-up-kyverno
  *
@@ -368,11 +374,12 @@ function ensureRegistry(): void {
 }
 
 /**
- * Đẩy image cổng M4 (ghim sẵn trong TEST_IMAGES) vào registry của lượt, dạng OCI như signing-e2e.
- * Nguồn qua `digestOnlyRef`: TEST_IMAGES ghim dạng tag+digest mà skopeo từ chối (run
- * 47147803627); digest-only giữ nguyên ghim bất biến, `--override-arch` chọn amd64 trong index.
+ * Đẩy một image ghim sẵn vào registry của lượt, dạng OCI như signing-e2e. Nguồn qua
+ * `digestOnlyRef`: các bảng ghim (`TEST_IMAGES`, `BUILD_TOOLCHAIN.images`) ghi dạng tag+digest
+ * mà skopeo từ chối (run 47147803627); digest-only giữ nguyên ghim bất biến, `--override-arch`
+ * chọn amd64 trong index.
  */
-function pushGateImage(): void {
+function pushImage(sourceRef: string, destRef: string): void {
   run("skopeo", [
     "copy",
     "-q",
@@ -384,9 +391,26 @@ function pushGateImage(): void {
     CERTS_DIR,
     "--dest-authfile",
     join(REGISTRY_DIR, "dockerconfig.json"),
-    `docker://${digestOnlyRef(TEST_IMAGES.nodejs)}`,
-    `docker://${IMAGE_REF}`,
+    `docker://${digestOnlyRef(sourceRef)}`,
+    `docker://${destRef}`,
   ]);
+}
+
+/**
+ * Image của cả hai cổng: M4 một image; M5 bốn digest khác nhau để mỗi ô chấm đúng một đường
+ * (đã ký, chưa ký, ký mới cho CT-2, project khác) — xem `kyverno-cluster.ts`. Ký là việc của
+ * E2E M5 (nó cần digest sau khi đẩy và, với CT-2, ký đúng lúc Secret đã bị bỏ); ở đây chỉ đẩy.
+ * Nguồn đều là image nhỏ có `sleep`/`true`: python (slim), alpine và curl (alpine) của bảng ghim.
+ */
+function pushImages(): void {
+  pushImage(TEST_IMAGES.nodejs, IMAGE_REF);
+  pushImage(TEST_IMAGES.python, `${IMAGE_REPOSITORY}:${SIGNED_TAG}`);
+  pushImage(
+    BUILD_TOOLCHAIN.images.alpine,
+    `${IMAGE_REPOSITORY}:${UNSIGNED_TAG}`,
+  );
+  pushImage(BUILD_TOOLCHAIN.images.curl, `${IMAGE_REPOSITORY}:${CT2_TAG}`);
+  pushImage(BUILD_TOOLCHAIN.images.alpine, `${OTHER_REPOSITORY}:${OTHER_TAG}`);
 }
 
 /** Namespace environment mang nhãn udp.environment — selector Exists của policy chọn đúng nó */
@@ -447,8 +471,8 @@ function applyPullSecrets(): void {
 
 /**
  * Khoá ký của lượt: cosign ghim BUILD_TOOLCHAIN (kiểm sha256), mật khẩu rỗng, chỉ sống trong thư
- * mục lượt. M4 chưa ký image (Mảnh 5) nhưng policy cần PEM thật. CI có thể tải sẵn cosign bằng
- * bước công cụ ký như job signing-e2e (`UDP_KYVERNO_COSIGN`); ở đây vẫn kiểm sha256 của nó.
+ * mục lượt. Policy cần PEM thật ngay ở M4; M5 ký image bằng chính khoá này. CI có thể tải sẵn
+ * cosign bằng bước công cụ ký như job signing-e2e (`UDP_KYVERNO_COSIGN`); ở đây vẫn kiểm sha256.
  */
 function cosignKeyPair(): string {
   privateDir(KEYS_DIR);
@@ -594,7 +618,7 @@ registryCredential();
 writeRegistryConfig();
 ensureCluster();
 ensureRegistry();
-pushGateImage();
+pushImages();
 ensureNamespace(kube, SYSTEM_NAMESPACE);
 ensureEnvNamespace();
 applyPullSecrets();
@@ -603,7 +627,7 @@ installKyverno(helmValues(publicKeyPem));
 console.info(`\nCụm đo Kyverno đã chạy trên kind "${KYVERNO_CLUSTER}":
   Context    ${KYVERNO_CONTEXT}
   Registry   https://${REGISTRY_HOST} (container ${REGISTRY_CONTAINER}, người dùng ${REGISTRY_USER})
-  Image cổng ${IMAGE_REF} (repository ${IMAGE_REPOSITORY})
+  Image cổng ${IMAGE_REF} (repository ${IMAGE_REPOSITORY}); M5: ${SIGNED_TAG}, ${UNSIGNED_TAG}, ${CT2_TAG} + ${OTHER_REPOSITORY}:${OTHER_TAG}
   Kyverno    release ${KYVERNO_RELEASE} + ${KYVERNO_POLICIES_RELEASE} ở ${SYSTEM_NAMESPACE}, admission ${ADMISSION_SELECTOR}
   Policy     ${POLICY_NAME}
   Thư mục lượt ${DIR}`);

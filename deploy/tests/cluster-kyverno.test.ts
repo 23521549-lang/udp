@@ -15,12 +15,18 @@ import {
   KYVERNO_CLUSTER,
   KYVERNO_POLICIES_RELEASE,
   KYVERNO_RELEASE,
+  CT2_TAG,
+  OTHER_REPOSITORY,
   POLICY_NAME,
+  PROJECT_ANNOTATION,
   PULL_SECRET,
   REGISTRY_HOST,
   REGISTRY_IMAGE,
+  SIGNED_TAG,
+  UNSIGNED_TAG,
   digestOnlyRef,
   findProbeViolation,
+  policyResultsForPod,
   type PolicyReportLike,
 } from "../src/kyverno-cluster.js";
 
@@ -168,7 +174,8 @@ describe("cụm đo Kyverno", () => {
     // Ref không ghim digest bị từ chối thay vì kéo image trôi theo tag
     expect(() => digestOnlyRef("node:22.23.3-alpine")).toThrow(/digest/);
     const up = read("../src/up-kyverno.ts");
-    expect(up).toContain("digestOnlyRef(TEST_IMAGES.nodejs)");
+    expect(up).toContain("digestOnlyRef(sourceRef)");
+    expect(up).toContain("pushImage(TEST_IMAGES.nodejs, IMAGE_REF)");
     expect(up).not.toContain("docker://${TEST_IMAGES.nodejs}");
   });
 
@@ -253,5 +260,92 @@ describe("cụm đo Kyverno", () => {
     expect(
       findProbeViolation([{}], POLICY_NAME, "m4-probe", ENV_NAMESPACE),
     ).toBeUndefined();
+  });
+
+  it("hằng M5: annotation ký khớp slug repository, project khác không khớp glob policy", () => {
+    // Attestor suy annotation từ đoạn cuối repository (projectAnnotationOf) — ký khác giá trị
+    // này là chữ ký của project khác và CT-1 đỏ vì harness, không vì Kyverno
+    expect(PROJECT_ANNOTATION).toBe(IMAGE_REPOSITORY.split("/").at(-1));
+    // Ba glob của policy là <repo>, <repo>:*, <repo>@* — repository project khác phải ở ngoài
+    expect(OTHER_REPOSITORY).not.toBe(IMAGE_REPOSITORY);
+    expect(OTHER_REPOSITORY.startsWith(`${IMAGE_REPOSITORY}:`)).toBe(false);
+    expect(OTHER_REPOSITORY.startsWith(`${IMAGE_REPOSITORY}@`)).toBe(false);
+    expect(OTHER_REPOSITORY.startsWith(`${IMAGE_REPOSITORY}/`)).toBe(false);
+    // Bốn tag M5 phân biệt được, không trùng tag cổng M4
+    const tags = [SIGNED_TAG, UNSIGNED_TAG, CT2_TAG];
+    expect(new Set(tags).size).toBe(3);
+    expect(tags).not.toContain("m4");
+  });
+
+  it("policyResultsForPod đếm đủ fail/pass của policy cho đúng pod, tách chưa-đánh-giá khỏi đã-qua", () => {
+    const report: PolicyReportLike = {
+      scope: { kind: "Pod", name: "m5-unsigned", namespace: ENV_NAMESPACE },
+      results: [
+        {
+          policy: POLICY_NAME,
+          result: "fail",
+          message:
+            "containers: image của project không có chữ ký hợp lệ của UDP",
+        },
+        { policy: POLICY_NAME, result: "pass" },
+        { policy: POLICY_NAME, result: "skip" },
+        { policy: "disallow-capabilities", result: "fail" },
+      ],
+    };
+    const otherPod: PolicyReportLike = {
+      scope: { kind: "Pod", name: "m5-signed", namespace: ENV_NAMESPACE },
+      results: [{ policy: POLICY_NAME, result: "fail" }],
+    };
+    const results = policyResultsForPod(
+      [report, otherPod],
+      POLICY_NAME,
+      "m5-unsigned",
+      ENV_NAMESPACE,
+    );
+    expect(results.reportFound).toBe(true);
+    expect(results.fails).toHaveLength(1);
+    expect(results.passes).toHaveLength(1);
+    expect(results.others).toHaveLength(1);
+    // Pod chưa có report: reportFound false — cổng không được đọc thành "đã qua"
+    const missing = policyResultsForPod(
+      [report],
+      POLICY_NAME,
+      "m5-chua-co",
+      ENV_NAMESPACE,
+    );
+    expect(missing.reportFound).toBe(false);
+    expect(missing.fails).toEqual([]);
+    expect(missing.passes).toEqual([]);
+  });
+
+  it("E2E M5 ký bằng đoạn shell của pipeline, ghi raw họ cụm, không nới policy", () => {
+    const e2e = read("../e2e-kyverno/kyverno-admission.e2e.test.ts");
+    expect(e2e).toContain('clusterRawEnvironment("kind-kyverno"');
+    expect(e2e).toContain("cluster-m5-${rawStamp(at)}");
+    expect(e2e).toContain("policyResultsForPod(");
+    expect(e2e).toContain('"scripts/signing-e2e.ts"');
+    expect(e2e).toContain("UDP_PROJECT: PROJECT_ANNOTATION");
+    expect(e2e).toContain("SSL_CERT_FILE: CA_CRT");
+    expect(e2e).toContain("DOCKER_CONFIG: DOCKER_CONFIG_DIR");
+    // CT-2 bỏ và khôi phục đúng Secret ở namespace Kyverno, không đụng namespace env
+    expect(e2e).toContain(
+      'kube(["delete", "secret", PULL_SECRET, "-n", SYSTEM_NAMESPACE])',
+    );
+    expect(e2e).not.toContain("required: false");
+    expect(e2e).not.toContain("mutateDigest: true");
+    // signing-e2e nhận project qua env nhưng chỉ slug, mặc định vẫn là e2e của job cũ
+    const sign = read("../../services/core-backend/scripts/signing-e2e.ts");
+    expect(sign).toContain('process.env["UDP_PROJECT"] ?? "e2e"');
+    expect(sign).toContain("/^[a-z0-9][a-z0-9-]*$/");
+  });
+
+  it("dựng cụm đẩy bốn digest M5 từ bảng ghim, không ghim riêng trong harness", () => {
+    const up = read("../src/up-kyverno.ts");
+    expect(up).toContain("pushImage(TEST_IMAGES.python");
+    expect(up).toContain("BUILD_TOOLCHAIN.images.alpine");
+    expect(up).toContain("BUILD_TOOLCHAIN.images.curl");
+    expect(up).toContain("OTHER_REPOSITORY");
+    // Nguồn đẩy đều qua digestOnlyRef của pushImage — không ref tag+digest lọt vào skopeo
+    expect(up).toContain("docker://${digestOnlyRef(sourceRef)}");
   });
 });

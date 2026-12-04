@@ -46,7 +46,8 @@ export type ExperimentId =
   | "cluster-m1"
   | "cluster-m2"
   | "cluster-m3"
-  | "cluster-m4";
+  | "cluster-m4"
+  | "cluster-m5";
 
 export interface Experiment {
   id: ExperimentId;
@@ -220,6 +221,13 @@ export const EXPERIMENTS: readonly Experiment[] = [
   },
   {
     id: "cluster-m4",
+    group: "extra",
+    supports: [],
+    source: "raw",
+    debts: ["kyverno-admission-real"],
+  },
+  {
+    id: "cluster-m5",
     group: "extra",
     supports: [],
     source: "raw",
