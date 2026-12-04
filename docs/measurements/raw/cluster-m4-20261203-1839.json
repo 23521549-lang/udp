@@ -1,0 +1,185 @@
+{
+  "experiment": "cluster-m4",
+  "at": "2026-12-03T18:39:10.467Z",
+  "environment": {
+    "commit": "934f102c5f8c8ac30cdbe238a0b7a8e0fbc89847",
+    "sourceDirty": false,
+    "sourceDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "node": "v22.23.5",
+    "os": "linux 7.0.0-1018-aws",
+    "cpu": "Intel(R) Xeon(R) 6975P-C",
+    "cpuCount": 4,
+    "memoryGiB": 15.3,
+    "freeMemoryGiB": 13,
+    "geometry": "kind-kyverno",
+    "note": "CI-run-47175355777",
+    "context": "kind-udp-kyverno"
+  },
+  "data": {
+    "admission": {
+      "availableReplicas": 1,
+      "conditions": [
+        {
+          "lastTransitionTime": "2026-12-03T18:38:40Z",
+          "lastUpdateTime": "2026-12-03T18:38:40Z",
+          "message": "Deployment has minimum availability.",
+          "reason": "MinimumReplicasAvailable",
+          "status": "True",
+          "type": "Available"
+        },
+        {
+          "lastTransitionTime": "2026-12-03T18:38:15Z",
+          "lastUpdateTime": "2026-12-03T18:38:40Z",
+          "message": "ReplicaSet \"kyverno-admission-controller-7f65cb856d\" has successfully progressed.",
+          "reason": "NewReplicaSetAvailable",
+          "status": "True",
+          "type": "Progressing"
+        }
+      ],
+      "observedGeneration": 1,
+      "readyReplicas": 1,
+      "replicas": 1,
+      "terminatingReplicas": 0,
+      "updatedReplicas": 1
+    },
+    "webhookConfigurations": [
+      "kyverno-cel-exception-validating-webhook-cfg",
+      "kyverno-cleanup-validating-webhook-cfg",
+      "kyverno-exception-validating-webhook-cfg",
+      "kyverno-global-context-validating-webhook-cfg",
+      "kyverno-policy-validating-webhook-cfg",
+      "kyverno-resource-validating-webhook-cfg",
+      "kyverno-ttl-validating-webhook-cfg"
+    ],
+    "policy": {
+      "attestors": [
+        {
+          "cosign": {
+            "annotations": {
+              "dev.udp.project": "udp-e2e"
+            },
+            "ctlog": {
+              "insecureIgnoreSCT": true,
+              "insecureIgnoreTlog": true
+            },
+            "key": {
+              "data": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE9qRitb/18I8kQwIt++EzsCegTipg\nO81UspD3n+JA59KA8Kr8qeWIY9/Qn2WqaxDO5t+0V8OPOhkj7SLtGTNjSg==\n-----END PUBLIC KEY-----\n"
+            }
+          },
+          "name": "udpKey0"
+        }
+      ],
+      "autogen": {
+        "podControllers": {
+          "controllers": []
+        }
+      },
+      "credentials": {
+        "secrets": [
+          "udp-registry-pull"
+        ]
+      },
+      "evaluation": {
+        "admission": {
+          "enabled": true
+        },
+        "background": {
+          "enabled": true
+        }
+      },
+      "failurePolicy": "Ignore",
+      "matchConstraints": {
+        "namespaceSelector": {
+          "matchExpressions": [
+            {
+              "key": "udp.environment",
+              "operator": "Exists"
+            }
+          ]
+        },
+        "resourceRules": [
+          {
+            "apiGroups": [
+              ""
+            ],
+            "apiVersions": [
+              "v1"
+            ],
+            "operations": [
+              "CREATE",
+              "UPDATE"
+            ],
+            "resources": [
+              "pods",
+              "pods/ephemeralcontainers"
+            ]
+          }
+        ]
+      },
+      "matchImageReferences": [
+        {
+          "glob": "kind-registry:5000/udp-e2e"
+        },
+        {
+          "glob": "kind-registry:5000/udp-e2e:*"
+        },
+        {
+          "glob": "kind-registry:5000/udp-e2e@*"
+        }
+      ],
+      "validationActions": [
+        "Audit"
+      ],
+      "validationConfigurations": {
+        "mutateDigest": false,
+        "required": true,
+        "verifyDigest": true
+      },
+      "validations": [
+        {
+          "expression": "images.containers.map(image, verifyImageSignatures(image, [attestors.udpKey0])).all(e, e > 0)",
+          "message": "containers: image của project không có chữ ký hợp lệ của UDP"
+        },
+        {
+          "expression": "images.initContainers.map(image, verifyImageSignatures(image, [attestors.udpKey0])).all(e, e > 0)",
+          "message": "initContainers: image của project không có chữ ký hợp lệ của UDP"
+        },
+        {
+          "expression": "images.ephemeralContainers.map(image, verifyImageSignatures(image, [attestors.udpKey0])).all(e, e > 0)",
+          "message": "ephemeralContainers: image của project không có chữ ký hợp lệ của UDP"
+        }
+      ],
+      "webhookConfiguration": {
+        "timeoutSeconds": 20
+      }
+    },
+    "image": {
+      "ref": "kind-registry:5000/udp-e2e:m4",
+      "imageID": "kind-registry:5000/udp-e2e@sha256:2c752226d477b4a886378baa95b9af252be59301b725fdb0b7e15208131505a8",
+      "podDigest": "sha256:2c752226d477b4a886378baa95b9af252be59301b725fdb0b7e15208131505a8",
+      "manifestDigest": "sha256:2c752226d477b4a886378baa95b9af252be59301b725fdb0b7e15208131505a8"
+    },
+    "probeViolation": {
+      "message": "image kind-registry:5000/udp-e2e:m4 does not have a digest",
+      "policy": "udp-require-signed-images",
+      "properties": {
+        "process": "background scan"
+      },
+      "result": "fail",
+      "rule": "udp-require-signed-images",
+      "scored": true,
+      "source": "KyvernoImageValidatingPolicy",
+      "timestamp": {
+        "nanos": 0,
+        "seconds": 1796323128
+      },
+      "scope": {
+        "apiVersion": "v1",
+        "kind": "Pod",
+        "name": "m4-probe",
+        "namespace": "udp-kyverno-env",
+        "uid": "bf4e9f66-1c9b-45d7-8c3c-4bbd1d3c5e3f"
+      }
+    }
+  }
+}
