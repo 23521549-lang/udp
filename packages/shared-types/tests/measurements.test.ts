@@ -36,7 +36,13 @@ describe("tệp kết quả đo (§14)", () => {
     expect(name, "tên phải là <EXP>-<YYYYMMDD-HHmm>.json").not.toBeNull();
     const body: unknown = JSON.parse(readFileSync(join(RAW_DIR, file), "utf8"));
     const envelope = measurementEnvelopeSchema.parse(body);
-    expect(envelope.experiment).toBe(name?.experiment);
+    // Vỏ ghi mã phép đo, hoặc mã kèm nhãn nhánh (`E6-arm2`) — cả hai cùng
+    // chỉ một phép đo; nhãn nhánh trong vỏ phải khớp nhánh trong tên tệp.
+    expect(
+      name?.variant === undefined
+        ? [name?.experiment]
+        : [name.experiment, `${name.experiment}-${name.variant}`],
+    ).toContain(envelope.experiment);
 
     // Phép đo chưa có biểu đồ riêng (E5, E9 khi CI commit kết quả) chỉ cần vỏ đúng
     if (!isChartedMeasurement(envelope.experiment)) return;
@@ -84,6 +90,17 @@ describe("measurementFileName", () => {
       experiment: "E3",
       stamp: "20261202-2048",
       variant: "stats-on",
+    });
+    // Hai tay E6: hậu tố tay là `variant`, phép đo vẫn là E6
+    expect(measurementFileName("E6-arm1-20261204-0621.json")).toEqual({
+      experiment: "E6",
+      stamp: "20261204-0621",
+      variant: "arm1",
+    });
+    expect(measurementFileName("E6-arm2-20261204-0825.json")).toEqual({
+      experiment: "E6",
+      stamp: "20261204-0825",
+      variant: "arm2",
     });
     // E4-segment là một phép đo riêng, không phải nhánh của E4
     expect(measurementFileName("E4-segment-20261202-2128.json")).toEqual({

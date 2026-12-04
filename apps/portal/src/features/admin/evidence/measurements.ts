@@ -86,12 +86,14 @@ function load(file: string, text: string): Omit<LoadedMeasurement, "earlier"> {
  * Hạng của một tệp trong cùng phép đo khi chọn tệp chính thức. Tệp thường và
  * nhánh E3-quiet là lần đo chính thức; hai nhánh E3-stats là số so sánh cho
  * ngưỡng R21, không phải số E3 chính thức, nên chúng chỉ đứng sau dù mốc
- * phút của chúng muộn hơn trong cùng một phiên đo.
+ * phút của chúng muộn hơn trong cùng một phiên đo. E6 cùng khuôn: tay 2
+ * (arm2) là tệp verdict chính thức, tay 1 (arm1) là đối chứng đứng sau.
  */
 function officialRank(file: string): number {
   const variant = measurementFileName(file)?.variant;
-  if (variant === undefined || variant === "quiet") return 0;
-  return variant === "stats-off" ? 1 : 2;
+  if (variant === undefined || variant === "quiet" || variant === "arm2")
+    return 0;
+  return variant === "stats-off" || variant === "arm1" ? 1 : 2;
 }
 
 /** Mỗi phép đo một tệp chính thức (mới nhất), từ nội dung tệp theo đường dẫn */
