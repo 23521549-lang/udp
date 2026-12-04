@@ -145,7 +145,7 @@ describe("CI (§13.5)", () => {
     expect(diagnose?.if).toBe("failure()");
   });
 
-  it("cluster-kyverno: công cụ ký trước, dựng cụm rồi cổng mảnh 4; raw lên artifact kể cả khi đỏ", () => {
+  it("cluster-kyverno: công cụ ký trước, dựng cụm rồi cổng mảnh 4 + 5; raw lên artifact kể cả khi đỏ", () => {
     const kyverno = job("cluster-kyverno");
     expect(kyverno.if).toBeUndefined();
     // Context `runner` không dùng được trong env cấp job (GitHub từ chối cả workflow) —
@@ -167,6 +167,7 @@ describe("CI (§13.5)", () => {
     );
     expect(uploads.map((s) => s.with?.["path"])).toEqual([
       "docs/measurements/raw/cluster-m4-*.json",
+      "docs/measurements/raw/cluster-m5-*.json",
     ]);
     expect(uploads.every((s) => s.if === "always()")).toBe(true);
     const diagnose = kyverno.steps.find((s) =>

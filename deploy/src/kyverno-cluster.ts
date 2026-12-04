@@ -1,11 +1,12 @@
 /**
- * Hằng của cụm đo Kyverno (chương trình cụm kind + Prometheus thật, Mảnh 4) — một nơi cho script
- * dựng cụm (`up-kyverno.ts`), E2E cổng M4 và test canh ghim version.
+ * Hằng của cụm đo Kyverno (chương trình cụm kind + Prometheus thật, Mảnh 4 + 5) — một nơi cho
+ * script dựng cụm (`up-kyverno.ts`), E2E cổng M4/M5 và test canh ghim version.
  *
- * Cụm này đo `kyverno-admission-real` ở tầng nền: registry TLS mà cả kubelet lẫn pod Kyverno gọi
- * bằng CÙNG một chuỗi `kind-registry:5000/...`, Kyverno Helm thật với policy sinh từ chính
- * adapter, và một pod thăm dò image chưa ký sinh vi phạm trong PolicyReport. Ký image thật là
- * Mảnh 5; ở đây policy chỉ cần PEM của lượt.
+ * Cụm này đo `kyverno-admission-real`: registry TLS mà cả kubelet lẫn pod Kyverno gọi bằng CÙNG
+ * một chuỗi `kind-registry:5000/...`, Kyverno Helm thật với policy sinh từ chính adapter. Mảnh 4
+ * dựng nền (pod kéo được image, policy đúng trường, pod thăm dò chưa ký sinh vi phạm); Mảnh 5 ký
+ * image thật bằng đúng đường sản phẩm (bundle cosign + chữ ký tương thích) và chấm 6 ô của sổ nợ
+ * kèm CT-2 (bỏ Secret ở namespace Kyverno thì chữ ký không kéo được).
  */
 
 export const KYVERNO_CLUSTER = "udp-kyverno";
@@ -27,6 +28,28 @@ export const REGISTRY_USER = "udp-e2e";
 export const IMAGE_REPOSITORY = `${REGISTRY_HOST}/udp-e2e`;
 export const IMAGE_TAG = "m4";
 export const IMAGE_REF = `${IMAGE_REPOSITORY}:${IMAGE_TAG}`;
+
+/**
+ * Annotation `dev.udp.project` mà pipeline ký đóng vào chữ ký — adapter suy nó từ đoạn cuối của
+ * repository (`projectAnnotationOf` trong `image-policy.ts`), nên ký với giá trị khác là chữ ký
+ * của project khác và attestor sẽ từ chối. Mảnh 5 ký với đúng giá trị này.
+ */
+export const PROJECT_ANNOTATION = "udp-e2e";
+
+/**
+ * Image của Mảnh 5 — ba digest KHÁC NHAU trong repository của project để mỗi ô chấm đúng một
+ * đường: image đã ký (ô 1, 3, 6), image chưa ký (ô 2, 3, 4), image ký mới cho CT-2 (digest chưa
+ * từng được Kyverno kiểm trước khi Secret bị bỏ, tránh cache kết quả kiểm che mất phép đo).
+ * Image của project khác (ô 5) nằm ở repository khác trên cùng registry nên policy không khớp;
+ * nó dùng lại nội dung image chưa ký vì phép đo chấm đường khớp repository, không chấm digest.
+ * Nguồn ghim trong `up-kyverno.ts` (`TEST_IMAGES` + `BUILD_TOOLCHAIN.images`); pod tham chiếu
+ * bằng digest để phép đo chấm đường chữ ký, không chấm đường thiếu digest của Mảnh 4.
+ */
+export const SIGNED_TAG = "m5-signed";
+export const UNSIGNED_TAG = "m5-unsigned";
+export const CT2_TAG = "m5-ct2";
+export const OTHER_REPOSITORY = `${REGISTRY_HOST}/other-e2e`;
+export const OTHER_TAG = "m5";
 
 /** Hai release Helm của adapter Kyverno ở namespace hệ thống (xem `calico-cluster.ts`) */
 export const KYVERNO_RELEASE = "udp-kyverno";
@@ -96,6 +119,26 @@ export interface PolicyReportLike {
   results?: PolicyReportResultLike[];
 }
 
+/** Report có thuộc về pod này không — khớp `scope` của Kyverno 1.19 lẫn `resources` của kết quả */
+function reportMatchesPod(
+  report: PolicyReportLike,
+  result: PolicyReportResultLike,
+  podName: string,
+  namespace: string,
+): boolean {
+  const scopeMatches =
+    report.scope?.kind === "Pod" &&
+    report.scope.name === podName &&
+    report.scope.namespace === namespace;
+  const resourceMatches = (result.resources ?? []).some(
+    (r) =>
+      r.kind === "Pod" &&
+      r.name === podName &&
+      (r.namespace === undefined || r.namespace === namespace),
+  );
+  return scopeMatches || resourceMatches;
+}
+
 /**
  * Tìm vi phạm của policy ký image cho pod thăm dò trong các PolicyReport của namespace env.
  *
@@ -113,25 +156,66 @@ export function findProbeViolation(
 ):
   (PolicyReportResultLike & { scope?: PolicyReportLike["scope"] }) | undefined {
   for (const report of reports) {
-    const scopeMatches =
-      report.scope?.kind === "Pod" &&
-      report.scope.name === podName &&
-      report.scope.namespace === namespace;
     for (const result of report.results ?? []) {
-      const resourceMatches = (result.resources ?? []).some(
-        (r) =>
-          r.kind === "Pod" &&
-          r.name === podName &&
-          (r.namespace === undefined || r.namespace === namespace),
-      );
       if (
         result.policy === policyName &&
         result.result === "fail" &&
-        (scopeMatches || resourceMatches)
+        reportMatchesPod(report, result, podName, namespace)
       ) {
         return { ...result, scope: report.scope };
       }
     }
   }
   return undefined;
+}
+
+/** Toàn bộ kết quả của một policy cho một pod — cổng M5 đếm vi phạm theo từng danh sách container */
+export interface PolicyResultsForPod {
+  /** Có PolicyReport nào mang scope của pod này chưa (bằng chứng pod đã được đánh giá) */
+  reportFound: boolean;
+  /** Kết quả `fail` của policy — mỗi biểu thức validation trượt là một vi phạm */
+  fails: PolicyReportResultLike[];
+  /** Kết quả `pass` của policy — có mặt nghĩa là policy đã thật sự kiểm pod này */
+  passes: PolicyReportResultLike[];
+  /** Kết quả còn lại của policy (`skip`, `error`, `warn`…) — ghi vào raw để chẩn đoán */
+  others: PolicyReportResultLike[];
+}
+
+/**
+ * Gom kết quả của `policyName` cho một pod từ mọi PolicyReport của namespace.
+ *
+ * Sổ nợ đòi "đúng một vi phạm" cho pod chưa ký và "không vi phạm" cho pod đã ký/project khác:
+ * đếm phải trên toàn bộ kết quả của policy cho pod đó, không dừng ở vi phạm đầu tiên như
+ * `findProbeViolation`. `reportFound` tách "pod chưa được đánh giá" khỏi "đã đánh giá và qua" —
+ * thiếu nó, một policy im lặng bỏ qua pod cũng trông như đạt.
+ */
+export function policyResultsForPod(
+  reports: readonly PolicyReportLike[],
+  policyName: string,
+  podName: string,
+  namespace: string,
+): PolicyResultsForPod {
+  const out: PolicyResultsForPod = {
+    reportFound: false,
+    fails: [],
+    passes: [],
+    others: [],
+  };
+  for (const report of reports) {
+    if (
+      report.scope?.kind === "Pod" &&
+      report.scope.name === podName &&
+      report.scope.namespace === namespace
+    ) {
+      out.reportFound = true;
+    }
+    for (const result of report.results ?? []) {
+      if (result.policy !== policyName) continue;
+      if (!reportMatchesPod(report, result, podName, namespace)) continue;
+      if (result.result === "fail") out.fails.push(result);
+      else if (result.result === "pass") out.passes.push(result);
+      else out.others.push(result);
+    }
+  }
+  return out;
 }
