@@ -25,7 +25,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:scratch": "tsx scripts/test-scratch.ts",
-  "grid-moto": "tsx scripts/grid-moto.ts",
+    "grid-moto": "tsx scripts/grid-moto.ts",
     "service-login": "tsx scripts/service-login.ts",
     "verify-chain": "tsx scripts/verify-chain.ts",
     "scratch-drop": "tsx scripts/scratch-drop.ts",
