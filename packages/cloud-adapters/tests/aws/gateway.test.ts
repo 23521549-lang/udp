@@ -345,6 +345,7 @@ describe("tra theo tag", () => {
     iam
       .on(ListOpenIDConnectProvidersCommand)
       .resolves({ OpenIDConnectProviderList: [] });
+    ec2.on(DescribeAddressesCommand).resolves({ Addresses: [] });
     const found = await gateway().listByProject("p");
     expect(found.map((r) => `${r.kind}:${r.id}`)).toEqual([
       "vpc:vpc-1",
@@ -414,6 +415,78 @@ describe("tra theo tag", () => {
       .resolves({ nodegroups: [] });
     const found = await gateway().findByTag("udp.key", key);
     expect(found.map((r) => r.id)).toEqual(["udp-c"]);
+  });
+
+  it("udp.key của elastic-ip ⇒ tagging API vắng vẫn thấy EIP qua DescribeAddresses", async () => {
+    const key = "11111111-2222-3333-4444-555555555555:NETWORK:elastic-ip:eip";
+    tagging.on(GetResourcesCommand).resolves({ ResourceTagMappingList: [] });
+    ec2.on(DescribeAddressesCommand).resolves({
+      Addresses: [
+        {
+          AllocationId: "eipalloc-1",
+          Tags: [{ Key: "udp.key", Value: key }],
+        },
+      ],
+    });
+    const found = await gateway().findByTag("udp.key", key);
+    expect(found.map((r) => `${r.kind}:${r.id}`)).toEqual([
+      "elastic-ip:eipalloc-1",
+    ]);
+  });
+
+  it("nhiều EIP ⇒ chỉ EIP mang đúng tag được trả, EIP của khách bị lọc", async () => {
+    tagging.on(GetResourcesCommand).resolves({ ResourceTagMappingList: [] });
+    ec2.on(DescribeAddressesCommand).resolves({
+      Addresses: [
+        {
+          AllocationId: "eipalloc-cua-khach",
+          Tags: [{ Key: "udp.project", Value: "du-an-khac" }],
+        },
+        {
+          AllocationId: "eipalloc-1",
+          Tags: [{ Key: "udp.project", Value: "p" }],
+        },
+        { AllocationId: "eipalloc-khong-tag", Tags: [] },
+        {
+          AllocationId: "eipalloc-2",
+          Tags: [{ Key: "udp.project", Value: "p" }],
+        },
+      ],
+    });
+    eks.on(ListClustersCommand).resolves({ clusters: [] });
+    iam.on(ListRolesCommand).resolves({ Roles: [] });
+    iam
+      .on(ListOpenIDConnectProvidersCommand)
+      .resolves({ OpenIDConnectProviderList: [] });
+    const found = await gateway().listByProject("p");
+    expect(found.map((r) => `${r.kind}:${r.id}`)).toEqual([
+      "elastic-ip:eipalloc-1",
+      "elastic-ip:eipalloc-2",
+    ]);
+  });
+
+  it("EIP thấy ở cả tagging API lẫn DescribeAddresses ⇒ khử trùng còn đúng một", async () => {
+    const key = "11111111-2222-3333-4444-555555555555:NETWORK:elastic-ip:eip";
+    tagging.on(GetResourcesCommand).resolves({
+      ResourceTagMappingList: [
+        {
+          ResourceARN: "arn:aws:ec2:ap-southeast-1:1:elastic-ip/eipalloc-1",
+          Tags: [{ Key: "udp.key", Value: key }],
+        },
+      ],
+    });
+    ec2.on(DescribeAddressesCommand).resolves({
+      Addresses: [
+        {
+          AllocationId: "eipalloc-1",
+          Tags: [{ Key: "udp.key", Value: key }],
+        },
+      ],
+    });
+    const found = await gateway().findByTag("udp.key", key);
+    expect(found.map((r) => `${r.kind}:${r.id}`)).toEqual([
+      "elastic-ip:eipalloc-1",
+    ]);
   });
 
   it("ListClusters lỗi throttling ⇒ NÉM throttled (indeterminate), không trả absent", async () => {

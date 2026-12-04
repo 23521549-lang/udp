@@ -2478,7 +2478,10 @@ interface CloudAdapter {
  * mà điểm crash K3 sinh ra để chặn. Hai kind `cluster`/`nodegroup` tra qua EKS API
  * (`ListClusters`/`ListNodegroups` + `Describe*`, tag nằm ngay trong đáp án) nên không
  * có cửa sổ lan truyền đó; `indeterminate` của chúng đến từ throttling/lỗi tạm thời của
- * lời gọi liệt kê. §4.5 quy tắc 3 đã phát biểu sự phân biệt này bằng
+ * lời gọi liệt kê. Kind `elastic-ip` tra thêm qua `DescribeAddresses` của EC2 (tag nằm
+ * ngay trong đáp án, lọc theo `udp.key`/`udp.project`, khử trùng với kết quả tagging
+ * API theo id) vì chỉ mục tagging không phải nguồn tin cậy duy nhất cho EIP; các kind
+ * EC2 còn lại vẫn qua tagging API. §4.5 quy tắc 3 đã phát biểu sự phân biệt này bằng
  * văn xuôi cho `lookupById`, nhưng kiểu dữ liệu không biểu diễn được nó.
  *
  * Runner **bị cấm** gọi `create()` khi kết quả là `indeterminate`.

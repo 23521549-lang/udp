@@ -252,6 +252,7 @@ export const AWS_REQUIRED_PERMISSIONS: readonly string[] = [
   "ec2:CreateSecurityGroup",
   "ec2:CreateTags",
   "ec2:DescribeAvailabilityZones",
+  "ec2:DescribeAddresses",
   "ec2:DeleteVpc",
   "ec2:DeleteSubnet",
   "ec2:DeleteNatGateway",
