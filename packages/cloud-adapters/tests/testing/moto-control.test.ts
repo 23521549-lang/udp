@@ -267,7 +267,7 @@ describe.skipIf(!HAS_MOTO)("moto-control — trên emulator thật", () => {
     await clients.eks.send(
       new CreateClusterCommand({
         name: "udp-test-cluster",
-        roleArn: clusterRole.Role?.Arn as string,
+        roleArn: clusterRole.Role?.Arn,
         resourcesVpcConfig: { subnetIds },
         tags: {
           "udp.project": PROJECT,
@@ -279,7 +279,7 @@ describe.skipIf(!HAS_MOTO)("moto-control — trên emulator thật", () => {
       new CreateNodegroupCommand({
         clusterName: "udp-test-cluster",
         nodegroupName: "udp-test-ng",
-        nodeRole: nodeRole.Role?.Arn as string,
+        nodeRole: nodeRole.Role?.Arn,
         subnets: subnetIds,
         scalingConfig: { desiredSize: 1, minSize: 1, maxSize: 2 },
         tags: {

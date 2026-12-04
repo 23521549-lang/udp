@@ -35,7 +35,7 @@ describe("moto-faults — bơm lỗi phía driver", () => {
     next: () => Promise<string> = () => Promise.resolve("ok"),
   ): Promise<string> => {
     const mw = motoMiddleware({ faultPath, callsPath, workerId: "w-test" });
-    return mw(next as never)({ schema: schema(command), input } as never);
+    return mw(next)({ schema: schema(command), input });
   };
 
   it("không gài lỗi thì lời gọi đi qua và được ghi nhật ký", async () => {
