@@ -37,6 +37,7 @@ export type ExperimentId =
   | "E15"
   | "E16"
   | "I34"
+  | "I24"
   | "E4-segment"
   | "portal-pagination"
   | "stale-perf"
@@ -139,6 +140,13 @@ export const EXPERIMENTS: readonly Experiment[] = [
     supports: [],
     source: "raw",
     debts: ["I34-cluster"],
+  },
+  {
+    id: "I24",
+    group: "extra",
+    supports: [],
+    source: "raw",
+    debts: ["I24-cluster"],
   },
   {
     id: "portal-pagination",

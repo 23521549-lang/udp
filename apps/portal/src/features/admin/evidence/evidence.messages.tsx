@@ -160,6 +160,11 @@ export const evidenceMessages = defineMessages({
         proves:
           "Service 2 mất kết nối database vẫn trả cấu hình cũ, không đánh giá sai, và hội tụ lại khi nối.",
       },
+      I24: {
+        title: "I24 · Token cluster không chạm database hay log",
+        proves:
+          "Trên đường thật (PROVISION đầy đủ, API server thật): expiresAt của route cấp token bằng đúng exp của JWT (exp − iat = 3600 giây), và không token nào đã cấp xuất hiện trong database hay log Service 1.",
+      },
       "portal-pagination": {
         title: "Danh sách flag của Portal",
         proves:
@@ -442,6 +447,11 @@ export const evidenceMessages = defineMessages({
         title: "I34 · Five-minute database outage under traffic",
         proves:
           "Service 2 keeps serving the last configuration without wrong evaluations when the database is gone, and converges once it is back.",
+      },
+      I24: {
+        title: "I24 · Cluster tokens never touch the database or logs",
+        proves:
+          "On the real path (full PROVISION, real API server): the token route's expiresAt equals the JWT exp exactly (exp − iat = 3600 seconds), and no issued token appears in the database or Service 1 logs.",
       },
       "portal-pagination": {
         title: "Portal flag list",

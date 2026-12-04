@@ -816,12 +816,11 @@ adapter.
 
 ## I24-cluster — `TokenRequest` thật
 
-- **Vì sao VẪN nợ:** hạn thật do API server cấp, việc xin lại trước hạn, và việc token
-  đã cấp không nằm trong audit log của API server đã chạy thật (hai bullet "Đã đo"
-  dưới đây). Phần chưa đo: token có xuất hiện trong `audit_logs`,
-  `cloud_credentials`, hay log của Service 1 không; `expiresAt` của
-  `POST /internal/clusters/:id/token` (route cần một cluster READY — dựng được chỉ
-  bằng provision cloud thật, ngoài phạm vi đợt này).
+- **Vì sao VẪN nợ:** không còn — cả hai phép còn lại đã đo trên đường thật và
+  **ĐẠT** (04/12/2026, dưới đây): token vắng mặt trong `audit_logs`,
+  `cloud_credentials`, `provisioning_jobs`, toàn bộ cột text/json của schema
+  `public` và log Service 1; `expiresAt` của route cấp token bằng đúng `exp`
+  của JWT (`exp - iat` = 3600 giây).
 - **Đã đo (01/12/2026, envtest `kube-apiserver` 1.35.0; kind CI run 46667947917):**
   test thứ tư của `token-request.real.test.ts` cấp token cho cả ba SA, dùng một
   token qua `ClusterAccess`, chờ tới khi audit log của API server ghi đủ số sự kiện
@@ -838,8 +837,27 @@ adapter.
   đều nhận; token không có trong `JSON.stringify(access)` hay thông điệp lỗi ném ra;
   `deploy/kind/test-real.sh` grep đúng chuỗi token quản trị trong đầu ra của test và
   trong audit log của API server — không thấy (0 lần khớp).
-- **Tiền đề:** cluster.
-- **Lệnh:** như `I32-cluster`, thêm một phép kiểm đọc `exp` của token.
+- **Đã đo (04/12/2026, CI run `47258678396`, commit `e7bfe01`, envtest
+  `kube-apiserver` 1.35.x + database scratch Supabase; `raw/I24-20261204-0447.json`):**
+  bộ `test:real-db` (`tests/real-db/`, job `test`) chạy luồng PROVISION đầy đủ trên
+  database scratch với cluster là API server envtest thật (adapter ghi đè hai
+  phương thức trỏ cluster vào envtest; `createClusterRuntime`, worker và route
+  `POST /internal/clusters/:id/token` đều là đường sản phẩm). Route trả 200 cho
+  `traffic`: `expiresAt` bằng đúng `exp` của JWT (lệch 0 ms), `exp - iat` = 3600
+  giây, token được API server nhận với `sub` là
+  `system:serviceaccount:udp-system:udp-traffic` (SelfSubjectReview 201);
+  `workload`/`tooling` bị route từ chối 403. Phép vắng mặt: 4 token đã cấp (ba
+  identity + quản trị, thu ở tầng transport của mọi `TokenRequest`) × 2 kim (chuỗi
+  đầy đủ + 24 ký tự đầu) quét 104 cột text/json của schema `public` — 0 khớp ở
+  `audit_logs`, 0 ở `cloud_credentials`, 0 ở `provisioning_jobs`, 0 trên toàn
+  schema; log Service 1 thu bằng `tapServiceLog` — 0 khớp. Ba tiền điều kiện chống
+  xanh giả đều giữ: mốc settle của tap log hiện diện, `audit_logs` có 2 hàng của
+  project lượt đo, canary giả trồng vào bảng tạm bị chính phép quét tìm thấy
+  (1 khớp) và chuỗi không tồn tại cho 0 khớp — **ĐẠT** cả ba vế của tiêu chí dưới
+  đây (hạn thật + xin lại trước hạn ở hai bullet trên; vắng mặt ở bullet này).
+- **Tiền đề:** cluster (envtest hoặc kind) + database scratch.
+- **Lệnh:** `bash deploy/envtest/up.sh`, nạp `real.env`, rồi `pnpm test:real-db`
+  (trên CI: bước `test:real-db` của job `test`, raw lên artifact `I24-<run_id>`).
 - **Đạt:** `exp - iat` = 3600 giây; token thứ hai được xin trước hạn; không có token
   nào xuất hiện trong `audit_logs`, trong log, hay trong `cloud_credentials`.
   **Không đạt:** một token nằm trong bất kỳ nơi nào ở trên ⇒ vi phạm I24 trực tiếp.

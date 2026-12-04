@@ -34,6 +34,7 @@
     "//test": "test chạy trên database dev đang dùng (nhanh, cho vòng lặp phát triển). test:scratch dựng database dùng-một-lần từ chuỗi migration, seed, chạy đủ mọi package rồi xoá — đúng lệnh CI chạy, cần chuỗi thật của ba role trong .env",
     "test": "pnpm -r --if-present test",
     "test:scratch": "pnpm --filter @udp/db test:scratch",
+    "test:real-db": "pnpm --filter @udp/db test:real-db",
     "db:service-login": "pnpm --filter @udp/db service-login",
     "db:verify-chain": "pnpm --filter @udp/db verify-chain",
     "db:ci-bootstrap": "pnpm --filter @udp/db ci-bootstrap",
