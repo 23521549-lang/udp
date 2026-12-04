@@ -182,8 +182,10 @@ export interface MotoMiddlewareOptions {
  * "CreateVpc", …]`) — đã kiểm bằng probe trên SDK hiện tại; không parse body.
  */
 export function motoMiddleware(options: MotoMiddlewareOptions) {
-  return (next: (args: never) => Promise<never>) =>
-    async (args: { schema?: unknown; input?: unknown }): Promise<never> => {
+  return <T>(
+      next: (args: { schema?: unknown; input?: unknown }) => Promise<T>,
+    ) =>
+    async (args: { schema?: unknown; input?: unknown }): Promise<T> => {
       const schema = args.schema;
       const command =
         Array.isArray(schema) && typeof schema[2] === "string"
@@ -221,16 +223,16 @@ export function motoMiddleware(options: MotoMiddlewareOptions) {
         record("create");
         if (armed !== undefined) {
           if (armed.fault === "commit-then-timeout") {
-            await next(args as never);
+            await next(args);
             throw faultError(armed.fault, kind);
           }
           throw faultError(armed.fault, kind);
         }
-        return next(args as never);
+        return next(args);
       }
 
       record(verbOf(command));
-      return next(args as never);
+      return next(args);
     };
 }
 
