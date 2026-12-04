@@ -287,7 +287,7 @@ jobs:
         with:
           name: grid-moto-raw-${{ github.run_id }}
           path: |
-            grid-moto-results.json
+            services/core-backend/grid-moto-results.json
             moto-server.log
           if-no-files-found: ignore
       - name: drop the run's database if the job was cancelled or crashed
