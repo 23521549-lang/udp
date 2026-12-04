@@ -94,9 +94,17 @@ const segmentOnly = process.argv.includes("--segment");
 // scratch) rồi hai nhánh E3-stats liên tiếp trong cùng một bước — sổ nợ đòi
 // hai nhánh stats cùng một phiên, nên chúng không tách thành hai bước CI.
 const e3Only = process.argv.includes("--e3");
-if ([segmentOnly, staleOnly, e3Only].filter(Boolean).length > 1) {
+
+// [segment-cap-perf] `--segment-cap` chạy RIÊNG phép đo đường ghi segment ở
+// trần 4 MiB (script dựng lại trong flag-service): hai lượt độc lập ×
+// (5 PUT + 5 snapshotOf + 5 POST flag), trần bước CI 15 phút. Bước riêng
+// như segment/E3 vì kết quả của nó vào sổ nợ ở thời điểm riêng.
+const segmentCapOnly = process.argv.includes("--segment-cap");
+if (
+  [segmentOnly, staleOnly, e3Only, segmentCapOnly].filter(Boolean).length > 1
+) {
   console.error(
-    "--segment, --stale-only và --e3 loại trừ nhau: mỗi lượt chỉ một bộ đo.",
+    "--segment, --stale-only, --e3 và --segment-cap loại trừ nhau: mỗi lượt chỉ một bộ đo.",
   );
   process.exit(1);
 }
@@ -119,7 +127,7 @@ try {
     await assertScratchIdentity(childEnv, scratch);
     console.log("Mọi chuỗi kết nối đã trỏ đúng database scratch và đúng role.");
 
-    const total = segmentOnly || staleOnly ? 3 : 5;
+    const total = segmentOnly || staleOnly || segmentCapOnly ? 3 : 5;
     step(
       `1/${String(total)} áp toàn bộ migration lên database TRỐNG`,
       "prisma",
@@ -220,6 +228,16 @@ try {
             "--envs=1,5,10",
             note,
           ],
+          ROOT,
+          measureEnv,
+        ),
+      );
+    } else if (segmentCapOnly) {
+      measure("segment-cap-perf", () =>
+        step(
+          "3/3 segment-cap-perf — đường ghi segment ở trần 4 MiB, 10 environment (sổ nợ segment-cap-perf)",
+          "pnpm",
+          ["--filter", "@udp/flag-service", "measure:segment-cap", note],
           ROOT,
           measureEnv,
         ),

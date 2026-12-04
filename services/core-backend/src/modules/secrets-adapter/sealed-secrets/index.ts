@@ -18,10 +18,27 @@ export const sealedSecretsConfigSchema = z.object({
   keyRenewDays: z.number().int().min(0).max(365).default(30),
 });
 
+/** Giá trị của chart — chung cho cả hai version, chỉ toạ độ chart đổi (02/12/2026: 2.16.1 ⇒ 2.16.2) */
+const sealedSecretsValues = (config: unknown): Record<string, unknown> => ({
+  fullnameOverride: "sealed-secrets-controller",
+  keyrenewperiod: `${String(sealedSecretsConfigSchema.parse(config).keyRenewDays * 24)}h`,
+});
+
 const adapter: DomainAdapter = createHelmBasedAdapter({
   domainType: "SECRETS",
   toolId: "sealed-secrets",
-  version: "1.0.0",
+  version: "1.0.1",
+  upgradesFrom: [
+    {
+      version: "1.0.0",
+      chart: {
+        name: "sealed-secrets",
+        version: "2.16.1",
+        repo: "https://bitnami.github.io/sealed-secrets",
+      },
+      values: sealedSecretsValues,
+    },
+  ],
   scope: "cluster",
   capabilities: {
     provides: [{ id: "secrets.store", version: "1.0.0" }],
@@ -34,10 +51,7 @@ const adapter: DomainAdapter = createHelmBasedAdapter({
   quotaDimensions: [],
   ignoredKeyPrefixes: ["kubectl.kubernetes.io/", "helm.sh/"],
 
-  values: (config) => ({
-    fullnameOverride: "sealed-secrets-controller",
-    keyrenewperiod: `${String(sealedSecretsConfigSchema.parse(config).keyRenewDays * 24)}h`,
-  }),
+  values: sealedSecretsValues,
 
   bindings: (ctx) => [
     secretsStoreBinding("secrets:sealed-secrets", "sealed-secrets", {

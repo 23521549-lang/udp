@@ -4,7 +4,11 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { config as loadDotenv } from "dotenv";
 import { Client } from "pg";
-import { DB_TLS_OPTIONS, sanitizeConnectionString } from "../src/adapter.js";
+import {
+  resolveTlsOptions,
+  sanitizeConnectionString,
+  type TlsMode,
+} from "../src/adapter.js";
 
 /**
  * Cấp quyền đăng nhập cho một service role và ghi chuỗi kết nối vào `.env`.
@@ -135,9 +139,11 @@ if (
   process.exit(1);
 }
 
+const tlsMode: TlsMode =
+  process.env["UDP_DB_TLS_MODE"] === "disable" ? "disable" : "verify-full";
 const admin = new Client({
   connectionString: sanitizeConnectionString(adminUrl),
-  ssl: DB_TLS_OPTIONS,
+  ssl: resolveTlsOptions(tlsMode, adminUrl),
 });
 await admin.connect();
 

@@ -26,10 +26,36 @@ export const k8ssandraConfigSchema = z.object({
   ...instanceFields,
 });
 
+/** Giá trị của chart — chung cho cả hai version, chỉ toạ độ chart đổi (02/12/2026: 1.20.2 ⇒ 1.20.4) */
+const k8ssandraValues = (): Record<string, unknown> => ({
+  global: { clusterScoped: true },
+});
+
 const adapter: DomainAdapter = createHelmBasedAdapter({
   domainType: "DATABASE",
   toolId: "k8ssandra",
-  version: "1.0.0",
+  version: "1.0.1",
+  upgradesFrom: [
+    {
+      version: "1.0.0",
+      chart: {
+        name: "k8ssandra-operator",
+        version: "1.20.2",
+        repo: "https://helm.k8ssandra.io/stable",
+      },
+      values: k8ssandraValues,
+      companions: [
+        {
+          ...certManagerCompanion,
+          chart: {
+            name: "cert-manager",
+            version: "v1.16.1",
+            repo: "https://charts.jetstack.io",
+          },
+        },
+      ],
+    },
+  ],
   scope: "cluster",
   capabilities: {
     provides: [{ id: "db.instance", version: "1.0.0" }],
@@ -40,7 +66,7 @@ const adapter: DomainAdapter = createHelmBasedAdapter({
   releaseName: "udp-k8ssandra",
   quotaDimensions: ["maxDatabases", "maxStorageGb"],
   ignoredKeyPrefixes: ["kubectl.kubernetes.io/", "helm.sh/"],
-  values: () => ({ global: { clusterScoped: true } }),
+  values: k8ssandraValues,
   companions: [certManagerCompanion],
   demand: (config, ctx) =>
     instanceDemand(k8ssandraConfigSchema.parse(config), ctx, true),

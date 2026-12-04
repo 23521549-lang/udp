@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "measure:segment-cap": "tsx scripts/measure-segment-cap.ts",
     "rehash": "tsx src/scripts/rehash-config.ts"
   },
   "dependencies": {
@@ -29,9 +30,12 @@
   },
   "devDependencies": {
     "@types/express": "^4.17.21",
+    "@types/pg": "^8.11.10",
     "@types/supertest": "^6.0.2",
+    "@udp/experiments": "workspace:*",
     "@udp/test-support": "workspace:*",
     "fast-check": "^3.23.2",
+    "pg": "^8.13.1",
     "pino-pretty": "^11.3.0",
     "supertest": "^7.0.0",
     "typescript": "^5.6.3",

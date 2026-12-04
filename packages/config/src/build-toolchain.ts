@@ -16,41 +16,42 @@ export const BUILD_TOOLCHAIN = {
       "moby/buildkit:v0.33.1-rootless@sha256:f8a833b2de9d68e27f0815e4a737abdfaf8a2e4c615650557df11025101557b4",
     /** Builder Paketo Ubuntu 24.04: .NET, Go, Java, Java Native Image, Node.js, PHP, Procfile, Python, Ruby, web tĩnh; amd64 + arm64 */
     builder:
-      "paketobuildpacks/ubuntu-noble-builder:0.0.201@sha256:46786dec16ff7908c938b6a8153f3bf58babe0f73885beb477bff8a7a6fc8807",
+      "paketobuildpacks/ubuntu-noble-builder:0.0.237@sha256:29ec6d7178082b5836af0939278363ecb89a73462554751c4706f41950a20a44",
     /** Docker CLI có buildx — job build của GitLab chạy trong image này cạnh dịch vụ dind */
     dockerCli:
-      "docker:29.8.2-cli@sha256:b1805116a6a86cc591b5d5f60a910a0715cdcc9d18d866ad68b1457ead25c35c",
+      "docker:29.8.2-cli@sha256:35cfcf893c20f2931f4909151b5407aaaeab711277de7ce8b8f521f095d54c32",
     dockerDind:
-      "docker:29.8.2-dind@sha256:7dcdfc4a20246236f558175182ccace1eb15a41bd3eb119dd2284f393498b7c1",
+      "docker:29.8.2-dind@sha256:1e08cdb63405ca788aea94ef35b792d1e299607c667d33d7bcbcae1fd2611ced",
     awsCli:
-      "amazon/aws-cli:2.37.9@sha256:92de75724b6a746951f0e8b915d86bbccd7cb55aff96cd0cb4f7017272160780",
+      "amazon/aws-cli:2.37.13@sha256:d32864c20087d486f5988c3e70817d67a73f584a47535cada9ad97e0ea1e5196",
     gcloud:
       "google/cloud-sdk:587.0.0-slim@sha256:7c2dbc4eeba1e500b788be19cae33599cefe3294949a62c034bd1c2002329f69",
     azureCli:
       "mcr.microsoft.com/azure-cli:2.90.0@sha256:e3768dde8142efa45d8f356a317aaac77abd7da15ba3719b0a150e9453f251db",
     /** Bước báo UDP và bước chuẩn bị (jq, curl, openssl cài lúc chạy từ kho của đúng bản Alpine này) */
     alpine:
-      "alpine:3.24.2@sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6",
+      "alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf",
     /** Lấy mã nguồn trong Tekton */
-    git: "alpine/git:v2.54.0@sha256:832b1cd1a271509f3d5272a1a62d4cb2ab1a53426ebde1f6c2cb7349f907dc6f",
+    git: "alpine/git:v2.54.1@sha256:27279f417b0d0f6267fe22468fb12ecc2dd84783e6b44a6642d1c31f61e174b7",
     /** Xin token ServiceAccount (TokenRequest) trong cluster — curl kiểm chứng chỉ, wget của busybox thì không */
     curl: "curlimages/curl:8.22.0@sha256:58adaa4e8dca9c988bae2aba4ab3434a0bb2da16bbe3f92dec39ec7785166777",
   },
   pack: {
-    version: "0.40.9",
+    version: "0.40.11",
     /** sha256 của `pack-v<version>-linux.tgz` công bố cạnh bản phát hành */
     linuxSha256:
-      "dc0ee1e931cf8a106d7555a01a214864f9acb60b77adf15d69b74df4404758e9",
+      "280a53ff6526f1aa26cc903b5c5aab515afef25e3d7abac977fe193331d3b301",
   },
   /**
    * [Plan #61 QĐ-14] Ký image (bundle Sigstore + chữ ký tương thích). Nâng cosign thì bản mới phải kéo
-   * `sigstore/sigstore` ≥ v1.10.10: lỗi Azure KMS sigstore#2409 (ghép sai chữ ký EC) có từ v1.10.9; 3.1.3 dùng v1.10.8.
+   * `sigstore/sigstore` ≥ v1.10.10: lỗi Azure KMS sigstore#2409 (ghép sai chữ ký EC) có từ v1.10.9; 3.1.6 dùng
+   * v1.11.4 (kiểm `go.mod` của tag v3.1.6 ngày 02/12/2026), 3.1.3 dùng v1.10.8.
    */
   cosign: {
-    version: "3.1.3",
+    version: "3.1.6",
     /** sha256 của `cosign-linux-amd64` công bố trong `cosign_checksums.txt` */
     linuxSha256:
-      "4629c757b7618056f8ddd7e2625ae9fdd94c0372a65049520bc7d9df9efc7f71",
+      "318a99ade4156a0c4113aa983b46c0a0830fa7896a096c63121ee47b610a94c6",
   },
   /** Gắn chữ ký tương thích vào registry — cosign khuyên dùng oras thay `cosign attach` (bị xoá ở v4) */
   oras: {
@@ -68,7 +69,7 @@ export const BUILD_TOOLCHAIN = {
   },
   /** Người dùng của builder Paketo (`CNB_USER_ID`/`CNB_GROUP_ID` trong cấu hình image) — `creator` chạy bằng nó */
   builderUser: { uid: 1001, gid: 1001 },
-  /** Platform API mà `creator` nói — lifecycle 0.21.21 của builder nhận 0.7…0.15 */
+  /** Platform API mà `creator` nói — lifecycle 0.21.30 của builder nhận 0.7…0.15 */
   cnbPlatformApi: "0.14",
   /** BuildKit không root chạy bằng UID này (ảnh `-rootless`) */
   buildkitUser: { uid: 1000, gid: 1000 },
@@ -80,16 +81,16 @@ export const BUILD_TOOLCHAIN = {
  */
 export const TEST_IMAGES = {
   nodejs:
-    "node:22.23.3-alpine@sha256:0a7108bf6c7bf5de370ffb1a3ed6be93d405b43ff159f681a8d18c0e2bc2e402",
+    "node:22.23.5-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a",
   python:
-    "python:3.12.15-slim@sha256:29113dcae7aad06daa8e95260fa09f27d62be33b9687ea3774f771d601a02256",
-  go: "golang:1.27.1@sha256:e0174e51e81218523251d85d248a90d24c3d5e81543b4f07a5d66229397db190",
+    "python:3.12.16-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016",
+  go: "golang:1.27.4@sha256:6c84d962396dfb090cedb41e7ec9e9f979888641bb159a317a2bcb11c4f99bd5",
   "java-maven":
     "maven:3.9.16-eclipse-temurin-25@sha256:93b8a14ea2f412782e4e842651273b4d903e35cc496284f178fbbe2d67d00976",
   "java-gradle":
-    "gradle:9.8.0-jdk25@sha256:30f0c2e94f2b91cffaa192cebc86f1ba8efc574b9a8e93b33164e5f2ed839c08",
+    "gradle:9.8.2-jdk25@sha256:e46e15353757ef9c9be0197a243653e88d25ebcd4c3c841057cf839c11fcf898",
   dotnet:
-    "mcr.microsoft.com/dotnet/sdk:10.0.401@sha256:35d40304542c8689331f8cab17c65926cdf48fe711e289321d71924b230a7d29",
+    "mcr.microsoft.com/dotnet/sdk:10.0.404@sha256:cf3f65c82e25016f002204a1940137934f5a368b4fa7084b6b744b08a4832eff",
 } as const;
 
 /**
@@ -160,8 +161,10 @@ export const STEP_IMAGES = {
     repo: "bridgecrew/checkov",
     tagSuffix: "",
     version: /^\d+\.\d+\.\d+$/,
-    latest: "3.3.22",
+    latest: "3.3.30",
     pins: {
+      "3.3.30":
+        "sha256:4b65e89f1fde292249fc0aa0d0db43302c036dfe39f7370b2d3517571082b894",
       "3.3.22":
         "sha256:617c76e3f9b1f7907ebca9abb6b9d746844edcb48e9bd775e4692c69c1c6ac47",
       "3.2.255":
@@ -172,8 +175,10 @@ export const STEP_IMAGES = {
     repo: "ghcr.io/zaproxy/zaproxy",
     tagSuffix: "",
     version: /^\d+\.\d+\.\d+$/,
-    latest: "2.17.0",
+    latest: "2.17.1",
     pins: {
+      "2.17.1":
+        "sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c",
       "2.17.0":
         "sha256:781a2bdaea47324e7bab583e2263f21d257b0aee61ed51521a5be45f5f5081ef",
       "2.15.0":
@@ -184,8 +189,10 @@ export const STEP_IMAGES = {
     repo: "hashicorp/terraform",
     tagSuffix: "",
     version: /^\d+\.\d+\.\d+$/,
-    latest: "1.16.4",
+    latest: "1.16.7",
     pins: {
+      "1.16.7":
+        "sha256:c9c77f5b9820832cbc7b88d16df406ac6e75fee5a9077e5437db0c54e5ff33e3",
       "1.16.4":
         "sha256:985cdc6c1d9b0a65b83377f666efd2f740b47f02ac55be1ced3d18f7d3b0e829",
       "1.9.8":
@@ -235,7 +242,7 @@ export const STEP_IMAGES = {
     latest: "2.21.0",
     pins: {
       "2.21.0":
-        "sha256:514964555c1132eb1948078a95ac6d50c21a49d540fca73176e66828e6ad19ac",
+        "sha256:18113340aa1a97b0d45d711377ca59c2677e1ca966d9fc8b24ed8e8fcddec21b",
       "2.18.1":
         "sha256:22227b578da3371267201879f44de86569e9b531db536e1d9d2b83aed35b6cfc",
     },
