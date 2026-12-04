@@ -1,0 +1,617 @@
+{
+  "experiment": "I31-moto",
+  "at": "2026-12-04T10:52:54.812Z",
+  "environment": {
+    "commit": "3b425eeea57b1cd34ffa1df8cd0eb358ea2cec5e",
+    "sourceDirty": false,
+    "sourceDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "node": "v22.23.5",
+    "os": "linux Ubuntu 24.04.5 LTS (runner image ubuntu-24.04)",
+    "cpu": "x86_64 (GitHub-hosted runner; model CPU không đo)",
+    "cpuCount": 4,
+    "memoryGiB": 16,
+    "freeMemoryGiB": 0,
+    "geometry": "CI runner us-east-1 → Moto 5.2.6 tại chỗ (127.0.0.1:5000, ap-southeast-1) + database scratch cùng vùng",
+    "note": "CI-run-47275001253 attempt 7; data là output JSON nguyên vẹn của vitest (grid-tier2, driver moto)"
+  },
+  "data": {
+    "numTotalTestSuites": 13,
+    "numPassedTestSuites": 13,
+    "numFailedTestSuites": 0,
+    "numPendingTestSuites": 0,
+    "numTotalTests": 51,
+    "numPassedTests": 50,
+    "numFailedTests": 0,
+    "numPendingTests": 1,
+    "numTodoTests": 0,
+    "snapshot": {
+      "added": 0,
+      "failure": false,
+      "filesAdded": 0,
+      "filesRemoved": 0,
+      "filesRemovedList": [],
+      "filesUnmatched": 0,
+      "filesUpdated": 0,
+      "matched": 0,
+      "total": 0,
+      "unchecked": 0,
+      "uncheckedKeysByFile": [],
+      "unmatched": 0,
+      "updated": 0,
+      "didUpdate": false
+    },
+    "startTime": 1796381380625,
+    "success": true,
+    "testResults": [
+      {
+        "assertionResults": [
+          {
+            "ancestorTitles": [
+              "tầng 2 — mỗi điểm crash một lượt kill -9"
+            ],
+            "fullName": "tầng 2 — mỗi điểm crash một lượt kill -9 K1@subnet-public-a: crash trước khi ghi sổ: không có hàng, lookup rồi create bình thường",
+            "status": "passed",
+            "title": "K1@subnet-public-a: crash trước khi ghi sổ: không có hàng, lookup rồi create bình thường",
+            "duration": 4148.749162,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — mỗi điểm crash một lượt kill -9"
+            ],
+            "fullName": "tầng 2 — mỗi điểm crash một lượt kill -9 K2@subnet-public-a: đã ghi sổ, chưa gọi API: lookup theo tag không thấy thì create",
+            "status": "passed",
+            "title": "K2@subnet-public-a: đã ghi sổ, chưa gọi API: lookup theo tag không thấy thì create",
+            "duration": 3738.621997,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — mỗi điểm crash một lượt kill -9"
+            ],
+            "fullName": "tầng 2 — mỗi điểm crash một lượt kill -9 K3@subnet-public-a: API đã trả về nhưng chưa ghi provider_id — ô Terraform thua",
+            "status": "passed",
+            "title": "K3@subnet-public-a: API đã trả về nhưng chưa ghi provider_id — ô Terraform thua",
+            "duration": 3733.893690000001,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — mỗi điểm crash một lượt kill -9"
+            ],
+            "fullName": "tầng 2 — mỗi điểm crash một lượt kill -9 K4@subnet-public-a: giữa create và waitReady: lookup xác nhận còn, gọi lại waitReady",
+            "status": "passed",
+            "title": "K4@subnet-public-a: giữa create và waitReady: lookup xác nhận còn, gọi lại waitReady",
+            "duration": 3767.8078460000015,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — mỗi điểm crash một lượt kill -9"
+            ],
+            "fullName": "tầng 2 — mỗi điểm crash một lượt kill -9 K5@subnet-public-a: giữa các step: tiếp từ step kế tiếp, không làm lại việc đã xong",
+            "status": "passed",
+            "title": "K5@subnet-public-a: giữa các step: tiếp từ step kế tiếp, không làm lại việc đã xong",
+            "duration": 3803.131590000001,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — mỗi điểm crash một lượt kill -9"
+            ],
+            "fullName": "tầng 2 — mỗi điểm crash một lượt kill -9 K10@subnet-public-a: mất sạch sổ: rebuildLedgerFromCloud phải hội tụ được",
+            "status": "passed",
+            "title": "K10@subnet-public-a: mất sạch sổ: rebuildLedgerFromCloud phải hội tụ được",
+            "duration": 4042.9798039999987,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — K6 chết giữa compensation"
+            ],
+            "fullName": "tầng 2 — K6 chết giữa compensation lượt sau vẫn hội tụ, không hàng nào kẹt và không tài nguyên nào rò",
+            "status": "passed",
+            "title": "lượt sau vẫn hội tụ, không hàng nào kẹt và không tài nguyên nào rò",
+            "duration": 4124.087510000001,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — K3 trên mọi step"
+            ],
+            "fullName": "tầng 2 — K3 trên mọi step K3@vpc",
+            "status": "passed",
+            "title": "K3@vpc",
+            "duration": 3978.624834000002,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — K3 trên mọi step"
+            ],
+            "fullName": "tầng 2 — K3 trên mọi step K3@subnet-public-a",
+            "status": "passed",
+            "title": "K3@subnet-public-a",
+            "duration": 3870.2632840000006,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — K3 trên mọi step"
+            ],
+            "fullName": "tầng 2 — K3 trên mọi step K3@subnet-public-b",
+            "status": "passed",
+            "title": "K3@subnet-public-b",
+            "duration": 4099.601596,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — K3 trên mọi step"
+            ],
+            "fullName": "tầng 2 — K3 trên mọi step K3@subnet-private-a",
+            "status": "passed",
+            "title": "K3@subnet-private-a",
+            "duration": 4222.067648999997,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — K3 trên mọi step"
+            ],
+            "fullName": "tầng 2 — K3 trên mọi step K3@subnet-private-b",
+            "status": "passed",
+            "title": "K3@subnet-private-b",
+            "duration": 4083.3251089999976,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — K3 trên mọi step"
+            ],
+            "fullName": "tầng 2 — K3 trên mọi step K3@igw",
+            "status": "passed",
+            "title": "K3@igw",
+            "duration": 4413.470942,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — K3 trên mọi step"
+            ],
+            "fullName": "tầng 2 — K3 trên mọi step K3@eip",
+            "status": "passed",
+            "title": "K3@eip",
+            "duration": 4217.476835000001,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — K3 trên mọi step"
+            ],
+            "fullName": "tầng 2 — K3 trên mọi step K3@nat",
+            "status": "passed",
+            "title": "K3@nat",
+            "duration": 4395.384564,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — K3 trên mọi step"
+            ],
+            "fullName": "tầng 2 — K3 trên mọi step K3@rtb-public",
+            "status": "passed",
+            "title": "K3@rtb-public",
+            "duration": 4281.555850999997,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — K3 trên mọi step"
+            ],
+            "fullName": "tầng 2 — K3 trên mọi step K3@rtb-private",
+            "status": "passed",
+            "title": "K3@rtb-private",
+            "duration": 4572.998457000009,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — K3 trên mọi step"
+            ],
+            "fullName": "tầng 2 — K3 trên mọi step K3@sg",
+            "status": "passed",
+            "title": "K3@sg",
+            "duration": 4267.070845000009,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — K3 trên mọi step"
+            ],
+            "fullName": "tầng 2 — K3 trên mọi step K3@iam-cluster",
+            "status": "passed",
+            "title": "K3@iam-cluster",
+            "duration": 4257.237014000013,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — K3 trên mọi step"
+            ],
+            "fullName": "tầng 2 — K3 trên mọi step K3@iam-node",
+            "status": "passed",
+            "title": "K3@iam-node",
+            "duration": 4420.243646000003,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — K3 trên mọi step"
+            ],
+            "fullName": "tầng 2 — K3 trên mọi step K3@cluster",
+            "status": "passed",
+            "title": "K3@cluster",
+            "duration": 4605.687009000001,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — K3 trên mọi step"
+            ],
+            "fullName": "tầng 2 — K3 trên mọi step K3@oidc",
+            "status": "passed",
+            "title": "K3@oidc",
+            "duration": 4193.88025300001,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — K3 trên mọi step"
+            ],
+            "fullName": "tầng 2 — K3 trên mọi step K3@nodegroup",
+            "status": "passed",
+            "title": "K3@nodegroup",
+            "duration": 4591.285264999999,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — K10a trên mọi step"
+            ],
+            "fullName": "tầng 2 — K10a trên mọi step K10a@vpc",
+            "status": "passed",
+            "title": "K10a@vpc",
+            "duration": 4248.4663109999965,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — K10a trên mọi step"
+            ],
+            "fullName": "tầng 2 — K10a trên mọi step K10a@subnet-public-a",
+            "status": "passed",
+            "title": "K10a@subnet-public-a",
+            "duration": 3961.1155340000114,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — K10a trên mọi step"
+            ],
+            "fullName": "tầng 2 — K10a trên mọi step K10a@subnet-public-b",
+            "status": "passed",
+            "title": "K10a@subnet-public-b",
+            "duration": 4418.06495700001,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — K10a trên mọi step"
+            ],
+            "fullName": "tầng 2 — K10a trên mọi step K10a@subnet-private-a",
+            "status": "passed",
+            "title": "K10a@subnet-private-a",
+            "duration": 4339.2509620000055,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — K10a trên mọi step"
+            ],
+            "fullName": "tầng 2 — K10a trên mọi step K10a@subnet-private-b",
+            "status": "passed",
+            "title": "K10a@subnet-private-b",
+            "duration": 4248.905080000011,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — K10a trên mọi step"
+            ],
+            "fullName": "tầng 2 — K10a trên mọi step K10a@igw",
+            "status": "passed",
+            "title": "K10a@igw",
+            "duration": 4434.658847999992,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — K10a trên mọi step"
+            ],
+            "fullName": "tầng 2 — K10a trên mọi step K10a@eip",
+            "status": "passed",
+            "title": "K10a@eip",
+            "duration": 4194.268955000007,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — K10a trên mọi step"
+            ],
+            "fullName": "tầng 2 — K10a trên mọi step K10a@nat",
+            "status": "passed",
+            "title": "K10a@nat",
+            "duration": 4149.994819999993,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — K10a trên mọi step"
+            ],
+            "fullName": "tầng 2 — K10a trên mọi step K10a@rtb-public",
+            "status": "passed",
+            "title": "K10a@rtb-public",
+            "duration": 4209.525653000019,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — K10a trên mọi step"
+            ],
+            "fullName": "tầng 2 — K10a trên mọi step K10a@rtb-private",
+            "status": "passed",
+            "title": "K10a@rtb-private",
+            "duration": 4203.449816999986,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — K10a trên mọi step"
+            ],
+            "fullName": "tầng 2 — K10a trên mọi step K10a@sg",
+            "status": "passed",
+            "title": "K10a@sg",
+            "duration": 4445.333476,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — K10a trên mọi step"
+            ],
+            "fullName": "tầng 2 — K10a trên mọi step K10a@iam-cluster",
+            "status": "passed",
+            "title": "K10a@iam-cluster",
+            "duration": 4561.966986000014,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — K10a trên mọi step"
+            ],
+            "fullName": "tầng 2 — K10a trên mọi step K10a@iam-node",
+            "status": "passed",
+            "title": "K10a@iam-node",
+            "duration": 4567.511087999999,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — K10a trên mọi step"
+            ],
+            "fullName": "tầng 2 — K10a trên mọi step K10a@cluster",
+            "status": "passed",
+            "title": "K10a@cluster",
+            "duration": 4835.281157999998,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — K10a trên mọi step"
+            ],
+            "fullName": "tầng 2 — K10a trên mọi step K10a@oidc",
+            "status": "passed",
+            "title": "K10a@oidc",
+            "duration": 4727.327615999995,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — K10a trên mọi step"
+            ],
+            "fullName": "tầng 2 — K10a trên mọi step K10a@nodegroup",
+            "status": "passed",
+            "title": "K10a@nodegroup",
+            "duration": 4426.430216000008,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — khách sửa ngoài luồng"
+            ],
+            "fullName": "tầng 2 — khách sửa ngoài luồng K7@subnet-public-a: khách xoá tài nguyên ngoài luồng: hội tụ về trạng thái mong muốn",
+            "status": "passed",
+            "title": "K7@subnet-public-a: khách xoá tài nguyên ngoài luồng: hội tụ về trạng thái mong muốn",
+            "duration": 4163.249933999992,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — khách sửa ngoài luồng"
+            ],
+            "fullName": "tầng 2 — khách sửa ngoài luồng K8@subnet-public-a: khách xoá tag udp.key: đường dự phòng theo provider_id",
+            "status": "passed",
+            "title": "K8@subnet-public-a: khách xoá tag udp.key: đường dự phòng theo provider_id",
+            "duration": 4104.6980519999925,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — K9 fencing"
+            ],
+            "fullName": "tầng 2 — K9 fencing worker mất lease dừng lại, không tạo tài nguyên thứ hai",
+            "status": "passed",
+            "title": "worker mất lease dừng lại, không tạo tài nguyên thứ hai",
+            "duration": 3922.869085000013,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — K10b mất cả bảng job"
+            ],
+            "fullName": "tầng 2 — K10b mất cả bảng job job tổng hợp mang đánh dấu tường minh, không giả làm job thật",
+            "status": "passed",
+            "title": "job tổng hợp mang đánh dấu tường minh, không giả làm job thật",
+            "duration": 4375.596844000014,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — K10b mất cả bảng job"
+            ],
+            "fullName": "tầng 2 — K10b mất cả bảng job hai biến thể K10 đều có ô, và chúng là dữ liệu chứ không phải quy ước",
+            "status": "passed",
+            "title": "hai biến thể K10 đều có ô, và chúng là dữ liệu chứ không phải quy ước",
+            "duration": 0.3260339999978896,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — O-3: dựng lại sổ không đọc database"
+            ],
+            "fullName": "tầng 2 — O-3: dựng lại sổ không đọc database lời gọi adapter phát 0 truy vấn, còn đường ghi thì khác 0",
+            "status": "passed",
+            "title": "lời gọi adapter phát 0 truy vấn, còn đường ghi thì khác 0",
+            "duration": 3294.0190209999855,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — ô indeterminate trên sổ bền"
+            ],
+            "fullName": "tầng 2 — ô indeterminate trên sổ bền cửa sổ lan truyền tag ⇒ hàng giữ CREATING, không tạo trùng, lượt sau hội tụ",
+            "status": "passed",
+            "title": "cửa sổ lan truyền tag ⇒ hàng giữ CREATING, không tạo trùng, lượt sau hội tụ",
+            "duration": 2971.6144820000045,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — .tmp bỏ lại sau kill -9"
+            ],
+            "fullName": "tầng 2 — .tmp bỏ lại sau kill -9 file .tmp nửa vời không được đọc, và bị dọn ở lần mở sau",
+            "status": "skipped",
+            "title": "file .tmp nửa vời không được đọc, và bị dọn ở lần mở sau",
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "tầng 2 — K8b/R-7 hai đường tra cứu cùng hỏng"
+            ],
+            "fullName": "tầng 2 — K8b/R-7 hai đường tra cứu cùng hỏng tạo trùng như đã lượng, nhưng cái bỏ lại bị PHÁT HIỆN",
+            "status": "passed",
+            "title": "tạo trùng như đã lượng, nhưng cái bỏ lại bị PHÁT HIỆN",
+            "duration": 4033.7428510000173,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "meta — lưới tầng 2"
+            ],
+            "fullName": "meta — lưới tầng 2 mọi điểm crash có ít nhất một lượt trên PrismaLedger",
+            "status": "passed",
+            "title": "mọi điểm crash có ít nhất một lượt trên PrismaLedger",
+            "duration": 0.28018700002576225,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "meta — lưới tầng 2"
+            ],
+            "fullName": "meta — lưới tầng 2 mọi ô child-only của §4.5 đã chạy ở tầng 2",
+            "status": "passed",
+            "title": "mọi ô child-only của §4.5 đã chạy ở tầng 2",
+            "duration": 0.1883629999938421,
+            "failureMessages": [],
+            "meta": {}
+          },
+          {
+            "ancestorTitles": [
+              "meta — lưới tầng 2"
+            ],
+            "fullName": "meta — lưới tầng 2 tổng thời gian trong trần của driver (QĐ-23 cho sim)",
+            "status": "passed",
+            "title": "tổng thời gian trong trần của driver (QĐ-23 cho sim)",
+            "duration": 0.4476089999952819,
+            "failureMessages": [],
+            "meta": {}
+          }
+        ],
+        "startTime": 1796381382142,
+        "endTime": 1796381574812.4475,
+        "status": "passed",
+        "message": "",
+        "name": "/home/runner/work/udp/udp/services/core-backend/tests/grid-tier2.test.ts"
+      }
+    ]
+  }
+}
