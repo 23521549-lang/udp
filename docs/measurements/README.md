@@ -15,8 +15,12 @@ Chạy lại: `pnpm --filter @udp/experiments <e3|e4|e7|e14|i34>` (E5: xem sổ 
 | E14 — cardinality nhãn `ff`                 | đo phía app (Prometheus: sổ nợ)                                                        | [`E14-20260922-1542.json`](raw/E14-20260922-1542.json)                             | in-process                          |
 | I34 — fail-static 5 phút                    | đo thật (ĐẠT)                                                                          | [`I34-20260922-1916.json`](raw/I34-20260922-1916.json)                             | máy dev → Supabase Singapore        |
 | Khoá `values` của adapter (Plan #61 61d-3c) | đo thật — 24/84 cặp release-chart kiểm được, 0 lệch; 60 bỏ qua (xem §16)               | [`chart-values-20261003-1600.json`](raw/chart-values-20261003-1600.json)           | máy dev → repo Helm công khai       |
-| Policy admission (Plan #61 61d-3b)          | đo thật — 3/3 policy hợp lệ theo CRD Kyverno v1.19.1, kiểm ngược ĐẠT                   | [`kyverno-crd-20261003-1446.json`](raw/kyverno-crd-20261003-1446.json)             | máy dev → raw.githubusercontent.com |
+| Policy admission (Plan #61 61d-3b)          | đo thật — 3/3 policy hợp lệ theo CRD Kyverno v1.19.2, kiểm ngược ĐẠT                   | [`kyverno-crd-20261206-0154.json`](raw/kyverno-crd-20261206-0154.json)             | máy dev → raw.githubusercontent.com |
 | Danh sách flag (Plan #41)                   | đo thật, dev-geometry — trang có stats CHƯA ĐẠT 500 ms (CI: sổ nợ `portal-pagination`) | [`portal-pagination-20260926-2345.json`](raw/portal-pagination-20260926-2345.json) | máy dev → Supabase Singapore        |
+| Chuỗi RED trên cụm thật (mảnh 1)            | đo thật (ĐẠT — khớp PromQL tay 61/61 điểm cả ba chuỗi)                                 | [`cluster-m1-20261203-0625.json`](raw/cluster-m1-20261203-0625.json)               | runner CI, kind + Prometheus        |
+| Tạo rollout trên Prometheus thật (mảnh 2)   | đo thật (ĐẠT 7/7 — `IN_PROGRESS` sau 54,5 s, rollback 0/100 000)                       | [`cluster-m2-20261203-0741.json`](raw/cluster-m2-20261203-0741.json)               | runner CI, kind + Prometheus        |
+| I34 mất mạng trong cluster (mảnh 3)         | đo thật (ĐẠT cả hai pha — 0 sai/lỗi trên 5 990 + 6 100 lần đánh giá)                   | [`cluster-m3-20261203-1327.json`](raw/cluster-m3-20261203-1327.json)               | runner CI, kind + Calico            |
+| Admission chữ ký Kyverno (mảnh 5)           | đo thật (ĐẠT 6/6 ô + CT-2 trên Kyverno 1.19.2)                                         | [`cluster-m5-20261206-0205.json`](raw/cluster-m5-20261206-0205.json)               | runner CI, kind + zot TLS + Kyverno |
 
 ## E3 — độ trễ đánh giá (µs, nearest-rank trên mẫu gộp của các vòng)
 

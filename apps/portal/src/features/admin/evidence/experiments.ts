@@ -143,7 +143,7 @@ export const EXPERIMENTS: readonly Experiment[] = [
     group: "extra",
     supports: [],
     source: "raw",
-    debts: ["I34-cluster"],
+    debts: [],
   },
   {
     id: "portal-pagination",
@@ -168,7 +168,7 @@ export const EXPERIMENTS: readonly Experiment[] = [
     group: "C2",
     supports: ["C2"],
     source: "raw",
-    debts: ["kyverno-admission-real"],
+    debts: [],
   },
   /**
    * [Plan #61 61d-3c] Khoá `values` mà adapter đặt có tồn tại trong chart không. Không có mục sổ nợ: phép đo ĐÃ
@@ -185,11 +185,10 @@ export const EXPERIMENTS: readonly Experiment[] = [
   /**
    * Chương trình cụm kind + Prometheus thật: Mảnh 0 là nền cụm đo (Calico,
    * metrics-server, Prometheus của domain scrape được workload), không mang
-   * mục sổ nợ riêng. Mảnh 1 đo chính mục `monitoring-real-cluster`, Mảnh 2
-   * đo `portal-rollout-create`, Mảnh 3 đo `I34-cluster`, Mảnh 4 dựng nền Kyverno cho
-   * `kyverno-admission-real`; sổ nợ chỉ đóng ở
-   * mảnh ghi sổ cuối chương trình nên các thẻ còn ở trạng thái đo một phần
-   * tới lúc đó.
+   * mục sổ nợ riêng. Mảnh 1 đo `monitoring-real-cluster`, Mảnh 2 đo
+   * `portal-rollout-create`, Mảnh 3 đo `I34-cluster`, Mảnh 4 dựng nền Kyverno
+   * và Mảnh 5 đo `kyverno-admission-real` — cả bốn mục đã đóng ở mảnh ghi sổ
+   * cuối chương trình (03–06/12/2026) nên các thẻ ở trạng thái đã đo.
    */
   {
     id: "cluster-m0",
@@ -203,35 +202,35 @@ export const EXPERIMENTS: readonly Experiment[] = [
     group: "extra",
     supports: [],
     source: "raw",
-    debts: ["monitoring-real-cluster"],
+    debts: [],
   },
   {
     id: "cluster-m2",
     group: "extra",
     supports: [],
     source: "raw",
-    debts: ["portal-rollout-create"],
+    debts: [],
   },
   {
     id: "cluster-m3",
     group: "extra",
     supports: [],
     source: "raw",
-    debts: ["I34-cluster"],
+    debts: [],
   },
   {
     id: "cluster-m4",
     group: "extra",
     supports: [],
     source: "raw",
-    debts: ["kyverno-admission-real"],
+    debts: [],
   },
   {
     id: "cluster-m5",
     group: "extra",
     supports: [],
     source: "raw",
-    debts: ["kyverno-admission-real"],
+    debts: [],
   },
 ];
 
