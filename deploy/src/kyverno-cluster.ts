@@ -55,7 +55,7 @@ export const OTHER_TAG = "m5";
 export const KYVERNO_RELEASE = "udp-kyverno";
 export const KYVERNO_POLICIES_RELEASE = "udp-kyverno-policies";
 /**
- * Deployment admission của chart 3.9.1 với release `udp-kyverno` — tên đọc từ `helm template` thật
+ * Deployment admission của chart 3.9.2 với release `udp-kyverno` — tên đọc từ `helm template` thật
  * (chart đặt tên theo component, không theo release): `kyverno-admission-controller`, nhãn chọn
  * `app.kubernetes.io/component=admission-controller`.
  */

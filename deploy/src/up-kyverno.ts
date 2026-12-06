@@ -503,7 +503,7 @@ function cosignKeyPair(): string {
 
 /**
  * Values từ chính adapter (script core-backend) + CA của lượt hợp vào values engine ở tầng
- * harness: `global.caCertificates.data` của chart 3.9.1 mount CA vào
+ * harness: `global.caCertificates.data` của chart 3.9.2 mount CA vào
  * `/etc/ssl/certs/ca-certificates.crt` của mọi controller (đã kiểm bằng helm template) — Go x509
  * đọc đúng tệp đó khi Kyverno gọi registry. Values sản phẩm không đổi; chỉ lượt đo thêm CA của nó.
  */

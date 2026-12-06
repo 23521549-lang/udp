@@ -104,7 +104,7 @@ describe("cụm đo Kyverno", () => {
     expect(up).toContain('helmChart("kyverno-policies")');
     expect(up).toContain("engineChart.version");
     expect(up).toContain("policiesChart.version");
-    // Không ghim version chart dạng literal trong mã (chữ 3.9.1 trong comment thì được)
+    // Không ghim version chart dạng literal trong mã (chữ 3.9.2 trong comment thì được)
     expect(up).not.toContain(`"${helmChart("kyverno").version}"`);
     expect(up).not.toContain(`"${helmChart("kyverno-policies").version}"`);
   });
@@ -151,7 +151,7 @@ describe("cụm đo Kyverno", () => {
     expect(KYVERNO_RELEASE).toBe("udp-kyverno");
     expect(KYVERNO_POLICIES_RELEASE).toBe("udp-kyverno-policies");
     expect(ENV_NAMESPACE).toBe("udp-kyverno-env");
-    // Tên Deployment đọc từ helm template chart 3.9.1 với release udp-kyverno
+    // Tên Deployment đọc từ helm template chart 3.9.2 với release udp-kyverno
     expect(ADMISSION_DEPLOYMENT).toBe("kyverno-admission-controller");
   });
 

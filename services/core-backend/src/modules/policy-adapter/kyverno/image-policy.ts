@@ -2,7 +2,7 @@ import type { RegistryPushKind, SignedImages } from "@udp/adapter-core";
 import { REGISTRY_PULL_SECRET } from "../../cluster/bootstrap.js";
 
 /**
- * [Plan #61 61d-3b] `ImageValidatingPolicy` của Kyverno 1.19.1 — chữ ký image kiểm ngay lúc tạo pod (AC-12).
+ * [Plan #61 61d-3b] `ImageValidatingPolicy` của Kyverno 1.19.2 — chữ ký image kiểm ngay lúc tạo pod (AC-12).
  *
  * **Policy đi vào cụm bằng đường nào.** Không phải bằng một lời `write` của `udp-tooling`: ba lý do đo được.
  * (a) `udp-tooling` không có quyền nào trên nhóm `policies.kyverno.io` — `cluster/bootstrap.ts` chỉ cấp
@@ -11,7 +11,7 @@ import { REGISTRY_PULL_SECRET } from "../../cluster/bootstrap.js";
  * environment (`provision.job.ts`, `environment-apply.job.ts`) — một quyền mới chỉ tới cụm mới.
  * (c) D-P25 chốt cơ chế cài của UDP là `helm upgrade --install`; `HelmRelease` mà adapter ghi là một BẢN GHI.
  * Nên policy đi đúng đường mà mọi đối tượng khác của họ Helm đi: nó là **giá trị** của release `kyverno-policies`.
- * Chart 3.9.1 có khoá `customPolicies` cho đúng việc này (`templates/other/custom-policies.yaml` render từng phần tử;
+ * Chart 3.9.2 có khoá `customPolicies` cho đúng việc này (`templates/other/custom-policies.yaml` render từng phần tử;
  * `_helpers.tpl` → `tpl (.value | toYaml)`). Hệ quả: không RBAC mới, không cần bootstrap lại, và trôi/hạ về/teardown
  * dùng lại nguyên máy móc của lớp nền.
  *
@@ -19,7 +19,7 @@ import { REGISTRY_PULL_SECRET } from "../../cluster/bootstrap.js";
  * repository hay trong khoá công khai sẽ được Helm **thực thi** như template trong cụm của khách. `assertNoTemplate`
  * chặn tại chỗ sinh, không chờ Helm.
  *
- * Mọi trường dưới đây khớp CRD thật của Kyverno v1.19.1
+ * Mọi trường dưới đây khớp CRD thật của Kyverno v1.19.2
  * (`config/crds/policies.kyverno.io/policies.kyverno.io_imagevalidatingpolicies.yaml`) và khuôn trong bộ conformance
  * của chính Kyverno (`test/conformance/chainsaw/image-validating-policies/`).
  */
@@ -97,7 +97,7 @@ const IMAGE_LISTS = [
  * khai **thứ hai** về hình dạng policy và nó sẽ lệch khỏi CRD thật ở lần Kyverno đổi schema (TypeScript không biết
  * gì về `policies.kyverno.io`). Hai cổng giữ hình dạng đúng, và cả hai đối chiếu với nguồn THẬT: một phép
  * `toEqual` trên toàn bộ object (`image-policy.test.ts`) và phép đo `kyverno-crd` kiểm theo chính `openAPIV3Schema`
- * của CRD v1.19.1.
+ * của CRD v1.19.2.
  */
 export function imageValidatingPolicy(
   signed: SignedImages | null,

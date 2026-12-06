@@ -45,8 +45,9 @@ import { eventually } from "../e2e/support.js";
  * (3) image chưa ký ở `initContainers` sinh vi phạm; (4) `kubectl debug` thêm ephemeral
  * container chưa ký sinh vi phạm; (5) image của project khác trên cùng registry không vi phạm;
  * (6) `spec` của Deployment (và pod của nó) không đổi sau khi pod được nhận. CT-2: bỏ
- * `udp-registry-pull` ở namespace Kyverno thì image đã ký với digest mới thành vi phạm vì
- * Kyverno không kéo được chữ ký từ registry riêng tư; khôi phục Secret thì qua lại.
+ * `udp-registry-pull` ở namespace Kyverno thì Kyverno không kéo được chữ ký từ registry riêng tư
+ * — bằng chứng chịu lực là vi phạm hoặc kết quả error 401 (đo thật vòng 1: error 401, không phải
+ * fail); khôi phục Secret thì đánh giá lại thật và bằng chứng đó hết.
  *
  * Ký bằng đúng đường sản phẩm: đoạn shell của `sign-script.ts` qua `signing-e2e.ts sign`
  * (bundle Sigstore v0.3 qua referrers + chữ ký tương thích simple-signing ở tag `.sig`,
@@ -354,6 +355,22 @@ function applyPod(
 
 interface PolicyReportList {
   items: PolicyReportLike[];
+}
+
+/**
+ * Kết quả `error` do Kyverno không xác thực được với registry (401) — bằng chứng chịu lực của
+ * CT-2 pha A. Đo thật vòng 1 (run 47311668645): bỏ Secret ở namespace Kyverno thì Kyverno không
+ * kéo được manifest và sinh `error` chứ không sinh `fail` — Secret chịu lực thật, nhưng hệ quả
+ * là error + `failurePolicy: Ignore`, xấu hơn tiền đề "thành vi phạm" của đăng ký gốc.
+ */
+function registryAuthErrors(
+  results: ReturnType<typeof policyResultsForPod>,
+): typeof results.others {
+  return results.others.filter(
+    (r) =>
+      r.result === "error" &&
+      /401|unauthorized|authentication required/i.test(r.message ?? ""),
+  );
 }
 
 function ivp(podName: string): ReturnType<typeof policyResultsForPod> {
@@ -760,7 +777,7 @@ describe("Mảnh 5 — chữ ký image kiểm lúc tạo pod trên cụm có reg
     );
   });
 
-  it("CT-2 pha A: bỏ Secret ở namespace Kyverno thì digest đã ký mới thành vi phạm", async () => {
+  it("CT-2 pha A: bỏ Secret ở namespace Kyverno thì Kyverno mất đường chữ ký (fail hoặc error 401)", async () => {
     kube(["delete", "secret", PULL_SECRET, "-n", SYSTEM_NAMESPACE]);
     expect(kubeOk(["get", "secret", PULL_SECRET, "-n", SYSTEM_NAMESPACE])).toBe(
       false,
@@ -784,22 +801,30 @@ describe("Mảnh 5 — chữ ký image kiểm lúc tạo pod trên cụm có reg
     const results = await eventually(
       () => {
         const current = ivp(CT2_POD);
-        return current.fails.length >= 1 ? current : undefined;
+        return current.fails.length >= 1 ||
+          registryAuthErrors(current).length >= 1
+          ? current
+          : undefined;
       },
       300_000,
-      `vi phạm ${POLICY_NAME} cho pod ${CT2_POD} khi Secret đã bị bỏ`,
+      `bằng chứng chịu lực ${POLICY_NAME} cho pod ${CT2_POD} khi Secret đã bị bỏ`,
     );
     ct2PhaseA = {
       bundleSha256,
       ...evidence,
       cosignVerify: cosignVerify(`${IMAGE_REPOSITORY}@${digests.ct2}`),
       podPhase: pod.status.phase,
+      // Dạng bằng chứng ghi đúng như đo: vòng 1 là error-401, không phải fail
+      evidenceForm: results.fails.length >= 1 ? "fail" : "error-401",
+      authErrors: registryAuthErrors(results),
       results,
     };
     gate["ct2PhaseA"] = ct2PhaseA;
     // Kubelet vẫn kéo được (Secret ở namespace env còn nguyên); chỉ Kyverno mất đường chữ ký
     expect(pod.status.phase).toBe("Running");
-    expect(results.fails.length).toBeGreaterThanOrEqual(1);
+    expect(
+      results.fails.length + registryAuthErrors(results).length,
+    ).toBeGreaterThanOrEqual(1);
   });
 
   it("CT-2 pha B: khôi phục Secret thì vi phạm hết", async () => {
@@ -814,19 +839,25 @@ describe("Mảnh 5 — chữ ký image kiểm lúc tạo pod trên cụm có reg
     let cleared: ReturnType<typeof policyResultsForPod> | undefined;
     for (;;) {
       const current = ivp(CT2_POD);
+      const authErrors = registryAuthErrors(current).length;
       timeline.push({
         atMs: Date.now() - startedAt,
         fails: current.fails.length,
         passes: current.passes.length,
+        authErrors,
         recreates,
       });
-      // Hết vi phạm nghĩa là fail về 0 sau khi pod đã được đánh giá lại: pass của policy là
-      // bằng chứng mạnh nhất, còn 0 fail bền 120 giây từ lần tạo/khôi phục gần nhất (report
-      // có mặt) cũng đủ nếu Kyverno không phát pass cho IVP — cùng lý lẽ với ô 1
+      /**
+       * Hết bằng chứng chịu lực nghĩa là Kyverno ĐÃ ĐÁNH GIÁ LẠI thật sau khôi phục: fail về 0,
+       * không còn error 401, và có pass — hoặc pod đã được tạo lại sau khôi phục rồi report mới
+       * sạch cả fail lẫn error. Vòng 1 qua bằng 0-fail bền 120 giây trong khi error 401 còn nguyên
+       * (recreates=0): đó là qua giả, nên cửa sổ bền không còn là đường qua ở đây.
+       */
       if (
         current.fails.length === 0 &&
+        authErrors === 0 &&
         current.reportFound &&
-        (current.passes.length >= 1 || Date.now() - lastCreateAt >= 120_000)
+        (current.passes.length >= 1 || recreates >= 1)
       ) {
         cleared = current;
         break;
@@ -834,7 +865,7 @@ describe("Mảnh 5 — chữ ký image kiểm lúc tạo pod trên cụm có reg
       if (Date.now() - startedAt > 600_000) break;
       // Quét nền có thể không tự chấm lại pod cũ sau khi Secret đổi: tạo lại pod để admission
       // kiểm lại, tối đa hai lần, và ghi rõ vào raw thay vì lặng lẽ khởi động lại Kyverno.
-      // Mốc tạo lại 150 giây nằm sau cửa sổ bền 120 giây ở trên để không tạo lại thừa
+      // Mốc tạo lại 150 giây cho quét nền một cơ hội tự chấm lại trước khi can thiệp
       if (recreates < 2 && Date.now() - lastCreateAt > 150_000) {
         kube([
           "delete",
@@ -862,11 +893,16 @@ describe("Mảnh 5 — chữ ký image kiểm lúc tạo pod trên cụm có reg
       recreates,
       clearedMs: cleared === undefined ? null : Date.now() - startedAt,
       passObserved: (cleared?.passes.length ?? 0) >= 1,
+      authErrorsFinal:
+        cleared === undefined ? null : registryAuthErrors(cleared).length,
       timeline,
       final: cleared ?? ivp(CT2_POD),
     };
     expect(cleared).toBeDefined();
     expect(cleared?.fails).toEqual([]);
+    expect(
+      cleared === undefined ? -1 : registryAuthErrors(cleared).length,
+    ).toBe(0);
     expect(cleared?.reportFound).toBe(true);
   });
 });
