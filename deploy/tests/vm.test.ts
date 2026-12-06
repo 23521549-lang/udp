@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import {
   generateSecrets,
+  ghcrRepository,
   imageRefWithTag,
   NAMESPACE,
   SECRET_NAME,
@@ -14,10 +16,14 @@ import {
 import {
   BACKUP_SECRET,
   backupSecretValues,
+  backupUploadTarget,
   generateVmSecrets,
   HTTP_REDIRECT_INGRESS,
+  imagePullRef,
+  imageSource,
   issuerName,
   OIDC_PATH,
+  parseImageDigests,
   parseVmSettings,
   PLACEHOLDER_HOST,
   PUBLIC_ROUTES,
@@ -27,6 +33,7 @@ import {
   releaseTag,
   TLS_SECRET,
   VM_IMAGES,
+  type ImageDigest,
   type VmSettings,
 } from "../src/vm.js";
 import {
@@ -59,6 +66,16 @@ const SETTINGS_TEXT = [
 ].join("\n");
 const settings = parseVmSettings(SETTINGS_TEXT);
 
+/** Digest giả nhưng đúng dạng, sinh từ tên image — bản phát hành chính kéo GHCR theo digest (vm-azure-real) */
+const fakeDigest = (name: string): string =>
+  `sha256:${createHash("sha256").update(name).digest("hex")}`;
+const DIGESTS: ImageDigest[] = VM_IMAGES.map((image) => ({
+  name: image.name,
+  repository: ghcrRepository(image, "23521549-lang"),
+  digest: fakeDigest(image.name),
+}));
+const DIGESTS_TEXT = JSON.stringify({ sha: SHA, images: DIGESTS });
+
 const tempDirs: string[] = [];
 afterAll(() => {
   for (const dir of tempDirs) rmSync(dir, { recursive: true, force: true });
@@ -66,7 +83,14 @@ afterAll(() => {
 
 const posix = (path: string): string => path.replaceAll("\\", "/");
 
-function renderRelease(s: VmSettings): { docs: Resource[]; text: string } {
+function renderRelease(
+  s: VmSettings,
+  // `null` = đường dự phòng build tại chỗ (tag của commit); mặc định là đường chính kéo GHCR theo digest
+  imageDigests: ReadonlyMap<string, ImageDigest> | null = parseImageDigests(
+    DIGESTS_TEXT,
+    SHA,
+  ),
+): { docs: Resource[]; text: string } {
   const dir = mkdtempSync(join(K8S, ".release-"));
   tempDirs.push(dir);
   const kustomization = releaseKustomization({
@@ -74,6 +98,7 @@ function renderRelease(s: VmSettings): { docs: Resource[]; text: string } {
     settings: s,
     overlay: posix(relative(dir, join(K8S, "overlays/vm"))),
     components: posix(relative(dir, join(K8S, "components"))),
+    ...(imageDigests === null ? {} : { imageDigests }),
   });
   writeFileSync(
     join(dir, "kustomization.yaml"),
@@ -149,6 +174,46 @@ describe("vm.env (Plan #52 QĐ-4)", () => {
     ).toThrow();
   });
 
+  it("dạng azure-sas: container + SAS qua https thì đọc được; thiếu sig, http, hay `/` cuối đều bị chặn", () => {
+    const azure = (url: string): string =>
+      SETTINGS_TEXT.replace(
+        "UDP_BACKUP_UPLOAD_URL=https://objectstorage.ap-singapore-1.oraclecloud.com/p/tok/n/ns/b/udp-backup/o/",
+        `UDP_BACKUP_KIND=azure-sas\nUDP_BACKUP_UPLOAD_URL=${url}`,
+      );
+    const ok = parseVmSettings(
+      azure(
+        "https://udpbackup.blob.core.windows.net/udp-backup?sv=2024-11-04&sp=cw&sig=abc",
+      ),
+    );
+    expect(ok.UDP_BACKUP_KIND).toBe("azure-sas");
+    expect(backupUploadTarget(ok, "udp-Mon.dump")).toBe(
+      "https://udpbackup.blob.core.windows.net/udp-backup/udp-Mon.dump?sv=2024-11-04&sp=cw&sig=abc",
+    );
+    for (const bad of [
+      "https://udpbackup.blob.core.windows.net/udp-backup",
+      "http://udpbackup.blob.core.windows.net/udp-backup?sp=cw&sig=abc",
+      "https://udpbackup.blob.core.windows.net/udp-backup/?sp=cw&sig=abc",
+      // SAS chỉ-đọc, sig rỗng, và SAS cấp blob đều phải đỏ ngay ở schema
+      "https://udpbackup.blob.core.windows.net/udp-backup?sp=r&sig=abc",
+      "https://udpbackup.blob.core.windows.net/udp-backup?sp=cw&sig=",
+      "https://udpbackup.blob.core.windows.net/udp-backup?sr=b&sp=cw&sig=abc",
+    ]) {
+      expect(() => parseVmSettings(azure(bad)), bad).toThrow(
+        "UDP_BACKUP_UPLOAD_URL",
+      );
+    }
+    // Dạng mặc định vẫn là prefix và URL Oracle cũ vẫn đọc được
+    expect(settings.UDP_BACKUP_KIND).toBe("prefix");
+    expect(backupUploadTarget(settings, "udp-Mon.dump")).toBe(
+      "https://objectstorage.ap-singapore-1.oraclecloud.com/p/tok/n/ns/b/udp-backup/o/udp-Mon.dump",
+    );
+    expect(backupSecretValues(ok)).toEqual({
+      UDP_BACKUP_UPLOAD_URL:
+        "https://udpbackup.blob.core.windows.net/udp-backup?sv=2024-11-04&sp=cw&sig=abc",
+      UDP_BACKUP_KIND: "azure-sas",
+    });
+  });
+
   it("khoá khôi phục phải đúng dạng mà service đòi — KEK sai độ dài bị chặn TRƯỚC khi vào Secret", () => {
     expect(() => parseVmSettings(`${SETTINGS_TEXT}\nUDP_KEK_V1=AAAA`)).toThrow(
       "UDP_KEK_V1",
@@ -166,6 +231,105 @@ describe("releaseTag (Plan #52 QĐ-3)", () => {
     ]) {
       expect(() => releaseTag(bad), bad).toThrow("SHA");
     }
+  });
+});
+
+describe("digest image GHCR (sổ nợ vm-azure-real)", () => {
+  it("kho GHCR suy từ tên image và owner chữ thường", () => {
+    expect(ghcrRepository(VM_IMAGES[0]!, "23521549-Lang")).toBe(
+      "ghcr.io/23521549-lang/udp-core-backend",
+    );
+  });
+
+  it("tệp digest đúng commit và đủ bộ image thì đọc được, kéo theo repository@digest", () => {
+    const parsed = parseImageDigests(DIGESTS_TEXT, SHA);
+    expect(parsed.size).toBe(VM_IMAGES.length);
+    expect(imagePullRef(parsed.get("udp/portal")!)).toBe(
+      `ghcr.io/23521549-lang/udp-portal@${fakeDigest("udp/portal")}`,
+    );
+  });
+
+  it("từ chối tệp của commit khác, thiếu/thừa image, digest hay kho sai dạng", () => {
+    expect(() => parseImageDigests(DIGESTS_TEXT, "f".repeat(40))).toThrow(
+      "commit",
+    );
+    const missing = JSON.stringify({ sha: SHA, images: DIGESTS.slice(1) });
+    expect(() => parseImageDigests(missing, SHA)).toThrow("thiếu");
+    const extra = JSON.stringify({
+      sha: SHA,
+      images: [
+        ...DIGESTS,
+        {
+          name: "udp/sample-app",
+          repository: "ghcr.io/23521549-lang/udp-sample-app",
+          digest: fakeDigest("udp/sample-app"),
+        },
+      ],
+    });
+    expect(() => parseImageDigests(extra, SHA)).toThrow("thừa");
+    const badDigest = JSON.stringify({
+      sha: SHA,
+      images: DIGESTS.map((d, i) =>
+        i === 0 ? { ...d, digest: "sha256:xyz" } : d,
+      ),
+    });
+    expect(() => parseImageDigests(badDigest, SHA)).toThrow("không hợp lệ");
+    const badRepo = JSON.stringify({
+      sha: SHA,
+      images: DIGESTS.map((d, i) =>
+        i === 0 ? { ...d, repository: "docker.io/udp/core-backend" } : d,
+      ),
+    });
+    expect(() => parseImageDigests(badRepo, SHA)).toThrow("không hợp lệ");
+  });
+
+  it("từ chối tệp tráo kho giữa hai image, trộn owner, hay trùng tên image", () => {
+    const byName = new Map(DIGESTS.map((d) => [d.name, d]));
+    const portal = byName.get("udp/portal")!;
+    const core = byName.get("udp/core-backend")!;
+    const swapped = JSON.stringify({
+      sha: SHA,
+      images: DIGESTS.map((d) =>
+        d.name === "udp/portal"
+          ? { ...d, repository: core.repository, digest: core.digest }
+          : d.name === "udp/core-backend"
+            ? { ...d, repository: portal.repository, digest: portal.digest }
+            : d,
+      ),
+    });
+    expect(() => parseImageDigests(swapped, SHA)).toThrow("kho đúng là");
+    const mixedOwner = JSON.stringify({
+      sha: SHA,
+      images: DIGESTS.map((d, i) =>
+        i === 0
+          ? { ...d, repository: d.repository.replace("23521549-lang", "ke-la") }
+          : d,
+      ),
+    });
+    expect(() => parseImageDigests(mixedOwner, SHA)).toThrow("nhiều owner");
+    const duplicated = JSON.stringify({
+      sha: SHA,
+      images: [...DIGESTS.slice(1), DIGESTS[1]],
+    });
+    expect(() => parseImageDigests(duplicated, SHA)).toThrow("thiếu");
+  });
+
+  it("không có digest thì bản phát hành dùng tag của commit — đường dự phòng build tại chỗ", () => {
+    const { docs } = renderRelease(settings, null);
+    const images = [...workloads(docs), ...byKind(docs, "CronJob")]
+      .flatMap(allContainersOf)
+      .map((c) => c.image);
+    expect(new Set(images.filter((i) => i.startsWith("udp/")))).toEqual(
+      new Set(VM_IMAGES.map((i) => imageRefWithTag(i, releaseTag(SHA)))),
+    );
+  });
+
+  it("nguồn image: GHCR chỉ khi có digest VÀ kéo được; còn lại build tại chỗ", () => {
+    const digests = parseImageDigests(DIGESTS_TEXT, SHA);
+    expect(imageSource(digests, true)).toBe("ghcr");
+    expect(imageSource(digests, false)).toBe("local");
+    expect(imageSource(undefined, true)).toBe("local");
+    expect(imageSource(undefined, false)).toBe("local");
   });
 });
 
@@ -247,15 +411,16 @@ describe("bản phát hành vm — Let's Encrypt (Plan #52 AC-1)", () => {
     ).toBe("1");
   });
 
-  it("image của UDP đúng bộ của máy ảo với tag của commit; image ngoài đều ghim phiên bản", () => {
+  it("image của UDP đúng bộ của máy ảo, ghim theo digest GHCR; image ngoài đều ghim phiên bản", () => {
     const images = [...workloads(docs), ...byKind(docs, "CronJob")]
       .flatMap(allContainersOf)
       .map((c) => c.image);
-    expect(new Set(images.filter((i) => i.startsWith("udp/")))).toEqual(
-      new Set(VM_IMAGES.map((i) => imageRefWithTag(i, releaseTag(SHA)))),
+    expect(new Set(images.filter((i) => i.startsWith("ghcr.io/")))).toEqual(
+      new Set(DIGESTS.map((d) => imagePullRef(d))),
     );
+    expect(images.some((i) => i.startsWith("udp/"))).toBe(false);
     for (const image of images) {
-      expect(image, image).toMatch(/:[^:/]+$/);
+      expect(image, image).toMatch(/:[^:/]+$|@sha256:[0-9a-f]{64}$/);
       expect(image, image).not.toMatch(/:latest$/);
     }
   });
@@ -402,6 +567,16 @@ describe("bản phát hành vm — Let's Encrypt (Plan #52 AC-1)", () => {
     const server = allContainersOf(named(docs, "StatefulSet", "postgres"))[0];
     expect(dump?.image).toBe(server?.image);
     expect(upload?.command?.join(" ")).toContain("${UDP_BACKUP_UPLOAD_URL}");
+    // Dạng azure-sas phải mang header BlockBlob và chèn tên blob trước query; dạng prefix nối tên vào sau
+    const command = upload?.command?.join("\n") ?? "";
+    expect(command).toContain('case "$UDP_BACKUP_KIND" in');
+    expect(command).toContain("x-ms-blob-type: BlockBlob");
+    expect(command).toContain('"$base/$name?$query"');
+    expect(command).toContain('"${UDP_BACKUP_UPLOAD_URL}$name"');
+    expect(
+      upload?.env?.find((e) => e.name === "UDP_BACKUP_KIND")?.valueFrom
+        ?.secretKeyRef,
+    ).toEqual({ name: BACKUP_SECRET, key: "UDP_BACKUP_KIND" });
     for (const c of allContainersOf(cron)) {
       for (const e of c.env ?? []) {
         const ref = e.valueFrom?.secretKeyRef;
@@ -453,7 +628,10 @@ describe("bản phát hành vm — Let's Encrypt (Plan #52 AC-1)", () => {
         expect(c.resources?.limits, where).toBeDefined();
       }
       const ours = allContainersOf(w).some(
-        (c) => c.image.startsWith("udp/") || w.kind === "CronJob",
+        (c) =>
+          c.image.startsWith("udp/") ||
+          c.image.startsWith("ghcr.io/") ||
+          w.kind === "CronJob",
       );
       if (ours) {
         expect(

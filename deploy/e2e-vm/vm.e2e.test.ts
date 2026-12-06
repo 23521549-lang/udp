@@ -1,5 +1,11 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,7 +17,7 @@ import {
   expectInternalPortsOnlyForCallers,
   expectPostgresOnlyForClients,
 } from "../e2e/netpol-probe.js";
-import { OIDC_PATH } from "../src/vm.js";
+import { imagePullRef, OIDC_PATH, parseImageDigests } from "../src/vm.js";
 import {
   api,
   call,
@@ -193,6 +199,66 @@ describe("SSE qua Traefik", () => {
   }, 120_000);
 });
 
+describe("nguồn image của bản phát hành (sổ nợ vm-azure-real)", () => {
+  it("có tệp digest thì pod chạy ĐÚNG digest GHCR đó; không có thì đúng tag build tại chỗ — không xanh giả", () => {
+    const imagesFile = process.env["UDP_IMAGES_FILE"];
+    const deployments = [
+      "core-backend",
+      "flag-service",
+      "pd-controller",
+      "portal",
+    ];
+    const specImage = (name: string): string =>
+      kube.ask([
+        "get",
+        "deployment",
+        name,
+        "-n",
+        NAMESPACE,
+        "-o",
+        "jsonpath={.spec.template.spec.containers[0].image}",
+      ]) ?? "";
+    const runningImageId = (name: string): string =>
+      kube.ask([
+        "get",
+        "pods",
+        "-n",
+        NAMESPACE,
+        "-l",
+        `app.kubernetes.io/name=${name}`,
+        "-o",
+        "jsonpath={.items[0].status.containerStatuses[0].imageID}",
+      ]) ?? "";
+    if (
+      imagesFile !== undefined &&
+      imagesFile !== "" &&
+      existsSync(imagesFile)
+    ) {
+      const digests = parseImageDigests(
+        readFileSync(imagesFile, "utf8"),
+        process.env["GITHUB_SHA"] ?? "",
+      );
+      for (const name of deployments) {
+        const pinned = digests.get(`udp/${name}`);
+        if (pinned === undefined) {
+          throw new Error(`tệp digest thiếu udp/${name}`);
+        }
+        expect(specImage(name), name).toBe(imagePullRef(pinned));
+        // imageID của CRI mang digest thật của image đang chạy — khớp digest là bằng chứng kéo GHCR,
+        // không phải fallback lặng lẽ
+        expect(runningImageId(name), name).toContain(pinned.digest);
+      }
+      return;
+    }
+    // Đường dự phòng (PR từ fork): image build tại chỗ với tag của commit
+    for (const name of deployments) {
+      expect(specImage(name), name).toMatch(
+        new RegExp(`^udp/${name}:[0-9a-f]{12}$`),
+      );
+    }
+  });
+});
+
 describe("Bảng điều khiển nền tảng (Plan #53 QĐ-6)", () => {
   it("máy có đủ tín hiệu qua RBAC chỉ-đọc: node (metrics-server của k3s), PVC PostgreSQL, CronJob sao lưu, chứng chỉ", async () => {
     // Nâng chủ project lên PLATFORM_ADMIN bằng owner của database qua socket trong pod (email do chính test sinh)
@@ -267,14 +333,14 @@ describe("NetworkPolicy của PostgreSQL (Plan #65)", () => {
 const PROXY_NOT_READY = new Set([502, 503, 504]);
 
 describe("sao lưu → khôi phục (QĐ-7)", () => {
-  it("CronJob đẩy bản dump ra ngoài máy; khôi phục đưa database về đúng lúc sao lưu", async () => {
+  it("CronJob đẩy bản dump ra ngoài máy ở cả hai dạng đích; khôi phục đưa database về đúng lúc sao lưu", async () => {
     const sink = await startSink(target.settings.UDP_BACKUP_UPLOAD_URL);
     const dir = mkdtempSync(join(tmpdir(), "udp-restore-"));
-    try {
-      const job = `udp-backup-e2e-${String(Date.now())}`;
-      // [Plan #64 64f] Chờ BẤT ĐỒNG BỘ: bồn nhận sống trong chính tiến trình này. `kube.run` (spawnSync)
-      // đứng yên event loop suốt `wait`, bồn không đọc được upload, job không bao giờ xong - lượt CI
-      // `39024324636` đỏ đúng như thế, curl thoát 56 khi bồn đóng.
+    // [Plan #64 64f] Chờ BẤT ĐỒNG BỘ: bồn nhận sống trong chính tiến trình này. `kube.run` (spawnSync)
+    // đứng yên event loop suốt `wait`, bồn không đọc được upload, job không bao giờ xong - lượt CI
+    // `39024324636` đỏ đúng như thế, curl thoát 56 khi bồn đóng.
+    const runBackupJob = async (label: string): Promise<void> => {
+      const job = `udp-backup-e2e-${label}-${String(Date.now())}`;
       await kubeAsync.run([
         "create",
         "job",
@@ -311,8 +377,16 @@ describe("sao lưu → khôi phục (QĐ-7)", () => {
         );
         throw err;
       }
-      const [[name, dump] = ["", Buffer.alloc(0)]] = [...sink.received];
+    };
+    try {
+      // Dạng prefix (cấu hình diễn tập): tên bản sao lưu nối vào sau URL, không header của Azure
+      await runBackupJob("prefix");
+      const [[name, first] = ["", { body: Buffer.alloc(0), headers: {} }]] = [
+        ...sink.received,
+      ];
       expect(name).toMatch(/^\/udp-[A-Z][a-z]{2}\.dump$/);
+      expect(first.headers["x-ms-blob-type"]).toBeUndefined();
+      const dump = first.body;
       // Chữ ký của định dạng custom của pg_dump
       expect(dump.subarray(0, 5).toString("latin1")).toBe("PGDMP");
 
@@ -349,6 +423,41 @@ describe("sao lưu → khôi phục (QĐ-7)", () => {
         );
       expect((await afterRestore(owner)).status).toBe(200);
       expect((await afterRestore(later)).status).toBe(401);
+
+      // Dạng azure-sas (máy Azure thật): tên blob chèn trước query SAS và PUT mang header BlockBlob —
+      // bồn nhận đóng vai Azure Blob ở đúng hai điểm đó. Secret vá thẳng (bỏ qua schema vm.env vốn đòi
+      // https + sig thật); job mới đọc secret mới lúc pod khởi động.
+      const sinkUrl = new URL(target.settings.UDP_BACKUP_UPLOAD_URL);
+      const azureUrl = `http://${sinkUrl.host}/udp-backup?sv=2024-11-04&sp=cw&sig=ci-fake-sas`;
+      await kubeAsync.run([
+        "patch",
+        "secret",
+        "udp-backup",
+        "-n",
+        NAMESPACE,
+        "--type",
+        "merge",
+        "-p",
+        JSON.stringify({
+          stringData: {
+            UDP_BACKUP_KIND: "azure-sas",
+            UDP_BACKUP_UPLOAD_URL: azureUrl,
+          },
+        }),
+      ]);
+      await runBackupJob("azure");
+      const azure = [...sink.received].find(([key]) =>
+        key.startsWith("/udp-backup/"),
+      );
+      if (azure === undefined) {
+        throw new Error("bồn nhận phải thấy PUT dạng azure-sas");
+      }
+      const [azurePath, azureUpload] = azure;
+      expect(azurePath).toMatch(
+        /^\/udp-backup\/udp-[A-Z][a-z]{2}\.dump\?sv=2024-11-04&sp=cw&sig=ci-fake-sas$/,
+      );
+      expect(azureUpload.headers["x-ms-blob-type"]).toBe("BlockBlob");
+      expect(azureUpload.body.subarray(0, 5).toString("latin1")).toBe("PGDMP");
     } finally {
       rmSync(dir, { recursive: true, force: true });
       await sink.close();

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Dựng máy ảo cho UDP MỘT lần (Plan #52 QĐ-10) — chạy lại được, bước đã xong thì bỏ qua. Trên máy ảo Ubuntu 24.04
-# (Oracle Cloud Always Free, Ampere A1 arm64), bằng user có sudo không mật khẩu (user `ubuntu` mặc định):
+# (Azure B2s_v2 x86, sổ nợ `vm-azure-real`), bằng user có sudo không mật khẩu (user `azureuser` mặc định):
 #
 #   git clone https://github.com/23521549-lang/udp.git && bash udp/deploy/vm/bootstrap.sh
 #
@@ -33,14 +33,14 @@ retry() {
 
 open_web_ports() {
   log "Mở cổng 80/443 trong iptables"
-  # Image Ubuntu của Oracle chặn mọi cổng trừ 22 bằng một luật REJECT cuối chuỗi INPUT (security list của VCN là
-  # lớp thứ hai, mở trên Console). ACCEPT phải đứng TRƯỚC luật REJECT đó.
+  # Mở 80/443 trong iptables của máy (NSG của Azure là lớp thứ hai, mở bằng `az vm open-port`). ACCEPT đặt ở
+  # đầu chuỗi để đứng trước mọi luật REJECT mà image có thể mang theo.
   for port in 80 443; do
     if ! sudo iptables -C INPUT -p tcp -m conntrack --ctstate NEW --dport "$port" -j ACCEPT 2>/dev/null; then
       sudo iptables -I INPUT 1 -p tcp -m conntrack --ctstate NEW --dport "$port" -j ACCEPT
     fi
   done
-  # Image của Oracle lưu luật bằng netfilter-persistent; runner CI thì không có — luật chỉ sống tới hết lượt
+  # Image có netfilter-persistent thì lưu luật qua khởi động lại; runner CI thì không có — luật chỉ sống tới hết lượt
   if command -v netfilter-persistent >/dev/null; then
     sudo netfilter-persistent save
   fi

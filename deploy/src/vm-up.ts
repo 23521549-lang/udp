@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -21,6 +21,9 @@ import {
   BACKUP_SECRET,
   backupSecretValues,
   generateVmSecrets,
+  imagePullRef,
+  imageSource,
+  parseImageDigests,
   publicOrigin,
   readVmSettings,
   recoveryMismatches,
@@ -29,17 +32,20 @@ import {
   VM_IMAGES,
   VM_KUBECTL_PIN,
   VM_SETTINGS_PATH,
+  type ImageDigest,
   type VmSettings,
 } from "./vm.js";
 
 /**
  * Một bản phát hành UDP trên máy ảo công khai (Plan #52) — chạy TRÊN máy ảo, từ thư mục mã nguồn của commit:
  *
- *   pnpm --filter @udp/deploy vm-up --release <sha 40 ký tự>
+ *   pnpm --filter @udp/deploy vm-up --release <sha 40 ký tự> [--images <tệp digest>]
  *
- * (`deploy/vm/release.sh` gọi nó; workflow `Deploy` gọi release.sh qua SSH.) Build image arm64 tại chỗ, nạp vào
- * containerd của k3s với tag của commit (QĐ-3), bổ sung Secret (QĐ-8), sinh bản phát hành từ `~/udp/vm.env` (QĐ-4)
- * rồi áp, chạy migrate và chờ sẵn sàng — cùng các bước với kind (`install.ts`).
+ * (`deploy/vm/release.sh` gọi nó; workflow `Deploy` gọi release.sh qua SSH.) Đường chính (sổ nợ
+ * `vm-azure-real`): kéo image GHCR theo digest trong tệp mà runner ghi, nạp sẵn vào containerd của k3s.
+ * GHCR không tới được hay không có tệp digest ⇒ đường dự phòng: build tại chỗ, nạp vào k3s với tag của
+ * commit (QĐ-3). Sau đó bổ sung Secret (QĐ-8), sinh bản phát hành từ `~/udp/vm.env` (QĐ-4) rồi áp, chạy
+ * migrate và chờ sẵn sàng — cùng các bước với kind (`install.ts`).
  */
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -59,8 +65,18 @@ function releaseSha(argv: readonly string[]): string {
   return sha;
 }
 
+/** Tệp digest GHCR của bản phát hành này (runner ghi, `ship.sh` gửi kèm) — vắng mặt là đường dự phòng */
+function imagesPath(argv: readonly string[]): string | undefined {
+  const at = argv.indexOf("--images");
+  if (at < 0) return undefined;
+  const path = argv[at + 1];
+  if (path === undefined) throw new Error("thiếu đường dẫn sau --images");
+  return resolve(path);
+}
+
 function requireHost(kube: Kube): void {
-  const missing = ["docker", "kubectl", "sudo"].filter((tool) => !has(tool));
+  // Docker chỉ cần cho đường dự phòng build tại chỗ — kiểm ở `buildAndImport`, không chặn đường kéo GHCR
+  const missing = ["kubectl", "sudo"].filter((tool) => !has(tool));
   if (missing.length > 0) {
     throw new Error(
       `Thiếu ${missing.join(", ")} — máy chưa qua deploy/vm/bootstrap.sh`,
@@ -68,7 +84,7 @@ function requireHost(kube: Kube): void {
   }
   if (query("sudo", ["-n", "k3s", "--version"]) === null) {
     throw new Error(
-      "không gọi được `sudo -n k3s` — cần k3s (bootstrap.sh) và sudo không mật khẩu để nạp image",
+      "không gọi được `sudo -n k3s` — cần k3s (bootstrap.sh) và sudo không mật khẩu để kéo/nạp image",
     );
   }
   if (kube.ask(["get", "crd", "clusterissuers.cert-manager.io"]) === null) {
@@ -78,8 +94,13 @@ function requireHost(kube: Kube): void {
   }
 }
 
-/** `docker build` arm64 tại chỗ → containerd của k3s; bản trong kho Docker xoá đi, cache build giữ lại */
+/** `docker build` tại chỗ → containerd của k3s; bản trong kho Docker xoá đi, cache build giữ lại */
 function buildAndImport(images: readonly ImageSpec[], tag: string): void {
+  if (!has("docker")) {
+    throw new Error(
+      "đường dự phòng build tại chỗ cần Docker đang chạy — máy chưa qua deploy/vm/bootstrap.sh",
+    );
+  }
   for (const image of images) {
     const ref = imageRefWithTag(image, tag);
     buildImage(ROOT, image, ref);
@@ -92,6 +113,44 @@ function buildAndImport(images: readonly ImageSpec[], tag: string): void {
     ]);
     run("docker", ["image", "rm", ref]);
   }
+}
+
+/**
+ * Kéo mọi image GHCR theo digest vào containerd của k3s TRƯỚC khi áp bản phát hành: kéo hỏng ở đây thì còn
+ * đường dự phòng build tại chỗ, kéo hỏng giữa rollout thì pod mới kẹt ImagePullBackOff. `false` khi bất kỳ
+ * image nào không kéo được — lý do in ra để người vận hành thấy GHCR hay mạng của máy có vấn đề.
+ *
+ * Chạy bằng `run` (stdio thẳng ra màn hình) chứ không `attempt`: `ctr pull` in tiến trình mỗi 100 ms, đầu ra
+ * của lần kéo đầu trên máy thật vượt đệm 1 MiB mặc định của spawnSync và `attempt` sẽ ném ENOBUFS — phát
+ * hành chết thay vì rơi xuống đường dự phòng. Trần 600 giây cho mỗi image: GHCR treo kiểu DROP thì dự phòng
+ * sớm thay vì treo tới trần job.
+ */
+function pullImages(digests: ReadonlyMap<string, ImageDigest>): boolean {
+  for (const image of VM_IMAGES) {
+    const pinned = digests.get(image.name);
+    if (pinned === undefined) return false;
+    const ref = imagePullRef(pinned);
+    try {
+      run("timeout", [
+        "600",
+        "sudo",
+        "-n",
+        "k3s",
+        "ctr",
+        "-n",
+        "k8s.io",
+        "images",
+        "pull",
+        ref,
+      ]);
+    } catch (err) {
+      console.error(
+        `không kéo được ${ref}: ${err instanceof Error ? err.message : String(err)}`,
+      );
+      return false;
+    }
+  }
+  return true;
 }
 
 function checkRecovery(kube: Kube, settings: VmSettings): void {
@@ -116,13 +175,18 @@ function checkRecovery(kube: Kube, settings: VmSettings): void {
   }
 }
 
-function writeRelease(sha: string, settings: VmSettings): string {
+function writeRelease(
+  sha: string,
+  settings: VmSettings,
+  digests: ReadonlyMap<string, ImageDigest> | undefined,
+): string {
   mkdirSync(RELEASE_DIR, { recursive: true });
   const kustomization = releaseKustomization({
     sha,
     settings,
     overlay: relative(RELEASE_DIR, OVERLAY).replaceAll("\\", "/"),
     components: relative(RELEASE_DIR, COMPONENTS).replaceAll("\\", "/"),
+    ...(digests === undefined ? {} : { imageDigests: digests }),
   });
   writeFileSync(
     join(RELEASE_DIR, "kustomization.yaml"),
@@ -135,16 +199,36 @@ const sha = releaseSha(process.argv);
 const tag = releaseTag(sha);
 const settings = readVmSettings();
 const kube = pinnedKubectl(VM_KUBECTL_PIN);
+const digestFile = imagesPath(process.argv);
+const digests =
+  digestFile === undefined
+    ? undefined
+    : parseImageDigests(readFileSync(digestFile, "utf8"), sha);
 
 requireHost(kube);
 checkRecovery(kube, settings);
-buildAndImport(VM_IMAGES, tag);
+const source = imageSource(
+  digests,
+  digests === undefined ? false : pullImages(digests),
+);
+if (source === "local") {
+  if (digests !== undefined) {
+    console.error(
+      "GHCR không tới được — chuyển sang đường dự phòng: build image tại chỗ trên máy",
+    );
+  }
+  buildAndImport(VM_IMAGES, tag);
+}
 ensureNamespace(kube, NAMESPACE);
 ensureSecret(kube, NAMESPACE, SECRET_NAME, () => generateVmSecrets(settings));
 applySecret(kube, NAMESPACE, BACKUP_SECRET, backupSecretValues(settings));
 install(kube, {
   namespace: NAMESPACE,
-  kustomization: writeRelease(sha, settings),
+  kustomization: writeRelease(
+    sha,
+    settings,
+    source === "ghcr" ? digests : undefined,
+  ),
   services: SERVICES,
   alsoReady: ["portal", "prometheus"],
   extra: [],

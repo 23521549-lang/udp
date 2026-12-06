@@ -17,6 +17,7 @@ interface Step {
   uses?: string;
   run?: string;
   if?: string;
+  env?: Record<string, string>;
   with?: Record<string, unknown>;
   "timeout-minutes"?: number;
 }
@@ -24,6 +25,7 @@ interface Job {
   if?: string;
   environment?: string;
   env?: Record<string, string>;
+  permissions?: Record<string, string>;
   "runs-on"?: string;
   "timeout-minutes"?: number;
   concurrency?: { group: string; "cancel-in-progress": boolean | string };
@@ -202,17 +204,33 @@ describe("CI (§13.5)", () => {
 });
 
 describe("máy ảo công khai (Plan #52)", () => {
-  it("vm: dựng máy bằng ĐÚNG bootstrap.sh, cấu hình diễn tập, phát hành bằng ĐÚNG release.sh, rồi E2E qua HTTPS", () => {
+  it("vm: dựng máy bằng ĐÚNG bootstrap.sh, cấu hình diễn tập, build + đẩy GHCR, phát hành bằng ĐÚNG release.sh, rồi E2E qua HTTPS", () => {
     const vm = job("vm");
     expect(vm.if).toBeUndefined();
+    expect(vm.permissions).toEqual({
+      contents: "read",
+      packages: "write",
+    });
     const order = [
       "bash deploy/vm/bootstrap.sh",
       "bash deploy/vm/ci-settings.sh",
+      "vm-build-images",
       'bash deploy/vm/release.sh "$GITHUB_SHA"',
       "pnpm --filter @udp/deploy e2e:vm",
     ].map((command) => indexOfRun(vm, command));
     expect(order.every((i) => i > -1)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
+    // Đường GHCR chỉ khi token ghi được package; PR từ fork đi đường dự phòng build tại chỗ
+    const build = vm.steps[indexOfRun(vm, "vm-build-images")];
+    expect(build?.if).toContain("head.repo.full_name == github.repository");
+    const release =
+      vm.steps[indexOfRun(vm, 'bash deploy/vm/release.sh "$GITHUB_SHA"')];
+    expect(release?.run).toContain('"$RUNNER_TEMP/udp-images.json"');
+    // Không có tệp digest (fork) thì phát hành không truyền đối số thứ hai — build tại chỗ
+    expect(release?.run).toContain('if [ -f "$RUNNER_TEMP/udp-images.json" ]');
+    expect(release?.run).toContain("else");
+    const e2e = vm.steps[indexOfRun(vm, "pnpm --filter @udp/deploy e2e:vm")];
+    expect(e2e?.env?.["UDP_IMAGES_FILE"]).toContain("udp-images.json");
     const diagnose = vm.steps.find((s) =>
       s.run?.includes("diagnose --target vm"),
     );
@@ -250,6 +268,30 @@ describe("máy ảo công khai (Plan #52)", () => {
     expect(ship?.run).toBe('bash deploy/vm/ship.sh "$RELEASE_SHA"');
     expect(ship?.if).toContain("env.UDP_VM_HOST != ''");
     expect(ship?.if).toContain("steps.tip.outputs.stale != 'true'");
+  });
+
+  it("build image trên runner, đẩy GHCR, rồi mới gửi mã nguồn kèm tệp digest (vm-azure-real)", () => {
+    const vm = deploy.jobs["vm"];
+    expect(vm?.permissions).toEqual({
+      contents: "read",
+      packages: "write",
+    });
+    const steps = vm?.steps ?? [];
+    const at = (needle: string): number =>
+      steps.findIndex((s) => s.run?.includes(needle) === true);
+    const login = at("docker login ghcr.io");
+    const build = at("vm-build-images");
+    const ship = at("deploy/vm/ship.sh");
+    expect(login).toBeGreaterThan(-1);
+    expect(build).toBeGreaterThan(login);
+    expect(ship).toBeGreaterThan(build);
+    expect(steps[build]?.run).toContain('--release "$RELEASE_SHA"');
+    expect(steps[build]?.env?.["UDP_GHCR_OWNER"]).toContain(
+      "github.repository_owner",
+    );
+    expect(steps[ship]?.env?.["UDP_IMAGES_FILE"]).toContain("udp-images.json");
+    // Thiếu secret máy ảo thì cả build cũng bỏ qua — fork không đỏ vì thiếu thứ chúng không được có
+    expect(steps[build]?.if).toContain("env.UDP_VM_HOST != ''");
   });
 
   it("không nội suy biểu thức vào lệnh shell, không tắt kiểm host key", () => {

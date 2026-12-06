@@ -1,7 +1,9 @@
-# Sao lưu hằng ngày ra khỏi máy (Plan #52 QĐ-7): pg_dump của owner, rồi PUT lên Object Storage Always Free qua một
-# Pre-Authenticated Request CHỈ-GHI (Secret `udp-backup`). Tên theo thứ trong tuần ⇒ bảy bản xoay vòng. Bản dump
-# không mang KEK (§4.3) — người vận hành giữ `UDP_KEK_V1` riêng. Khôi phục: `pnpm --filter @udp/deploy vm-restore`.
-# 19:30 UTC = 02:30 giờ Việt Nam.
+# Sao lưu hằng ngày ra khỏi máy (Plan #52 QĐ-7): pg_dump của owner, rồi PUT lên đích chỉ-ghi ngoài máy
+# (Secret `udp-backup`). Hai dạng đích (`UDP_BACKUP_KIND`, deploy/src/vm.ts): `prefix` nối tên bản sao lưu
+# vào sau URL (Oracle PAR, bồn nhận CI); `azure-sas` chèn tên blob trước query SAS của container Azure Blob
+# và mang header `x-ms-blob-type: BlockBlob` — thiếu header đó Azure từ chối PUT. Tên theo thứ trong tuần
+# ⇒ bảy bản xoay vòng. Bản dump không mang KEK (§4.3) — người vận hành giữ `UDP_KEK_V1` riêng. Khôi phục:
+# `pnpm --filter @udp/deploy vm-restore`. 19:30 UTC = 02:30 giờ Việt Nam.
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -68,13 +70,29 @@ spec:
               command:
                 - sh
                 - -c
-                - curl --fail --silent --show-error --upload-file /dump/udp.dump "${UDP_BACKUP_UPLOAD_URL}udp-$(date -u +%a).dump"
+                - |-
+                  name="udp-$(date -u +%a).dump"
+                  case "$UDP_BACKUP_KIND" in
+                    azure-sas)
+                      base="$(printf %s "$UDP_BACKUP_UPLOAD_URL" | cut -d'?' -f1)"
+                      query="$(printf %s "$UDP_BACKUP_UPLOAD_URL" | cut -d'?' -f2-)"
+                      curl --fail --silent --show-error -H "x-ms-blob-type: BlockBlob" --upload-file /dump/udp.dump "$base/$name?$query"
+                      ;;
+                    *)
+                      curl --fail --silent --show-error --upload-file /dump/udp.dump "${UDP_BACKUP_UPLOAD_URL}$name"
+                      ;;
+                  esac
               env:
                 - name: UDP_BACKUP_UPLOAD_URL
                   valueFrom:
                     secretKeyRef:
                       name: udp-backup
                       key: UDP_BACKUP_UPLOAD_URL
+                - name: UDP_BACKUP_KIND
+                  valueFrom:
+                    secretKeyRef:
+                      name: udp-backup
+                      key: UDP_BACKUP_KIND
               resources:
                 requests:
                   cpu: 20m
