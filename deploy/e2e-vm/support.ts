@@ -313,8 +313,13 @@ export function openStream(target: Target, sdkKey: string): OpenStream {
 }
 
 /** Bồn nhận bản sao lưu trên runner — đích `UDP_BACKUP_UPLOAD_URL` của máy diễn tập (deploy/vm/ci-settings.sh) */
+export interface ReceivedUpload {
+  body: Buffer;
+  headers: IncomingHttpHeaders;
+}
+
 export interface Sink {
-  received: Map<string, Buffer>;
+  received: Map<string, ReceivedUpload>;
   close(): Promise<void>;
 }
 
@@ -328,7 +333,7 @@ export function startSink(uploadUrl: string): Promise<Sink> {
     );
   }
   const port = Number(rawPort);
-  const received = new Map<string, Buffer>();
+  const received = new Map<string, ReceivedUpload>();
   const server = createServer((req, res) => {
     if (req.method !== "PUT") {
       res.writeHead(405).end();
@@ -337,7 +342,10 @@ export function startSink(uploadUrl: string): Promise<Sink> {
     const chunks: Buffer[] = [];
     req.on("data", (c: Buffer) => chunks.push(c));
     req.on("end", () => {
-      received.set(req.url ?? "", Buffer.concat(chunks));
+      received.set(req.url ?? "", {
+        body: Buffer.concat(chunks),
+        headers: req.headers,
+      });
       res.writeHead(200).end();
     });
   });

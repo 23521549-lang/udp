@@ -24,6 +24,7 @@ mkdir -p "$(dirname "$SETTINGS")"
 UDP_PUBLIC_HOST=$HOST
 ACME_EMAIL=ci@example.com
 TLS_ISSUER=self-signed
+UDP_BACKUP_KIND=prefix
 UDP_BACKUP_UPLOAD_URL=http://$node_ip:$CI_BACKUP_SINK_PORT/
 EOF
 )

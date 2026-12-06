@@ -1,9 +1,10 @@
 name: Deploy
 
-# [Plan #52] CD tới máy ảo Oracle Cloud Always Free (QĐ-9): sau khi CI xanh cho một lần PUSH lên main, hay chạy tay
-# (kể cả để quay về một commit cũ). Chi phí 0: runner miễn phí cho repo public; image build NGAY trên máy ảo, không
-# registry. Không có secret của environment `vm` thì mọi bước bỏ qua trong im lặng — fork và bản clone không đỏ vì
-# thiếu thứ chúng không được có.
+# [Plan #52] CD tới máy ảo công khai (QĐ-9; máy thật là Azure B2s, sổ nợ `vm-azure-real`): sau khi CI xanh cho
+# một lần PUSH lên main, hay chạy tay (kể cả để quay về một commit cũ). Runner build image, đẩy GHCR, gửi mã
+# nguồn + tệp digest qua SSH; máy ảo kéo image theo digest (package mới mặc định private — đổi public một
+# lần sau lượt đẩy đầu theo deploy/README.md bước 8), GHCR không tới được thì build tại chỗ. Không có secret của environment `vm` thì mọi bước bỏ qua trong im
+# lặng — fork và bản clone không đỏ vì thiếu thứ chúng không được có.
 on:
   workflow_run:
     workflows: [CI]
@@ -25,7 +26,11 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-24.04
     environment: vm
-    timeout-minutes: 60
+    # build GHCR 40 + phát hành trên B2s (đường dự phòng build tại chỗ ăn phần lớn trần)
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      packages: write
     env:
       UDP_VM_HOST: ${{ secrets.UDP_VM_HOST }}
       UDP_VM_USER: ${{ secrets.UDP_VM_USER }}
@@ -48,6 +53,30 @@ jobs:
             echo "stale=true" >> "$GITHUB_OUTPUT"
           fi
 
+      - uses: pnpm/action-setup@v4
+        if: env.UDP_VM_HOST != '' && steps.tip.outputs.stale != 'true'
+      - uses: actions/setup-node@v4
+        if: env.UDP_VM_HOST != '' && steps.tip.outputs.stale != 'true'
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: cài gói deploy cho bước build
+        if: env.UDP_VM_HOST != '' && steps.tip.outputs.stale != 'true'
+        run: pnpm install --frozen-lockfile --filter "@udp/deploy..."
+
+      - name: đăng nhập GHCR
+        if: env.UDP_VM_HOST != '' && steps.tip.outputs.stale != 'true'
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: build image, đẩy GHCR, ghi digest
+        if: env.UDP_VM_HOST != '' && steps.tip.outputs.stale != 'true'
+        timeout-minutes: 40
+        env:
+          UDP_GHCR_OWNER: ${{ github.repository_owner }}
+        run: pnpm --filter @udp/deploy vm-build-images --release "$RELEASE_SHA" --out "$RUNNER_TEMP/udp-images.json"
+
       - name: khoá SSH và host key đã ghim
         if: env.UDP_VM_HOST != '' && steps.tip.outputs.stale != 'true'
         env:
@@ -59,4 +88,6 @@ jobs:
 
       - name: gửi mã nguồn và phát hành
         if: env.UDP_VM_HOST != '' && steps.tip.outputs.stale != 'true'
+        env:
+          UDP_IMAGES_FILE: ${{ runner.temp }}/udp-images.json
         run: bash deploy/vm/ship.sh "$RELEASE_SHA"
