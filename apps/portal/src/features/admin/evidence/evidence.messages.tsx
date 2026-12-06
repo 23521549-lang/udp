@@ -205,6 +205,11 @@ export const evidenceMessages = defineMessages({
         proves:
           "Pod ở namespace environment kéo được image từ registry TLS của cụm và digest khớp registry, admission controller của Kyverno sẵn sàng với policy chữ ký image đúng trường, và pod thăm dò mang image chưa ký sinh vi phạm trong PolicyReport.",
       },
+      "cluster-m5": {
+        title: "Chữ ký image kiểm lúc tạo pod trên cụm thật",
+        proves:
+          "Kyverno xác minh được chữ ký cosign không Rekor của UDP lúc tạo pod: image đã ký không vi phạm, image chưa ký sinh đúng một vi phạm kể cả ở initContainers và ephemeral container, image của project khác không bị bắt oan, spec của Deployment không đổi, và bỏ Secret ở namespace Kyverno thì chữ ký không kéo được.",
+      },
     } satisfies Record<ExperimentId, ExperimentText>,
     charts: {
       e1: {
@@ -505,6 +510,11 @@ export const evidenceMessages = defineMessages({
         title: "Kyverno foundation on a cluster with a real registry",
         proves:
           "A pod in an environment namespace pulls the image from the cluster TLS registry with a digest matching the registry, the Kyverno admission controller is ready with the image-signature policy carrying the right fields, and a probe pod with an unsigned image produces a PolicyReport violation.",
+      },
+      "cluster-m5": {
+        title: "Image signatures verified at pod creation on a real cluster",
+        proves:
+          "Kyverno verifies UDP cosign signatures without Rekor at pod creation: a signed image produces no violation, an unsigned image produces exactly one violation including in initContainers and ephemeral containers, another project image is not falsely flagged, the Deployment spec stays unchanged, and removing the Secret in the Kyverno namespace makes the signature unreachable.",
       },
     },
     charts: {

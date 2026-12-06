@@ -289,16 +289,16 @@ export const HELM_CHART_PINS: Readonly<Record<string, HelmChartRef>> = {
     version: "2.8.3",
     repo: "https://kumahq.github.io/charts",
   },
-  /** policy-adapter/kyverno/index.ts:126 */
+  /** policy-adapter/kyverno/index.ts:206 */
   kyverno: {
     name: "kyverno",
-    version: "3.9.1",
+    version: "3.9.2",
     repo: "https://kyverno.github.io/kyverno/",
   },
-  /** policy-adapter/kyverno/index.ts:135 */
+  /** policy-adapter/kyverno/index.ts:215 */
   "kyverno-policies": {
     name: "kyverno-policies",
-    version: "3.9.1",
+    version: "3.9.2",
     repo: "https://kyverno.github.io/kyverno/",
   },
   /** service-mesh-adapter/linkerd/index.ts:60 */

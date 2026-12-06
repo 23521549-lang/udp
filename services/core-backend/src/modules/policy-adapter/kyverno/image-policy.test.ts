@@ -15,7 +15,7 @@ import {
  * đúng loại lỗi mà `expect(policy.spec.validationActions).toEqual(["Audit"])` không bao giờ thấy. Khẳng định cả
  * object nghĩa là thêm hay bớt một trường cũng phải đi qua ô test này.
  *
- * Mọi hình dạng ở đây đối chiếu CRD thật của Kyverno v1.19.1 và bộ conformance của chính Kyverno
+ * Mọi hình dạng ở đây đối chiếu CRD thật của Kyverno v1.19.2 và bộ conformance của chính Kyverno
  * (`test/conformance/chainsaw/image-validating-policies/`) — xem phép đo `kyverno-crd` trong `docs/measurements`.
  */
 
@@ -258,7 +258,7 @@ describe("ImageValidatingPolicy của một project", () => {
   it("hằng số công khai: nhóm/phiên bản là v1beta1 (version LƯU TRỮ của CRD)", () => {
     /**
      * `v1alpha1` của CRD mang `deprecated: true`, và `v1` được phục vụ nhưng KHÔNG phải storage version. Chart
-     * `kyverno-policies` 3.9.1 cũng sinh `policies.kyverno.io/v1beta1`.
+     * `kyverno-policies` 3.9.2 cũng sinh `policies.kyverno.io/v1beta1`.
      */
     expect(IVP_API_VERSION).toBe("policies.kyverno.io/v1beta1");
     expect(IVP_NAME).toBe("udp-require-signed-images");
