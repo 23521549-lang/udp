@@ -14,10 +14,16 @@ import { required } from "./resources/types.js";
  * Preflight quyền AWS (§4.3 bảng "ba cloud, ba cách"):
  *
  * 1. `iam:SimulatePrincipalPolicy` với `aws:RequestTag/udp.project` trong ngữ cảnh ⇒
- *    `exact`. API này đòi CHÍNH credential đó có quyền gọi nó — policy mẫu của UDP có sẵn.
+ *    `exact`. API này đòi CHÍNH credential đó có quyền gọi nó — policy mẫu của UDP (§4.3)
+ *    ghi quyền này cùng hai quyền Describe quota là điều kiện của đường exact và của
+ *    cảnh báo quota.
  * 2. Không gọi được (AccessDenied) ⇒ `heuristic`: `DryRun` những hành động EC2 kiểm được
  *    theo cách đó; quyền ngoài EC2 không kiểm được và được NÓI RA trong cảnh báo, không bị
  *    coi là "có".
+ *
+ * Bước phụ đọc quota Elastic IP không được giết báo cáo chính: thiếu quyền Describe thì
+ * phần quota hạ thành một cảnh báo nêu tên quyền thiếu, báo cáo quyền thiếu vẫn được trả;
+ * lỗi khác (mạng, credential sai) vẫn là lỗi cứng.
  */
 
 /** ARN của phiên AssumeRole ⇒ ARN của role (thứ `SimulatePrincipalPolicy` nhận) */
@@ -104,6 +110,24 @@ async function eipWarnings(c: AwsClients): Promise<string[]> {
     : [];
 }
 
+/**
+ * Cảnh báo quota EIP, hoặc một dòng nói rõ vì sao không đọc được quota.
+ *
+ * Chỉ lỗi thiếu quyền Describe mới hạ cấp thành cảnh báo; lỗi khác (mạng,
+ * credential sai, throttle) ném tiếp — trộn hai loại lỗi sẽ che credential hỏng
+ * thành "thiếu quyền phụ".
+ */
+async function quotaWarningsOf(c: AwsClients): Promise<string[]> {
+  try {
+    return await eipWarnings(c);
+  } catch (e) {
+    if (!(e instanceof GatewayError) || e.errorClass !== "permission") throw e;
+    return [
+      "Không đọc được quota Elastic IP vì credential thiếu quyền ec2:DescribeAccountAttributes/ec2:DescribeAddresses — cấp hai quyền này để preflight cảnh báo quota",
+    ];
+  }
+}
+
 export async function checkAwsPermissions(
   c: AwsClients,
   actions: readonly string[],
@@ -114,7 +138,7 @@ export async function checkAwsPermissions(
   const sourceArn = policySourceArnOf(
     required(identity.Arn, "Arn của credential"),
   );
-  const quotaWarnings = await eipWarnings(c);
+  const quotaWarnings = await quotaWarningsOf(c);
   try {
     const missing = await simulate(c, sourceArn, actions);
     return { missing, confidence: "exact", quotaWarnings };

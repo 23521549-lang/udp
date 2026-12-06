@@ -17,6 +17,7 @@ interface Step {
   uses?: string;
   run?: string;
   if?: string;
+  env?: Record<string, string>;
   with?: Record<string, unknown>;
   "timeout-minutes"?: number;
 }
@@ -24,6 +25,7 @@ interface Job {
   if?: string;
   environment?: string;
   env?: Record<string, string>;
+  permissions?: Record<string, string>;
   "runs-on"?: string;
   "timeout-minutes"?: number;
   concurrency?: { group: string; "cancel-in-progress": boolean | string };
@@ -291,17 +293,33 @@ describe("CI (§13.5)", () => {
 });
 
 describe("máy ảo công khai (Plan #52)", () => {
-  it("vm: dựng máy bằng ĐÚNG bootstrap.sh, cấu hình diễn tập, phát hành bằng ĐÚNG release.sh, rồi E2E qua HTTPS", () => {
+  it("vm: dựng máy bằng ĐÚNG bootstrap.sh, cấu hình diễn tập, build + đẩy GHCR, phát hành bằng ĐÚNG release.sh, rồi E2E qua HTTPS", () => {
     const vm = job("vm");
     expect(vm.if).toBeUndefined();
+    expect(vm.permissions).toEqual({
+      contents: "read",
+      packages: "write",
+    });
     const order = [
       "bash deploy/vm/bootstrap.sh",
       "bash deploy/vm/ci-settings.sh",
+      "vm-build-images",
       'bash deploy/vm/release.sh "$GITHUB_SHA"',
       "pnpm --filter @udp/deploy e2e:vm",
     ].map((command) => indexOfRun(vm, command));
     expect(order.every((i) => i > -1)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
+    // Đường GHCR chỉ khi token ghi được package; PR từ fork đi đường dự phòng build tại chỗ
+    const build = vm.steps[indexOfRun(vm, "vm-build-images")];
+    expect(build?.if).toContain("head.repo.full_name == github.repository");
+    const release =
+      vm.steps[indexOfRun(vm, 'bash deploy/vm/release.sh "$GITHUB_SHA"')];
+    expect(release?.run).toContain('"$RUNNER_TEMP/udp-images.json"');
+    // Không có tệp digest (fork) thì phát hành không truyền đối số thứ hai — build tại chỗ
+    expect(release?.run).toContain('if [ -f "$RUNNER_TEMP/udp-images.json" ]');
+    expect(release?.run).toContain("else");
+    const e2e = vm.steps[indexOfRun(vm, "pnpm --filter @udp/deploy e2e:vm")];
+    expect(e2e?.env?.["UDP_IMAGES_FILE"]).toContain("udp-images.json");
     const diagnose = vm.steps.find((s) =>
       s.run?.includes("diagnose --target vm"),
     );
@@ -339,6 +357,30 @@ describe("máy ảo công khai (Plan #52)", () => {
     expect(ship?.run).toBe('bash deploy/vm/ship.sh "$RELEASE_SHA"');
     expect(ship?.if).toContain("env.UDP_VM_HOST != ''");
     expect(ship?.if).toContain("steps.tip.outputs.stale != 'true'");
+  });
+
+  it("build image trên runner, đẩy GHCR, rồi mới gửi mã nguồn kèm tệp digest (vm-azure-real)", () => {
+    const vm = deploy.jobs["vm"];
+    expect(vm?.permissions).toEqual({
+      contents: "read",
+      packages: "write",
+    });
+    const steps = vm?.steps ?? [];
+    const at = (needle: string): number =>
+      steps.findIndex((s) => s.run?.includes(needle) === true);
+    const login = at("docker login ghcr.io");
+    const build = at("vm-build-images");
+    const ship = at("deploy/vm/ship.sh");
+    expect(login).toBeGreaterThan(-1);
+    expect(build).toBeGreaterThan(login);
+    expect(ship).toBeGreaterThan(build);
+    expect(steps[build]?.run).toContain('--release "$RELEASE_SHA"');
+    expect(steps[build]?.env?.["UDP_GHCR_OWNER"]).toContain(
+      "github.repository_owner",
+    );
+    expect(steps[ship]?.env?.["UDP_IMAGES_FILE"]).toContain("udp-images.json");
+    // Thiếu secret máy ảo thì cả build cũng bỏ qua — fork không đỏ vì thiếu thứ chúng không được có
+    expect(steps[build]?.if).toContain("env.UDP_VM_HOST != ''");
   });
 
   it("không nội suy biểu thức vào lệnh shell, không tắt kiểm host key", () => {
@@ -542,6 +584,8 @@ describe("Publish SDK (Plan #62)", () => {
       "pnpm --filter @udp/db scratch-measure",
       "pnpm --filter @udp/db scratch-measure --segment",
       "pnpm --filter @udp/db scratch-measure --e3",
+      "pnpm --filter @udp/db scratch-measure --segment-cap",
+      "pnpm --filter @udp/db scratch-measure --e6",
     ].map((command) => indexOfRun(measure, command));
     expect(order.every((i) => i > -1)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
@@ -560,6 +604,12 @@ describe("Publish SDK (Plan #62)", () => {
     // Ba input loại trừ lẫn nhau, mặc định tắt hết nên dispatch thường đo đủ.
     expect(dispatch?.inputs?.["measure_segment_only"]?.default).toBe(false);
     expect(dispatch?.inputs?.["measure_e3_only"]?.default).toBe(false);
+    expect(dispatch?.inputs?.["measure_segment_cap_only"]?.default).toBe(false);
+    // [E6] Một tay đo mỗi lượt dispatch; smoke mặc định tắt để dispatch
+    // verdict không bị rút thành một lần thử.
+    expect(dispatch?.inputs?.["measure_e6_only"]?.default).toBe(false);
+    expect(dispatch?.inputs?.["e6_arm"]?.default).toBe("2");
+    expect(dispatch?.inputs?.["e6_smoke"]?.default).toBe(false);
     const measureStep = measure.steps.find((s) =>
       s.run?.includes("scratch-measure"),
     );
@@ -568,16 +618,20 @@ describe("Publish SDK (Plan #62)", () => {
     );
     expect(measureStep?.if).toContain("!inputs.measure_segment_only");
     expect(measureStep?.if).toContain("!inputs.measure_e3_only");
+    expect(measureStep?.if).toContain("!inputs.measure_e6_only");
+    expect(measureStep?.if).toContain("!inputs.measure_segment_cap_only");
     // [E4-segment] Bước segment đứng SAU bộ ba Phase 1, trần riêng 210 phút
-    // trong trần job 360 (90 + 210 + 30 E3 + dựng/tháo database); lượt
-    // stale-only bỏ qua nó. Trần 210 theo số thật run 46874274143: 34/36 ô
-    // trong 150 phút, tổng cần ≈165 phút trên runner.
+    // trong trần job 390 (90 + 210 + 30 E3 + 15 segment-cap + dựng/tháo
+    // database); lượt stale-only bỏ qua nó. Trần 210 theo số thật run
+    // 46874274143: 34/36 ô trong 150 phút, tổng cần ≈165 phút trên runner.
     const segment = measure.steps.find((s) =>
       s.run?.includes("scratch-measure --segment"),
     );
     expect(segment?.["timeout-minutes"]).toBe(210);
     expect(segment?.if).toContain("!inputs.measure_stale_only");
     expect(segment?.if).toContain("!inputs.measure_e3_only");
+    expect(segment?.if).toContain("!inputs.measure_e6_only");
+    expect(segment?.if).toContain("!inputs.measure_segment_cap_only");
     // [E3] Bước E3 đứng sau segment, trần riêng 30 phút: hai nhánh stats
     // phải cùng một phiên nên chúng nằm trong một bước duy nhất này.
     const e3 = measure.steps.find((s) =>
@@ -586,7 +640,34 @@ describe("Publish SDK (Plan #62)", () => {
     expect(e3?.["timeout-minutes"]).toBe(30);
     expect(e3?.if).toContain("!inputs.measure_stale_only");
     expect(e3?.if).toContain("!inputs.measure_segment_only");
-    expect(measure["timeout-minutes"]).toBe(360);
+    expect(e3?.if).toContain("!inputs.measure_e6_only");
+    expect(e3?.if).toContain("!inputs.measure_segment_cap_only");
+    // [segment-cap-perf] Bước đo đường ghi segment ở trần đứng sau E3, trần
+    // riêng 15 phút (hai lượt độc lập ≈ 6–8 phút dự kiến trên runner); các
+    // lượt tách khác bỏ qua nó.
+    const segmentCap = measure.steps.find((s) =>
+      s.run?.includes("scratch-measure --segment-cap"),
+    );
+    expect(segmentCap?.["timeout-minutes"]).toBe(15);
+    expect(segmentCap?.if).toContain("!inputs.measure_stale_only");
+    expect(segmentCap?.if).toContain("!inputs.measure_segment_only");
+    expect(segmentCap?.if).toContain("!inputs.measure_e3_only");
+    expect(segmentCap?.if).toContain("!inputs.measure_e6_only");
+    // [E6] Bước E6 đứng sau segment-cap, trần riêng 210 phút (20 lần hợp lệ
+    // × ~7,5 phút + dựng hạ tầng); chỉ chạy ở lượt E6-only và loại trừ các
+    // lượt tách kia.
+    const e6 = measure.steps.find((s) =>
+      s.run?.includes("scratch-measure --e6"),
+    );
+    expect(e6?.["timeout-minutes"]).toBe(210);
+    expect(e6?.run).toContain("--arm=${{ inputs.e6_arm }}");
+    expect(e6?.run).toContain("inputs.e6_smoke && '--smoke'");
+    expect(e6?.if).toContain("inputs.measure_e6_only");
+    expect(e6?.if).toContain("!inputs.measure_stale_only");
+    expect(e6?.if).toContain("!inputs.measure_segment_only");
+    expect(e6?.if).toContain("!inputs.measure_e3_only");
+    expect(e6?.if).toContain("!inputs.measure_segment_cap_only");
+    expect(measure["timeout-minutes"]).toBe(390);
     const upload = measure.steps.find((s) =>
       s.uses?.startsWith("actions/upload-artifact"),
     );
@@ -601,7 +682,13 @@ describe("Publish SDK (Plan #62)", () => {
       "docs/measurements/raw/E3-*.json",
     );
     expect(String(upload?.with?.["path"])).toContain(
+      "docs/measurements/raw/E6-*.json",
+    );
+    expect(String(upload?.with?.["path"])).toContain(
       "docs/measurements/raw/stale-perf-*.json",
+    );
+    expect(String(upload?.with?.["path"])).toContain(
+      "docs/measurements/raw/segment-cap-perf-*.json",
     );
     expect(upload?.with?.["retention-days"]).toBe(30);
     const drop = measure.steps.find((s) =>
@@ -612,6 +699,8 @@ describe("Publish SDK (Plan #62)", () => {
     // scratch — lưới dọn phải nhìn cả ba bước đo, không chỉ bước bộ ba.
     expect(drop?.if).toContain("steps.measure-segment.outcome");
     expect(drop?.if).toContain("steps.measure-e3.outcome");
+    expect(drop?.if).toContain("steps.measure-segment-cap.outcome");
+    expect(drop?.if).toContain("steps.measure-e6.outcome");
     // Không secret nào khác ngoài 7 chuỗi của job test
     expect(JSON.stringify(measure.env)).toMatch(/secrets\.DATABASE_URL_DIRECT/);
   });

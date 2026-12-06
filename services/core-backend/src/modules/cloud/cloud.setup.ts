@@ -49,13 +49,29 @@ const shell = (id: string, lines: readonly string[]): Snippet => ({
   content: lines.join("\n"),
 });
 
+/**
+ * Policy mẫu khách gắn cho credential (§4.3): quyền tối thiểu để provision, cộng
+ * ba quyền phụ là điều kiện của preflight `exact` (Simulate) và của cảnh báo quota
+ * Elastic IP (hai Describe). Ba quyền phụ không nằm trong `requiredPermissions` —
+ * thước đo preflight vẫn chỉ chấm quyền provisioning — nhưng thiếu chúng thì
+ * preflight rơi xuống heuristic và không cảnh báo được quota.
+ */
+const AWS_PREFLIGHT_AUX_PERMISSIONS = [
+  "iam:SimulatePrincipalPolicy",
+  "ec2:DescribeAccountAttributes",
+  "ec2:DescribeAddresses",
+] as const;
+
 function awsPermissionsPolicy(): Snippet {
   return json("aws-permissions-policy", {
     Version: "2012-10-17",
     Statement: [
       {
         Effect: "Allow",
-        Action: [...awsPlan.requiredPermissions],
+        Action: [
+          ...awsPlan.requiredPermissions,
+          ...AWS_PREFLIGHT_AUX_PERMISSIONS,
+        ],
         Resource: "*",
       },
     ],

@@ -211,7 +211,7 @@ export function applySecret(
   });
 }
 
-/** Build một image của UDP từ gốc repo — cùng lệnh cho kind (tag `local`) và máy ảo (tag theo commit) */
+/** Build một image của UDP từ gốc repo — kind (tag `local`) và đường dự phòng của máy ảo (tag theo commit) */
 export function buildImage(root: string, image: ImageSpec, ref: string): void {
   const buildArgs = Object.entries(image.args).flatMap(([k, v]) => [
     "--build-arg",

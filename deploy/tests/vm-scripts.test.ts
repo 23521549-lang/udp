@@ -52,6 +52,22 @@ describe("script của máy ảo", () => {
     expect(ship).not.toMatch(/StrictHostKeyChecking=(no|accept-new)/);
     expect(ship).toContain('git archive --format=tar "$sha"');
   });
+
+  it("tệp digest đi cùng chuyến SSH vào thư mục bản phát hành; release.sh chuyển nó cho vm-up (vm-azure-real)", () => {
+    const ship = read("ship.sh");
+    expect(ship).toContain("UDP_IMAGES_FILE");
+    expect(ship).toContain("images.json");
+    expect(ship).toContain("release.sh' '$sha' '$dir/images.json'");
+    const release = read("release.sh");
+    expect(release).toContain('--images "$images"');
+    // Tệp digest không tồn tại là dừng TRƯỚC khi cài gì — không phát hành nửa đường
+    const result = bash(
+      [resolve(vmDir, "release.sh"), "0".repeat(40), "/khong/co/images.json"],
+      {},
+    );
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain("digest");
+  });
 });
 
 describe("phiên bản ghim (versions.env)", () => {
@@ -96,7 +112,8 @@ describe("cấu hình của máy", () => {
   it("vm.env.example có đúng các biến của schema — biến bắt buộc có dòng để điền, khoá khôi phục ở dạng chú thích", () => {
     const example = read("vm.env.example");
     const keys = Object.keys(parseEnv(example));
-    const shape = vmSettingsSchema.shape;
+    // Schema có superRefine kiểm chéo dạng đích sao lưu — shape nằm ở lớp object bên trong
+    const shape = vmSettingsSchema.innerType().shape;
     for (const key of keys) {
       expect(Object.keys(shape), key).toContain(key);
     }

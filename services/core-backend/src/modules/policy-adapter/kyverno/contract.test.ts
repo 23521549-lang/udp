@@ -143,6 +143,22 @@ describe("kyverno 2.1.0: chart, miễn trừ, và đường hạ về", () => {
     expect(values.reportsController).toBeUndefined();
   });
 
+  it("hạ về 2.0.1 giữ chart 3.9.2 nhưng quay lại giá trị engine cũ", async () => {
+    const env = domainContractEnv(fixture());
+    await adapter.upgrade(env.context(), configOf(), "2.0.1");
+    env.cluster.reset();
+
+    const back = await adapter.restoreTo?.(env.context(), configOf(), "2.0.1");
+    expect(back?.status).toBe("SUCCESS");
+    expect(await chartOf(env, "udp-kyverno")).toBe("3.9.2");
+    expect(await chartOf(env, "udp-kyverno-policies")).toBe("3.9.2");
+
+    // 2.0.1 là bản chart-bump trên main: cùng chart 3.9.2, giá trị engine chưa có quyền quét ephemeral
+    const values = await valuesOf(env, "udp-kyverno");
+    expect(values.backgroundController).toBeUndefined();
+    expect(values.reportsController).toBeUndefined();
+  });
+
   it("miễn trừ đi bằng vpolExclude (họ mới), KHÔNG còn policyExclude, và policyType ghim tường minh", async () => {
     const env = domainContractEnv(fixture());
     await adapter.deploy(env.context(), configOf());
@@ -214,6 +230,27 @@ describe("kyverno 2.1.0: chart, miễn trừ, và đường hạ về", () => {
     });
     expect(values.vpolExclude).toBeUndefined();
     expect(values.policyType).toBeUndefined();
+  });
+
+  it("hạ về 2.0.0 áp lại chart 3.9.1 và giữ vpolExclude của họ ValidatingPolicy", async () => {
+    const env = domainContractEnv(fixture());
+    await adapter.upgrade(env.context(), configOf(), "2.0.0");
+    env.cluster.reset();
+
+    const back = await adapter.restoreTo?.(env.context(), configOf(), "2.0.0");
+    expect(back?.status).toBe("SUCCESS");
+    expect(await chartOf(env, "udp-kyverno")).toBe("3.9.1");
+    expect(await chartOf(env, "udp-kyverno-policies")).toBe("3.9.1");
+
+    const values = await valuesOf(env, "udp-kyverno-policies");
+    expect(values.policyType).toBe("ValidatingPolicy");
+    expect(values.vpolExclude).toEqual({
+      excludeNamespaces: [
+        CONTRACT_SYSTEM_NAMESPACE,
+        "kube-system",
+        "udp-build",
+      ],
+    });
   });
 });
 

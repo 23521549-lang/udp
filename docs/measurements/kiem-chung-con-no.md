@@ -271,14 +271,43 @@ có địa chỉ.
 
 ## E6 — gai lỗi thoáng qua không gây rollback
 
-- **Vì sao nợ:** cùng hạ tầng E5.
-- **Tiền đề:** như E5; rollout tạo với `maxConsecutiveBreaches` 1 và 2 (sửa
-  `e5-setup` qua một amendment của file đăng ký trước, hoặc một file đăng ký riêng).
-- **Lệnh:** bơm `POST /chaos/error-rate?p=1` rồi `POST /chaos/reset` sau 10 s, theo dõi
-  `rollout_sessions.status` 5 phút.
-- **Đạt:** `maxConsecutiveBreaches = 2` ⇒ KHÔNG rollback. **Không đạt:** rollback ở 2.
-- **Tài nguyên:** như E5.
-- **Ảnh hưởng tới kết luận:** câu "auto-rollback không nhạy quá mức" — tức đối chứng ÂM của C1. Thiếu nó thì E5 chỉ chứng minh hệ thống biết rollback, không chứng minh nó biết KHÔNG rollback.
+- **Vì sao VẪN nợ:** không còn — đã đo trên runner CI và **ĐẠT** (04/12/2026,
+  dưới đây).
+- **Đã đo (04/12/2026, runner CI ubuntu-24.04, database scratch cùng vùng,
+  commit `ce19546`, đăng ký trước `E6-preregistration.md` đóng băng từ cùng
+  commit; smoke run `47206305102` đạt cổng sức khỏe trước verdict; tay 1 run
+  `47252837766`, tay 2 run `47293324374`; `raw/E6-arm1-20261204-0621.json` +
+  `raw/E6-arm2-20261204-0825.json`):** tay 1 đối chứng
+  (`maxConsecutiveBreaches = 1`): 20/20 lần hợp lệ rollback do phân tích —
+  đối chứng đạt (21 lần thử; một lần không hợp lệ vì intent dọn dẹp nhận 409
+  khi session đã FAILED bởi chính rollback phân tích, đã thay thế theo luật
+  đăng ký). Tay 2 (`maxConsecutiveBreaches = 2`): **0/20 rollback do phân
+  tích trong 20/20 lần hợp lệ — ĐẠT** (Wilson 95%: [0; 0,161]). Pha đo được:
+  tick breach đầu ở T0 + 30,1–31,6 s ở cả hai tay, luôn sau lúc gai tắt
+  (10,3–10,7 s); tay 2 có tick breach thứ hai ở T0 + 61,3–62,6 s ở 18/20 lần
+  nhưng streak giữ 1 (chưa đủ 60 s tách cửa sổ) và không tick breach thứ ba —
+  khớp mô hình đuôi cửa sổ của đăng ký trước §1. Trôi đồng hồ ≤ 1 ms mọi lần;
+  round-trip database tay 1 57,2 ms, tay 2 26,6 ms. Phân loại từng lần đã
+  kiểm lại độc lập từ tick trong raw: khớp 41/41 lần thử.
+- **Tiền đề:** như E5; rollout tạo với `maxConsecutiveBreaches` 1 và 2 theo
+  file đăng ký riêng `E6-preregistration.md` (đóng băng từ commit đầu chứa
+  file; harness từ chối chạy khi file chưa commit hoặc đang sửa dở).
+- **Lệnh:** CI dispatch `measure_e6_only=true` với `e6_arm` 1|2 (smoke:
+  `e6_smoke=true`); tại chỗ: `pnpm --filter @udp/experiments e6-setup --arm
+<1|2>` rồi `pnpm --filter @udp/experiments e6 --arm <1|2>` (tham số và vòng
+  đời một lần chạy: đăng ký trước §2–3).
+- **Đạt:** `maxConsecutiveBreaches = 2` ⇒ KHÔNG rollback ở cả 20/20 lần hợp
+  lệ, với tay đối chứng = 1 rollback ≥ 19/20 (đối chứng hỏng thì phép đo
+  không hợp lệ). **Không đạt:** ≥ 1 rollback ở 2.
+- **Tài nguyên:** runner CI; bước đo tay 1 ~58 phút, tay 2 ~145 phút.
+- **Ảnh hưởng tới kết luận:** đối chứng ÂM của C1 đã có số: câu
+  "auto-rollback không nhạy quá mức" đứng bằng 0/20 ở
+  `maxConsecutiveBreaches = 2` đối chứng với 20/20 ở = 1. Giới hạn phải nêu
+  cùng con số: cận trên Wilson 95% là 16,1% (n = 20), và cơ chế bảo vệ đo
+  được là pha — tick breach đầu rơi sau lúc gai tắt nhờ nhịp phân tích 30 s
+  cộng độ trễ scrape, nên tick thứ hai không đủ 60 s tách cửa sổ để thành
+  streak 2; ngưỡng z-test vẫn không có sàn `minErrors` như đăng ký trước đã
+  ghi.
 
 ## E9 — tài nguyên tiêu thụ của UDP
 
@@ -454,12 +483,56 @@ WHERE f.project_id = $p;` rồi `VACUUM (ANALYZE) flag_evaluation_stats;` — t�
 
 ## segment-cap-perf — đường ghi segment khi project ở TRẦN 4 MiB với 10 environment
 
-- **Vì sao vẫn nợ:** hai phần sửa của [v4.10] (bên dưới) đã đưa ngưỡng của PUT segment
-  về ĐẠT, nhưng ngưỡng "tạo flag < 2 s" VẪN KHÔNG ĐẠT trên máy đo ở Việt Nam: 3 608 ms
-  trung vị, trong đó khoảng 1,7 s chỉ là 34 lượt đi về × ~50 ms RTT tới Supabase
-  `ap-southeast-1`. Phần còn lại của khoảng cách là BĂNG THÔNG và ĐỘ TRỄ của hình học
-  đo, không phải của đường ghi — nên con số CHÍNH THỨC phải đo trên hình học triển khai
-  (service cùng vùng với database), đúng lý do của E4-ci và stale-perf.
+- **Vì sao VẪN nợ:** không còn — đã đo ở hình học triển khai và **ĐẠT** cả hai
+  ngưỡng (03/12/2026, dưới đây). Trước đó: hai phần sửa của [v4.10] đưa ngưỡng PUT
+  về ĐẠT ngay trên máy đo ở Việt Nam, nhưng "tạo flag < 2 s" vẫn không đạt ở hình
+  học WAN (3 608 ms, ~1,7 s trong đó là 34 lượt đi về × ~50 ms RTT) — con số chính
+  thức phải chờ hình học cùng vùng, và nay đã có.
+- **Đã đo chính thức (03/12/2026, runner CI, run `47175751539`, commit `ccea90c`,
+  round-trip database 1,8 ms trung vị 5 mẫu; `raw/segment-cap-perf-20261203-1843.json`):**
+  hai lượt độc lập × (5 PUT đổi một ký tự + 5 `snapshotOf` + 5 POST flag) = 10 mẫu
+  mỗi số, trên database scratch cùng vùng của job `measure`. Khẳng định cơ học
+  đạt toàn bộ: SQL `octet_length` đúng 4 194 304 B trước đo và sau lưu ở cả hai
+  lượt, 10/10 PUT trả 200 với đúng 10 dòng outbox `segment.updated` mỗi PUT, bộ
+  lấy mẫu thấy transaction mọi PUT, transaction không vượt cả lần gọi.
+
+  | Phép đo                                              | Chính thức (trung vị [biên]) | Ngưỡng   | Kết quả |
+  | ---------------------------------------------------- | ---------------------------- | -------- | ------- |
+  | (a) transaction của MỘT `PUT /internal/segments/:id` | **1 136 ms** [1 088–1 196]   | < 10 s   | **ĐẠT** |
+  | (a') cả lần gọi PUT — chặn trên của transaction      | 1 283 ms [1 243–1 330]       | không có | —       |
+  | (b) event loop S2 bị chặn trong một PUT (`max`)      | 35,3 ms [33,0–42,2]          | không có | —       |
+  | (b') `mean` của cùng cửa sổ đó                       | 6,5 ms [6,4–6,7]             | không có | —       |
+  | (c) `snapshotOf` MỘT environment ở trần              | 69,6 ms [66,4–77,0]          | không có | —       |
+  | (d) transaction của MỘT `POST /internal/flags`       | **271 ms** [257–301]         | < 2 s    | **ĐẠT** |
+  | (d') cả lần gọi POST flag                            | 300 ms [287–318]             | không có | —       |
+
+  So với bảng SAU tháng 9 trên WAN: (a) 6 435 → 1 136 ms và (d) 3 608 → 271 ms —
+  phần chênh đúng là độ trễ + băng thông của hình học đo cũ như mô hình `3N + 4`
+  đã dự báo (ở round-trip 1,8 ms, 34 lượt đi về chỉ còn ~61 ms). (c) 891 → 70 ms
+  cùng lý do: `json_agg` segment tính trên server không còn phải truyền 4 MiB về
+  qua WAN. Verdict gắn với round-trip của lượt: runner biến động vị trí (các lượt
+  đo cùng vùng trước từng thấy 2,6 / 13,9 / 57,9 ms); ở 56,6 ms riêng phần đi về
+  của (d) đã ~1,9 s, nên biên của (d) hẹp lại theo round-trip — số chính thức ở
+  đây là số của hình học triển khai như sổ nợ đòi, không phải bảo đảm cho mọi
+  runner.
+
+  **Script là bản dựng lại — ghi rõ để cân trọng lượng bằng chứng:** script gốc của
+  lần đo 23/09/2026 đã mất (bằng chứng tìm kiếm 02/12/2026: quét nội dung khắp
+  `D:\code`, TEMP/Documents/Desktop và thư mục scratchpad đều không còn phiên
+  tháng 9). Bản dựng lại `services/flag-service/scripts/measure-segment-cap.ts`
+  theo đúng công thức trường **Lệnh** của mục này (Thuận duyệt lệch giao thức
+  03/12/2026), ngưỡng và hình học fixture giữ nguyên tuyệt đối. Lượt dispatch đầu
+  (run `47094181309`, round-trip 56,6 ms) chết ở trần 15 phút không ghi được raw:
+  bộ lấy mẫu của bản dựng lại dùng `setInterval` 40 ms không chờ mẫu trước xong,
+  một kết nối `pg` xếp hàng truy vấn chồng nhau nên khi RTT > 40 ms hàng đợi phình
+  vô hạn. Sửa tối thiểu đã duyệt 03/12/2026: bỏ tick khi một mẫu đang chạy (nhịp
+  hiệu dụng max(40 ms, RTT), ghi ở `samplerCadenceMs` từng phép đo trong raw —
+  lượt verdict này RTT mẫu ~2,7 ms nên nhịp ~40 ms như công thức gốc), vẫn một
+  kết nối riêng. Kiểm chứng chống tái diễn tại chỗ qua proxy chèn trễ RTT 123 ms:
+  bản cũ khoảng cách hai PUT liên tiếp phình 60 s → 183 s rồi bị giết ở trần
+  300 s; bản sửa xong cả hai lượt trong 2 phút 39 giây, nhịp hiệu dụng ổn định
+  148–158 ms ở cả 20 phép đo.
+
 - **Hình học "ở đúng trần":** trần đo bằng `octet_length(conditions::text)` của jsonb
   (`segment.repository.ts` `payloadBytesOf`, F6/F7). Con số đó dài hơn canonical JSON
   đúng bằng tổng số dấu `,` và `:` (Postgres in thêm một khoảng trắng sau mỗi dấu), nên
@@ -530,7 +603,8 @@ WHERE f.project_id = $p;` rồi `VACUUM (ANALYZE) flag_evaluation_stats;` — t�
 - **Tiền đề để đo lại:** runner cùng vùng với database (project `udp-ci`, us-east-1 — như
   E4-ci). Ở đó 34 lượt × ~1 ms ≈ 34 ms thay cho 1,7 s, và `json_agg` segment tính trên
   server đo được 95,8 ms khi không phải qua WAN (so với 948,8 ms có truyền về) — nên cả
-  hai ngưỡng dự kiến đạt rộng. Đây là phép đo còn nợ của mục này.
+  hai ngưỡng dự kiến đạt rộng. **Đã thực hiện 03/12/2026** (run `47175751539`,
+  round-trip 1,8 ms): dự kiến đúng, cả hai ngưỡng đạt rộng.
 - **Nếu hình học triển khai vẫn không đủ, bước tiếp theo (CHƯA làm, chưa cần cho ngưỡng
   nào hôm nay):** gộp bước 1 thành hai câu — một `SELECT ... FOR UPDATE` có `ORDER BY id`
   (giữ nguyên thứ tự khoá tất định), rồi một `UPDATE ... FROM unnest ... RETURNING` — và
@@ -541,8 +615,10 @@ WHERE f.project_id = $p;` rồi `VACUUM (ANALYZE) flag_evaluation_stats;` — t�
   `SEGMENT.maxProjectBytes` — lý lẽ cũ giữ nguyên: muốn đưa (a) xuống dưới 10 s bằng trần
   thì phải hạ tới ~2 MiB, mà dưới 2 600 024 B thì segment ASCII lớn nhất theo trần từng
   segment không còn lưu được vào một project trống.
-- **Lệnh:** script đo nằm NGOÀI repo (scratchpad — nó không phải mã sản phẩm), và lần đo
-  SAU dùng ĐÚNG script của lần đo TRƯỚC, không sửa một dòng. Dựng lại: một project 10
+- **Lệnh:** `pnpm --filter @udp/flag-service measure:segment-cap` (script dựng lại
+  trong repo, xem khối đo chính thức ở trên; lượt chính thức dispatch
+  `gh workflow run ci.yml -f measure_segment_cap_only=true` trên database scratch
+  cùng vùng). Công thức gốc mà bản dựng lại theo: một project 10
   environment và một segment có `octet_length(conditions::text)` đúng
   `SEGMENT.maxProjectBytes` (5 432 userId dài 256 ký tự BMP 3 byte + 2 userId dài 128);
   gọi `PUT /internal/segments/:id?projectId=...` trên app Service 2 TRONG TIẾN TRÌNH (để
@@ -550,20 +626,25 @@ WHERE f.project_id = $p;` rồi `VACUUM (ANALYZE) flag_evaluation_stats;` — t�
   tự để đi qua cả nhánh kiểm rollout; lấy thời gian transaction bằng
   `SELECT max(extract(epoch from (now() - xact_start))) FROM pg_stat_activity` trên MỘT
   kết nối riêng (`pg`, xoá `sslmode` khỏi URL, `ssl: {rejectUnauthorized: false}`), lấy
-  mẫu mỗi 40 ms; rồi `snapshotOf` 5 lần và `POST /internal/flags` 5 lần.
+  mẫu mỗi 40 ms (bỏ tick khi một mẫu đang chạy — lệch giao thức đã duyệt 03/12/2026,
+  nhịp hiệu dụng ghi trong raw); rồi `snapshotOf` 5 lần và `POST /internal/flags` 5 lần,
+  hai lượt độc lập.
 - **Đạt:** transaction của PUT segment < 10 s VÀ tạo flag < 2 s, trên hình học triển khai.
-  **Trạng thái hôm nay:** PUT ĐẠT ngay trên hình học đo (6 435 ms, mẫu xấu nhất 9 334 ms —
-  dự phòng tới `TRANSACTION_BUDGET.timeout` = 20 000 ms nay là hơn 10 giây, thay vì 39 ms
-  như lần đo đầu); tạo flag KHÔNG ĐẠT (1,80 ×) và đó là lý do mục này còn nợ. **Mục này
-  GIỮ LẠI, không xoá:** một nửa ngưỡng chưa đạt, và cả hai con số chính thức vẫn chờ hình
-  học cùng vùng.
+  **Trạng thái hôm nay: ĐẠT cả hai** (03/12/2026, run `47175751539`, round-trip
+  1,8 ms): PUT 1 136 ms trung vị (mẫu xấu nhất 1 196 ms — dự phòng tới
+  `TRANSACTION_BUDGET.timeout` = 20 000 ms là ~18,8 giây), tạo flag 271 ms trung
+  vị (mẫu xấu nhất 301 ms). Mục này đóng; số tháng 9 trên WAN giữ nguyên ở trên
+  làm lịch sử của hình học đo cũ.
 - **Tài nguyên:** 1 tiến trình Node (app S2 in-process), chạy được với ~0,9 GiB RAM trống
-  và không phân trang; ~3 phút cho một lần chạy đầy đủ. Đã dọn sạch sau mỗi lần chạy (3
+  và không phân trang; ~3 phút cho một lần chạy đầy đủ tại chỗ; lượt chính thức trên
+  CI bước đo xong trong ~1 phút (raw ghi 18:43:13Z, bước bắt đầu 18:42:23Z) trong
+  trần bước 15 phút. Fixture dọn bằng `disposeProject` trong `finally`, database
+  scratch bị xoá cuối job. Lần đo tháng 9 đã dọn sạch sau mỗi lần chạy (3
   lần đo, mỗi lần xoá theo ID): 0 project `p76*`, 0 flag `p76-*`, 0 segment còn lại của
   phép đo, 0 dòng `config_change_log` của outbox `segment.updated`, 0 dòng `audit_logs`
   `segment.*`, `danglingSegmentRules` = 0; số đếm toàn bảng TRƯỚC = SAU (projects 8,
   environments 17, segments 1, config_change_log 4, audit_logs 4, feature_flags 6).
-- **Ảnh hưởng tới kết luận:** trần 4 MiB của segment: nó được cưỡng chế bằng CHECK và bằng phép kiểm, nhưng ĐƯỜNG GHI ở đúng trần đó chưa được đo cùng ngân sách transaction.
+- **Ảnh hưởng tới kết luận:** trần 4 MiB của segment: nó được cưỡng chế bằng CHECK và bằng phép kiểm, và ĐƯỜNG GHI ở đúng trần đó nay đã được đo cùng ngân sách transaction trên hình học triển khai — cả hai ngưỡng đạt rộng (PUT 1 136 ms so với ngân sách 20 000 ms; tạo flag 271 ms so với 2 s).
 
 ---
 
@@ -578,24 +659,45 @@ adapter.
 
 ## I31-localstack — lưới K1..K10 trên LocalStack
 
-- **Vì sao nợ:** lưới giết tiến trình cần một cloud có hành vi lỗi ĐIỀU KHIỂN ĐƯỢC
-  (nhất quán cuối của tagging, `DependencyViolation` khi xoá VPC, phân trang dở,
-  `indeterminate` khi tra cứu). Cloud mô phỏng của §13.2 cho đúng những hành vi đó
-  và chạy trên máy 7,7 GiB RAM không Docker; LocalStack cần Docker engine.
-- **Tiền đề:** Docker engine chạy + ≥ 2,5 GiB RAM trống. LocalStack bản miễn phí
-  KHÔNG có EKS, nên ô cluster của lưới vẫn phải mô phỏng hoặc chuyển sang
-  `I31-aws`.
-- **Lệnh:** `pnpm --filter @udp/core-backend test -- grid-tier2` với
-  `UDP_CLOUD_DRIVER=localstack` (biến đó CHƯA CÓ: nó là phần việc đầu tiên của lần
-  chạy này, và nó chỉ đổi adapter được nạp chứ không đổi harness).
-- **Đạt:** cả 10 điểm crash cho cùng kết cục như trên cloud mô phỏng, và mỗi ô có ít
-  nhất một lượt `PrismaLedger` thật. **Không đạt:** ô nào lệch ⇒ chỗ lệch là một hành
-  vi cloud mà mô phỏng đoán sai, và nó phải được sửa vào mô phỏng chứ không vào
-  adapter.
-- **Tài nguyên:** Docker + LocalStack (~1,2 GiB) + 1 tiến trình Node.
-- **Ảnh hưởng tới kết luận:** độ trung thực của **I31** và của **E15**. Lưới trên
-  cloud mô phỏng chứng minh máy trạng thái khôi phục đúng theo ĐẶC TẢ hành vi cloud;
-  nó không chứng minh đặc tả đó khớp một hiện thực cloud độc lập.
+- **Vì sao VẪN nợ:** không còn — lưới đã chạy trên emulator AWS độc lập (Moto)
+  và đạt (số dưới đây). Mã mục giữ tên `I31-localstack` theo lệch giao thức đã
+  duyệt 03/12/2026: LocalStack từ bản 2026.03 bắt auth token và gói free chỉ
+  phi thương mại, nên emulator thay thế là Moto server mode 5.2.6 (MIT, ghim
+  version + hash trong `emulator-requirements.txt`).
+- **Đã đo (04/12/2026, job `grid-moto` trên runner CI, run 47275001253 attempt
+  7, head `3b425ee`, Moto 5.2.6, database scratch; `raw/I31-moto-20261204-1053.json`,
+  sha256 `faf4329e4b18…`):** 50/51 ô xanh, 0 đỏ, 1 skipped (ô `.tmp` chỉ thuộc
+  driver sim) — **ĐẠT**. K3 xanh 16/16 step gồm K3@eip; K10a xanh 16/16 step;
+  K1, K2, K4, K5, K6, K7, K8, K8b, K9, K10b, ô indeterminate, O-3 và 3 meta-test
+  đều xanh, mỗi ô có lượt `PrismaLedger` thật (meta-test canh). Tổng thời gian
+  lưới 192,7 s; trần moto chốt 560 s (số đo lớn nhất trong hai lượt CI 369 s ×
+  1,5, QĐ-23). Hai sửa discovery đi
+  kèm, đều có probe + test đơn vị: EKS-native (`ListClusters`/`ListNodegroups`
+  - `Describe*`) vì Moto không chỉ mục EKS vào tagging API, và EIP-native
+    (`DescribeAddresses` + lọc tag, khử trùng theo id) vì Moto không chỉ mục
+    elastic-ip — cả hai phân loại (b) khoảng trống emulator; trên AWS thật
+    tagging API trả cả hai loại nên hành vi thật không đổi. Giới hạn (b) còn
+    lại, không chặn verdict: không gỡ được tag nodegroup trên Moto nên
+    K7/K8@nodegroup không dựng được tiền đề (AWS thật gỡ được qua
+    `UntagResource`; ô đó vẫn đo trên sim và chờ `I31-aws`), và
+    `ListNodegroups` trên cluster vắng trả 500 thay `ResourceNotFoundException`
+    (adapter phân loại indeterminate, lưới vẫn hội tụ).
+- **Tiền đề:** Moto server mode ở `UDP_EMULATOR_AWS_ENDPOINT` + database
+  scratch — job CI `grid-moto` dựng cả hai; máy dev tự chạy `moto_server`
+  theo `services/core-backend/tests/helpers/emulator-requirements.txt`.
+- **Lệnh:** `pnpm --filter @udp/db grid-moto` (hợp đồng control trên emulator +
+  lưới tầng 2 với `UDP_CLOUD_DRIVER=moto`).
+- **Đạt:** cả 10 điểm crash cho cùng kết cục như trên cloud mô phỏng, và mỗi ô
+  có ít nhất một lượt `PrismaLedger` thật — đạt ở lượt trên. **Không đạt:** ô
+  nào lệch ⇒ chỗ lệch là một hành vi cloud mà mô phỏng đoán sai, và nó phải
+  được sửa vào mô phỏng chứ không vào adapter (trừ lệch phân loại (b) emulator
+  thiếu, ghi giới hạn như trên).
+- **Tài nguyên:** 1 tiến trình Moto (Python) + 1 tiến trình Node + database
+  scratch; lưới 192,7 s trên runner CI.
+- **Ảnh hưởng tới kết luận:** độ trung thực của **I31** và của **E15** nay đứng
+  trên một hiện thực cloud độc lập: máy trạng thái khôi phục đúng không chỉ
+  theo đặc tả hành vi cloud của sim mà trên API AWS của emulator. Phần còn chờ
+  cloud thật nằm ở `I31-aws`, `I31-gcp`, `I31-azure`.
 
 ## I31-aws — lưới K1..K10 trên AWS thật
 
@@ -778,12 +880,11 @@ adapter.
 
 ## I24-cluster — `TokenRequest` thật
 
-- **Vì sao VẪN nợ:** hạn thật do API server cấp, việc xin lại trước hạn, và việc token
-  đã cấp không nằm trong audit log của API server đã chạy thật (hai bullet "Đã đo"
-  dưới đây). Phần chưa đo: token có xuất hiện trong `audit_logs`,
-  `cloud_credentials`, hay log của Service 1 không; `expiresAt` của
-  `POST /internal/clusters/:id/token` (route cần một cluster READY — dựng được chỉ
-  bằng provision cloud thật, ngoài phạm vi đợt này).
+- **Vì sao VẪN nợ:** không còn — cả hai phép còn lại đã đo trên đường thật và
+  **ĐẠT** (04/12/2026, dưới đây): token vắng mặt trong `audit_logs`,
+  `cloud_credentials`, `provisioning_jobs`, toàn bộ cột text/json của schema
+  `public` và log Service 1; `expiresAt` của route cấp token bằng đúng `exp`
+  của JWT (`exp - iat` = 3600 giây).
 - **Đã đo (01/12/2026, envtest `kube-apiserver` 1.35.0; kind CI run 46667947917):**
   test thứ tư của `token-request.real.test.ts` cấp token cho cả ba SA, dùng một
   token qua `ClusterAccess`, chờ tới khi audit log của API server ghi đủ số sự kiện
@@ -800,8 +901,27 @@ adapter.
   đều nhận; token không có trong `JSON.stringify(access)` hay thông điệp lỗi ném ra;
   `deploy/kind/test-real.sh` grep đúng chuỗi token quản trị trong đầu ra của test và
   trong audit log của API server — không thấy (0 lần khớp).
-- **Tiền đề:** cluster.
-- **Lệnh:** như `I32-cluster`, thêm một phép kiểm đọc `exp` của token.
+- **Đã đo (04/12/2026, CI run `47258678396`, commit `e7bfe01`, envtest
+  `kube-apiserver` 1.35.x + database scratch Supabase; `raw/I24-20261204-0447.json`):**
+  bộ `test:real-db` (`tests/real-db/`, job `test`) chạy luồng PROVISION đầy đủ trên
+  database scratch với cluster là API server envtest thật (adapter ghi đè hai
+  phương thức trỏ cluster vào envtest; `createClusterRuntime`, worker và route
+  `POST /internal/clusters/:id/token` đều là đường sản phẩm). Route trả 200 cho
+  `traffic`: `expiresAt` bằng đúng `exp` của JWT (lệch 0 ms), `exp - iat` = 3600
+  giây, token được API server nhận với `sub` là
+  `system:serviceaccount:udp-system:udp-traffic` (SelfSubjectReview 201);
+  `workload`/`tooling` bị route từ chối 403. Phép vắng mặt: 4 token đã cấp (ba
+  identity + quản trị, thu ở tầng transport của mọi `TokenRequest`) × 2 kim (chuỗi
+  đầy đủ + 24 ký tự đầu) quét 104 cột text/json của schema `public` — 0 khớp ở
+  `audit_logs`, 0 ở `cloud_credentials`, 0 ở `provisioning_jobs`, 0 trên toàn
+  schema; log Service 1 thu bằng `tapServiceLog` — 0 khớp. Ba tiền điều kiện chống
+  xanh giả đều giữ: mốc settle của tap log hiện diện, `audit_logs` có 2 hàng của
+  project lượt đo, canary giả trồng vào bảng tạm bị chính phép quét tìm thấy
+  (1 khớp) và chuỗi không tồn tại cho 0 khớp — **ĐẠT** cả ba vế của tiêu chí dưới
+  đây (hạn thật + xin lại trước hạn ở hai bullet trên; vắng mặt ở bullet này).
+- **Tiền đề:** cluster (envtest hoặc kind) + database scratch.
+- **Lệnh:** `bash deploy/envtest/up.sh`, nạp `real.env`, rồi `pnpm test:real-db`
+  (trên CI: bước `test:real-db` của job `test`, raw lên artifact `I24-<run_id>`).
 - **Đạt:** `exp - iat` = 3600 giây; token thứ hai được xin trước hạn; không có token
   nào xuất hiện trong `audit_logs`, trong log, hay trong `cloud_credentials`.
   **Không đạt:** một token nằm trong bất kỳ nơi nào ở trên ⇒ vi phạm I24 trực tiếp.
@@ -810,16 +930,38 @@ adapter.
 
 ## preflight-confidence — `preflightPermissions` đo đúng `exact` hay `heuristic`
 
-- **Vì sao nợ:** hàm trả về một danh sách quyền còn thiếu kèm một mức TIN CẬY. Phân
-  biệt `exact` (API cloud nói thẳng) với `heuristic` (suy từ một lời gọi thử) chỉ
-  kiểm được khi có một credential **bị gỡ quyền có chủ đích**.
+- **Vì sao VẪN nợ:** không còn — đã đo trên AWS thật và **ĐẠT** (05/12/2026, dưới
+  đây). Trước đó: hàm trả về một danh sách quyền còn thiếu kèm một mức TIN CẬY, và
+  phân biệt `exact` (API cloud nói thẳng) với `heuristic` (suy từ một lời gọi thử)
+  chỉ kiểm được khi có một credential **bị gỡ quyền có chủ đích**.
+- **Đã đo (05/12/2026 21:07 EST, máy chủ dự án → UDP local → AWS thật us-east-1;
+  `raw/preflight-confidence-20261206-0207.json`):** IAM user kiểm tra
+  `udp-preflight-check` gắn đúng một policy 33 quyền — 31 quyền yêu cầu của
+  `AWS_REQUIRED_PERMISSIONS` (gồm 3 quyền eks mới của I31) trừ `eks:CreateCluster`
+  bị gỡ có chủ đích, cộng 3 quyền phụ của đường exact và cảnh báo quota
+  (`iam:SimulatePrincipalPolicy`, `ec2:DescribeAccountAttributes`,
+  `ec2:DescribeAddresses`). Kết quả: `validate` hợp lệ; preflight trả
+  `confidence: "exact"`, `missingPermissions: ["eks:CreateCluster"]`,
+  `unexpectedMissing: []`, `quotaWarnings: []` — đường Simulate nêu đúng quyền bị
+  gỡ, không thừa không thiếu. Verdict **ĐẠT** theo tiêu chí đã đăng ký.
+- **Khuyết điểm quan sát trong lúc chuẩn bị đo (đã sửa trong PR ghi sổ này):**
+  `eipWarnings()` được `await` trước khối try chứa simulate trong
+  `checkAwsPermissions`, nên credential thiếu một quyền Describe nhận 503
+  `PROVIDER_UNAVAILABLE` thay vì báo cáo quyền thiếu; policy mẫu §4.3 khi đó tự nó
+  thiếu `ec2:DescribeAccountAttributes`. Bản sửa phương án A (duyệt 02/12/2026):
+  lỗi thiếu quyền Describe hạ thành cảnh báo quota nêu tên quyền thiếu, báo cáo
+  vẫn được trả; policy mẫu §4.3 và policy Portal hiển thị ghi rõ ba quyền phụ.
+  Verdict trên chấm theo tiêu chí đã đăng ký trên mã trước sửa, không trộn với
+  khuyết điểm này.
 - **Tiền đề:** tài khoản cloud thật + một IAM user thiếu đúng một quyền đã biết.
 - **Lệnh:** `POST /projects/:id/cloud/preflight` với credential đó.
 - **Đạt:** quyền bị gỡ nằm trong danh sách trả về, và `confidence` đúng với cách đã
   suy ra nó. **Không đạt:** danh sách rỗng ⇒ preflight cho cảm giác an toàn sai, và
   đó là kiểu sai tệ nhất cho một hàm tên là "preflight".
 - **Tài nguyên:** tài khoản cloud (không tốn tiền: chỉ gọi API mô tả quyền).
-- **Ảnh hưởng tới kết luận:** câu "UDP nói trước cho bạn biết thiếu quyền gì" ở §4.4.
+- **Ảnh hưởng tới kết luận:** câu "UDP nói trước cho bạn biết thiếu quyền gì" ở §4.4
+  nay đứng bằng phép đo trên AWS thật: preflight đường exact nêu đúng quyền bị gỡ
+  và khai đúng mức tin cậy của nó.
 
 ## getkubeauth-that — `getKubeAuthToken` với STS/OAuth/AAD thật
 
@@ -1256,32 +1398,50 @@ chạy được, và mỗi màn hình bị hoãn nằm ở đây kèm điều ki
 - **Ảnh hưởng tới kết luận:** câu "mọi tool Monitoring của §5.5 cho được chuỗi RED" — hiện đúng cho nhánh
   PromQL ở mức hợp đồng, đúng cho ba nhà SaaS ở mức response mẫu.
 
-## vm-oracle-real — UDP trên máy ảo Oracle Cloud Always Free thật
+## vm-azure-real — UDP trên máy ảo Azure B2s_v2 thật
 
 - **Vì sao nợ:** [Plan #52] Máy công khai (§15.1, D-P41) có mã và test: bản phát hành dựng bằng kustomize
   thật và parse bằng `envSchema`, script qua `bash -n`, nối dây workflow; job `vm` của CI diễn tập CHÍNH
-  `bootstrap.sh` + `release.sh` trên runner rồi E2E qua HTTPS. Runner KHÔNG thay được máy thật ở năm chỗ:
-  kiến trúc arm64 (image build trên Ampere A1), iptables và security list của image Oracle, chứng chỉ Let's
-  Encrypt thật qua HTTP-01 (runner không có DNS công khai — lượt CI dùng CA tự ký), IP của khách tới được
-  S1/S2 qua ServiceLB với `externalTrafficPolicy: Local` (rate limit theo IP), và workflow `Deploy` qua SSH
-  thật. Chưa có máy: tài khoản Oracle cần thẻ để xác minh, do người dùng tự tạo.
-- **Tiền đề:** tài khoản Oracle Cloud Free Tier (KHÔNG nâng lên Pay As You Go); máy ảo A1 Ubuntu 24.04 theo
-  `deploy/README.md`; tên DuckDNS trỏ về IP của máy; bucket + PAR chỉ-ghi; bốn secret của environment `vm`.
-- **Runbook:** (1) `bash udp/deploy/vm/bootstrap.sh` trên máy, điền `~/udp/vm.env` với
-  `TLS_ISSUER=letsencrypt-staging`; (2) chạy tay workflow `Deploy`; (3) đổi sang `letsencrypt`, chạy lại;
-  (4) từ một máy khác: đăng ký, đăng nhập, tạo project + khoá SDK, `curl -N` vào `/sdk/stream` 5 phút;
-  (5) đọc log của Service 1 (`kubectl --kubeconfig ~/.kube/udp-vm.yaml --context udp-vm -n udp logs
-deployment/core-backend`) xem `ip` của request là IP thật của máy gọi; (6) `kubectl create job --from=cronjob/udp-backup`
-  rồi thấy `udp-<thứ>.dump` trong bucket; (7) tải bản dump về máy ảo và `pnpm --filter @udp/deploy
-vm-restore`; (8) sau 7 ngày, đọc Metrics của máy trên Console: bộ nhớ dùng có trên 20% không.
+  `bootstrap.sh` + build GHCR + `release.sh` trên runner rồi E2E qua HTTPS. Runner KHÔNG thay được máy thật
+  ở sáu chỗ: NSG và IP tĩnh của Azure, chứng chỉ Let's Encrypt thật qua HTTP-01 (runner không có DNS công
+  khai — lượt CI dùng CA tự ký), IP của khách tới được S1/S2 qua ServiceLB với `externalTrafficPolicy:
+Local` (rate limit theo IP), workflow `Deploy` qua SSH thật kèm kéo image GHCR theo digest trên máy thật,
+  SAS Azure Blob thật (CI chỉ giả lập header `x-ms-blob-type` ở bồn nhận), và B2s_v2 burstable 4 GB RAM chạy
+  chồng UDP không build tại chỗ (RAM và CPU credits đo thật). Nền tảng gốc Oracle Always Free đã bỏ
+  06/12/2026: máy A1 canh suất nhiều tháng không lấy được và đăng ký tài khoản kẹt; Botkeep Founder Free
+  (RAM 2 GB, đĩa 2 GB) dưới mức tối thiểu (PVC PostgreSQL riêng 20 GiB). Máy thật là Azure B2s_v2 trong tín
+  dụng tặng của người dùng.
+- **Tiền đề:** tài khoản Azure còn tín dụng (100 USD lúc chốt); hạ tầng dựng bằng
+  `deploy/azure/provision.sh` (eastasia, B2s_v2 — B2s gốc bị NotAvailableForSubscription trên subscription
+  Azure for Students; resource group riêng, NSG 22/80/443, IP tĩnh có nhãn DNS, đĩa 64 GB, budget alert,
+  auto-shutdown); tên miền (FQDN của IP hoặc DuckDNS) trỏ về máy; container Azure Blob + SAS user
+  delegation chỉ tạo/ghi (`cw`, 6 ngày — gia hạn bằng cách chạy lại script); bốn secret của environment
+  `vm`; năm package `udp-*` trên GHCR ở trạng thái public.
+- **Runbook:** (1) `bash deploy/azure/provision.sh` trong Cloud Shell, nạp bốn secret bằng lệnh `gh` script
+  in ra; (2) `bash udp/deploy/vm/bootstrap.sh` trên máy, điền `~/udp/vm.env` với
+  `TLS_ISSUER=letsencrypt-staging`, `UDP_BACKUP_KIND=azure-sas`, URL SAS từ `provision-outputs.env`; (3)
+  chạy tay workflow `Deploy` (runner build + đẩy GHCR; lượt đầu package còn private nên máy đi đường dự
+  phòng), đổi năm package `udp-*` sang public rồi chạy `Deploy` lại — lượt này máy kéo theo digest; (4)
+  đổi sang `letsencrypt`, chạy lại; (5) từ một máy khác: đăng ký, đăng nhập, tạo project + khoá SDK,
+  `curl -N` vào `/sdk/stream` 5 phút; (6) đọc log của Service 1
+  (`kubectl --kubeconfig ~/.kube/udp-vm.yaml --context udp-vm -n udp logs deployment/core-backend`) xem
+  `ip` của request là IP thật của máy gọi, và `imageID` của pod khớp digest trong tệp phát hành; (7)
+  `kubectl create job --from=cronjob/udp-backup` rồi thấy `udp-<thứ>.dump` trong container Blob; (8) tải
+  bản dump về máy ảo và `pnpm --filter @udp/deploy vm-restore`; (9) đọc Credits remaining + CPU credits
+  trong Azure Monitor, rồi `bash deploy/azure/teardown.sh --yes`.
 - **Đạt:** trình duyệt tin chứng chỉ của host; HTTP chuyển sang HTTPS; stream SSE sống qua 5 phút; IP trong
-  log là IP của máy gọi; bản sao lưu nằm trong bucket và khôi phục được; bộ nhớ dùng > 20% (máy không bị
-  coi là rảnh). **Không đạt:** build arm64 hỏng, cert-manager kẹt ở challenge (security list, iptables),
-  IP trong log là IP nội bộ của cụm (rate limit gộp mọi khách), hay Oracle gửi thư báo máy rảnh.
-- **Tài nguyên:** một máy A1 2 OCPU / 12 GB Always Free, boot volume 100 GB, bucket Object Storage — 0 đồng.
-- **Ảnh hưởng tới kết luận:** câu "UDP có một bản chạy công khai, chi phí 0, không trên máy người dùng"
-  (§15.1, D-P41) — hôm nay là bảo đảm của mã, test và lượt diễn tập trên runner x86, chưa phải của một
-  lần chạy trên Oracle.
+  log là IP của máy gọi; pod chạy đúng digest GHCR của commit phát hành; bản sao lưu nằm trong Blob và
+  khôi phục được; chi phí tín dụng đã dùng ≤ 100 USD và resource group đã xóa sau đo. **Không đạt:** kéo
+  GHCR hỏng và đường dự phòng build tại chỗ cũng hỏng, cert-manager kẹt ở challenge (NSG), IP trong log là
+  IP nội bộ của cụm (rate limit gộp mọi khách), SAS bị Azure từ chối, hay B2s_v2 hết RAM/CPU credits làm
+  service chết.
+- **Tài nguyên:** một máy B2s_v2 eastasia (cùng lớp B2s — giá B2s Southeast Asia đã kiểm 06/12/2026 là
+  0,0528 USD/giờ làm mốc ước) + đĩa Standard SSD 64 GB + IP tĩnh ≈ 48–52 USD/tháng; lượt đo khoảng hai
+  tuần ≈ 25 USD tín dụng tặng, chi phí thật đọc từ trang Credits khi đo; runner và GHCR 0 đồng (repo
+  public).
+- **Ảnh hưởng tới kết luận:** câu "UDP có một bản chạy công khai, chi phí thực tế 0 trong tín dụng tặng,
+  không trên máy người dùng" (§15.1, D-P41) — hôm nay là bảo đảm của mã, test và lượt diễn tập trên runner
+  x86, chưa phải của một lần chạy trên Azure.
 
 > **Đã trả (30/09/2026, Plan #53):** `portal-responsive` — job CI `portal-demo` (Playwright) mở bản xem thử
 > tĩnh và đi qua 34 màn của hai khung (mọi route của Portal và Bảng điều khiển, kể cả đăng nhập, đăng ký và năm
@@ -1337,16 +1497,29 @@ vm-restore`; (8) sau 7 ngày, đọc Metrics của máy trên Console: bộ nh�
 
 ## portal-e2e — end-to-end trên trình duyệt thật
 
-- **Vì sao nợ:** Playwright cần ~500 MB tải browser cộng RAM; máy đo 7,7 GiB thường chỉ
-  trống 0,4–1,5 GiB. Một bộ e2e chạy được một lần rồi không ai chạy lại thì tệ hơn không có.
-- **Tiền đề:** ≥ 2 GiB RAM trống và ~500 MB đĩa, hoặc một runner CI.
-- **Lệnh:** `pnpm --filter @udp/portal e2e` (chưa có).
+- **Vì sao VẪN nợ:** không còn — bộ e2e đã chạy trên runner CI và **ĐẠT** cả ba luồng
+  (số dưới đây).
+- **Đã đo (03/12/2026, runner CI, job `portal-e2e` của run 47183473812, PR #33;
+  cụm kind dựng bằng `pnpm deploy:up`, Chromium thật qua nginx của cụm):** cả ba
+  luồng xanh — đăng nhập 720 ms (kèm khẳng định focus thấy được khi Tab tới nút
+  đăng nhập: viền `:focus-visible` hiện thật, thứ jsdom không đo được), bật flag
+  `checkout-v2` ở dev 1,8 s, rollback rollout FLAG_LEVEL bậc 20% 1,3 phút (trọng
+  số về 0/100000, phiên FAILED). Luồng rollback xanh hai lượt CI liên tiếp (run
+  47180047331: 1,5 phút; run 47183473812: 1,3 phút). Toàn job 8 phút 36 giây,
+  trong trần 30 phút. Mỗi luồng khẳng định hai lớp: giao diện và trạng thái máy
+  chủ qua API.
+- **Tiền đề:** ≥ 2 GiB RAM trống và ~500 MB đĩa, hoặc một runner CI — lượt đo dùng
+  runner CI.
+- **Lệnh:** `pnpm --filter @udp/portal e2e` (sau `pnpm deploy:up`); CI chạy ở job
+  `portal-e2e` cùng nhịp job `kind`.
 - **Đạt:** ba luồng đi được đầu-cuối trên trình duyệt thật: đăng nhập, bật flag ở dev,
   rollback một rollout. **Không đạt:** một luồng vỡ ở trình duyệt thật trong khi test
   component xanh ⇒ chỗ lệch là một bài học về giới hạn của jsdom.
 - **Tài nguyên:** ~500 MB đĩa + ~1 GiB RAM.
 - **Ảnh hưởng tới kết luận:** ba thứ jsdom không đo được: layout, focus **thấy được**, và
-  kéo-thả bằng con trỏ.
+  kéo-thả bằng con trỏ. Lượt đo này phủ hai thứ đầu trên đường thật (focus thấy
+  được khẳng định trực tiếp ở luồng đăng nhập); kéo-thả rule bằng con trỏ (D-P10)
+  chưa nằm trong ba luồng của mục này và vẫn là phần chưa đo.
 
 ## portal-dx — đánh giá DX với người dùng thật
 
@@ -1367,7 +1540,7 @@ vm-restore`; (8) sau 7 ngày, đọc Metrics của máy trên Console: bộ nh�
   lâu, cookie nào, bên thứ ba nào), và việc đăng ký đòi tích ô đồng ý. Nhưng văn bản pháp lý của một sản phẩm
   thương mại phải do người có chuyên môn đọc theo Nghị định 13/2023/NĐ-CP và luật của nơi đặt máy chủ; trang hiện
   cũng chưa ghi pháp nhân, địa chỉ và kênh liên hệ thật (chưa có).
-- **Tiền đề:** pháp nhân hoặc người chịu trách nhiệm, địa chỉ liên hệ, nơi đặt máy chủ đã chốt (`vm-oracle-real`).
+- **Tiền đề:** pháp nhân hoặc người chịu trách nhiệm, địa chỉ liên hệ, nơi đặt máy chủ đã chốt (`vm-azure-real`).
 - **Runbook:** luật sư đọc hai trang (bản tiếng Việt là bản gốc); sửa `legal.messages.ts`; đổi `LEGAL.termsVersion`
   (`@udp/config`) và `LEGAL_VERSION` của Portal CÙNG lúc — test `auth-recovery.test.tsx` bắt hai số lệch.
 - **Đạt:** có ý kiến bằng văn bản rằng hai trang đủ cho việc mở công khai. **Không đạt:** thiếu điều khoản bắt buộc
@@ -1673,20 +1846,21 @@ udp_openfeature` được — không 404 ở cả hai phía; (e) chốt duyệt 
 
 ## ci-github-green — CI xanh thật trên runner GitHub, trên PR rồi sau merge
 
-- **Vì sao nợ:** [Plan #63] Lượt CI đầu tiên của nhánh Plan #16–#62 (PR #1, run `37154337078`) đỏ bốn job; Plan #63
-  sửa năm gốc lỗi và thêm cổng cho từng loại, mọi cổng xanh **tại chỗ** (`@udp/deploy` 84 ô, ba cổng mới của
-  `design-lint`, `fixture-constants` 15 ô, typecheck sáu package). Nhưng "CI xanh" chỉ chứng minh được trên runner, và
-  chạy runner cần một lượt push — việc của chủ repo. Ba thứ chỉ runner đo được: (a) cả bộ test có hết trong trần 90
-  phút không (con số ~64 phút là **ước** từ số đo ở máy dev và một lượt bị cắt); (b) cụm `kind` và máy diễn tập `vm`
-  có lên và qua E2E không — lỗi kế tiếp sau một lỗi đã sửa chỉ lộ khi lỗi trước hết che nó; (c) những job chỉ có sau
-  merge (`build-smoke`, `Deploy`, lượt chạy tay của `toolchain.yml` và `publish-rehearsal.yml`).
+- **Vì sao VẪN nợ:** không còn — pha 2 đã đạt trên runner thật (02–03/12/2026, dưới đây).
+- **Đã đo (pha 2, 02–03/12/2026):** sáu ô `build-smoke` xanh 6/6 ở lượt `push` của `main` run `46874140985`
+  (02/12/2026, commit `095acac`); lượt chạy tay `publish-rehearsal.yml` xanh run `46915556072` (02/12/2026,
+  `workflow_dispatch` trên `main` `095acac`, version 0.1.0); lượt chạy tay `toolchain.yml` xanh run `47094192425`
+  (03/12/2026, trên nhánh `feat/toolchain-segment-cap` commit `909251c` — sau khi PR #24 làm mới 19 ghim toolchain
+  và 20 ghim chart; lượt toolchain ngày 02/12 run `46915542051` đỏ vì ghim `mysql-operator@2.3.0` hỏng và 19 mục
+  toolchain hết hạn, đúng gốc lỗi mà PR #24 sửa). Ba bằng chứng khớp tiêu chí pha 2 ở trường **Đạt** — **pha 2
+  ĐẠT**, mục này đóng.
 - **Tiến độ (21/10/2026, Plan #64):** pha 1 đã chạy ba lượt trên PR. Lượt `38879844829` (16/10, `46d6ed6`): 5 xanh,
   4 đỏ (`signing-e2e`, `kind`, `vm`, `test`) - bốn gốc lỗi sửa ở 64a-64d. Lượt `39024324636` (17/10, `340b316`):
   `check`, `python`, `i28`, `portal-demo`, `signing-e2e`, `kind` **xanh**; `test` đỏ vì catalog rỗng trên database
   scratch (64e), `vm` đỏ ở test sao lưu vì bồn nhận bị chặn event loop (64f). Bước `test:scratch` của lượt xanh duy
   nhất (`39019594153`) đo được 48m21s - dưới trần, xem `README.md`. Các lượt PR này chạy trên nhánh
   `p64-sua-loi-ci` (PR #2, đích `p61-dong-goi`); pha 1 của PR #1 xanh khi PR #2 xanh và được gộp vào. Phần sau bước
-  sao lưu của `vm` (khôi phục, đăng nhập lại) chưa từng chạy trên runner. **Cập nhật cùng ngày:** lượt `39506463646` (`9737605`) xanh cả 8 job của PR #2, gồm `vm` chạy trọn sao lưu, khôi phục, đăng nhập lại; ba lượt xanh của `test:scratch` đo 31m50s - 48m21s (`README.md`). **Pha 1 ĐẠT:** PR #2 gộp vào `p61-dong-goi` (`a1850d5`), lượt `pull_request` của PR #1 (`39581069691`) xanh cả 8 job, gồm phép thử NetworkPolicy trên kind và k3s (Plan #65). Còn pha 2 - cần chủ repo gộp PR #1 vào `main`.
+  sao lưu của `vm` (khôi phục, đăng nhập lại) chưa từng chạy trên runner. **Cập nhật cùng ngày:** lượt `39506463646` (`9737605`) xanh cả 8 job của PR #2, gồm `vm` chạy trọn sao lưu, khôi phục, đăng nhập lại; ba lượt xanh của `test:scratch` đo 31m50s - 48m21s (`README.md`). **Pha 1 ĐẠT:** PR #2 gộp vào `p61-dong-goi` (`a1850d5`), lượt `pull_request` của PR #1 (`39581069691`) xanh cả 8 job, gồm phép thử NetworkPolicy trên kind và k3s (Plan #65). Pha 2 đóng ở mục **Đã đo** trên đây (02–03/12/2026).
 - **Tiền đề:** quyền push lên `23521549-lang/udp`; secret của project Supabase CI đã nạp (đã có — job `test` của lượt
   đầu tạo và xoá được database scratch). Không cần tài khoản nào khác.
 - **Runbook:** hai pha, vì `workflow_dispatch` chỉ hiện khi tệp workflow nằm trên nhánh mặc định (`main` đang ở Plan
@@ -1705,9 +1879,11 @@ udp_openfeature` được — không 404 ở cả hai phía; (e) chốt duyệt 
 - **Đạt:** pha 1 — tám job của lượt PR kết thúc `success` (hoặc `skipped` đúng thiết kế), bước `test:scratch` dưới
   trần; pha 2 — sáu ô `build-smoke` xanh, hai lượt chạy tay xanh. **Không đạt:** job nào đỏ ⇒ đó là gốc lỗi kế tiếp:
   chẩn đoán từ log (job `kind`, `vm` tự in trạng thái cụm khi đỏ), sửa, thêm cổng cùng loại như Plan #63, rồi chạy
-  lại — không chạy lại cùng một commit cho tới khi xanh.
+  lại — không chạy lại cùng một commit cho tới khi xanh. **Kết quả:** pha 1 ĐẠT 21/10/2026 (xem **Tiến độ**); pha 2
+  ĐẠT 03/12/2026 (xem **Đã đo**).
 - **Tài nguyên:** runner GitHub miễn phí (repo public); một lượt đầy đủ ~1,5 giờ (`test` là đường dài nhất).
 - **Ảnh hưởng tới kết luận:** §13.5 nói "toàn bộ bộ test chạy mỗi push và mỗi PR", "build image, `kind` và E2E rút
-  gọn đã dựng" và §16 nói "dựng cụm, E2E rút gọn và E9 chỉ chạy được ở CI". Cả ba đúng về **cấu hình** và về các cổng
-  tại chỗ, chưa đúng về **kết quả** cho tới khi mục này xanh. Mục `sdk-publish-real` phụ thuộc nó: cổng phát hành đòi
-  `ci.yml` xanh trên đúng commit được tag.
+  gọn đã dựng" và §16 nói "dựng cụm, E2E rút gọn và E9 chỉ chạy được ở CI". Cả ba nay đúng cả về **kết quả** trên
+  runner: lượt `push` của `main` và các lượt PR xanh toàn bộ gồm `build-smoke`, `kind`, `vm` và `test:scratch` dưới
+  trần, hai lượt chạy tay `toolchain.yml` và `publish-rehearsal.yml` xanh (run ở mục **Đã đo**). Mục
+  `sdk-publish-real` từng phụ thuộc nó đã đóng riêng bằng lượt phát hành thật ngày 02/12/2026.

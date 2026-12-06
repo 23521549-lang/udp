@@ -1,0 +1,5 @@
+{
+  "compilerOptions": { "rootDir": "..", "types": ["vite/client", "node"] },
+  "extends": "../tsconfig.json",
+  "include": ["./**/*.ts"]
+}

@@ -9,13 +9,31 @@ import type { RunnerPhase } from "@udp/adapter-core/runner";
  * "thiếu tham số JSON" ngay lúc collect, trước khi một ô nào kịp chạy.
  */
 
+/**
+ * Cloud mà tiến trình con phải nói chuyện — hai driver của lưới (I31).
+ *
+ * `sim`: state file của SimCloud dùng chung cha-con. `moto`: emulator AWS qua
+ * HTTP; credential KHÔNG đi qua argv (argv lộ trong `ps`) mà qua biến môi
+ * trường `UDP_EMULATOR_AWS_*` kế thừa từ tiến trình cha. File bơm lỗi/nhật ký
+ * dùng chung để bộ đếm `failNthCall` sống qua cái chết của con.
+ */
+export type ChildCloudSpec =
+  | { driver: "sim"; statePath: string }
+  | {
+      driver: "moto";
+      endpoint: string;
+      region: string;
+      faultPath: string;
+      callsPath: string;
+    };
+
 export interface ChildRequest {
   projectId: string;
   jobId: string;
   workerId: string;
   /** Fence token — `version` tại lúc giành lease */
   version: number;
-  cloudStatePath: string;
+  cloud: ChildCloudSpec;
   applicationName: string;
   /** Pha sẽ tự `SIGKILL`; bỏ trống thì chạy hết không chết */
   crashPhase?: RunnerPhase;

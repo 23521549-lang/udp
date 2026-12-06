@@ -124,7 +124,7 @@ const engineValues210 = (
   },
 });
 
-/** Giá trị release policies của 2.0.0 và 2.1.0 — chỉ toạ độ chart đổi, định nghĩa giữ nguyên */
+/** Giá trị release policies của 2.0.0, 2.0.1 và 2.1.0 — chỉ toạ độ chart đổi, định nghĩa giữ nguyên */
 const policiesValues = (
   config: unknown,
   ctx: ReadOnlyAdapterContext,
@@ -157,12 +157,27 @@ const policiesValues = (
 
 const POLICIES_RELEASE = "udp-kyverno-policies";
 
+
 const adapter: DomainAdapter = createHelmBasedAdapter({
   domainType: "POLICY",
   toolId: "kyverno",
   version: "2.1.0",
   upgradesFrom: [
     {
+      /** Bản 2.0.1 trên main — chart 3.9.2 nhưng giá trị engine cũ (chưa có quyền quét ephemeral của 2.1.0) */
+      version: "2.0.1",
+      chart: { name: "kyverno", version: "3.9.2", repo: REPO },
+      values: engineValues,
+      companions: [
+        {
+          releaseName: POLICIES_RELEASE,
+          chart: { name: "kyverno-policies", version: "3.9.2", repo: REPO },
+          values: policiesValues,
+        },
+      ],
+    },
+    {
+      /** Bản 2.0.0 — chart 3.9.1, giá trị engine cũ */
       version: "2.0.0",
       chart: { name: "kyverno", version: "3.9.1", repo: REPO },
       values: engineValues,

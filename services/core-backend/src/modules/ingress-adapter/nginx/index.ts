@@ -21,10 +21,37 @@ export const nginxIngressConfigSchema = z.object({
     .default("nginx"),
 });
 
+/** Giá trị của chart — chung cho cả hai version, chỉ toạ độ chart đổi (02/12/2026: 4.11.2 ⇒ 4.11.8) */
+const nginxValues = (config: unknown): Record<string, unknown> => {
+  const parsed = nginxIngressConfigSchema.parse(config);
+  return {
+    controller: {
+      replicaCount: parsed.replicas,
+      ingressClassResource: {
+        name: parsed.ingressClass,
+        controllerValue: `k8s.io/${parsed.ingressClass}`,
+      },
+      service: { type: "LoadBalancer" },
+      metrics: { enabled: true },
+    },
+  };
+};
+
 const adapter: DomainAdapter = createHelmBasedAdapter({
   domainType: "INGRESS",
   toolId: "nginx",
-  version: "1.0.0",
+  version: "1.0.1",
+  upgradesFrom: [
+    {
+      version: "1.0.0",
+      chart: {
+        name: "ingress-nginx",
+        version: "4.11.2",
+        repo: "https://kubernetes.github.io/ingress-nginx",
+      },
+      values: nginxValues,
+    },
+  ],
   scope: "cluster",
   capabilities: {
     provides: [{ id: "ingress.traffic-split", version: "1.0.0" }],
@@ -37,20 +64,7 @@ const adapter: DomainAdapter = createHelmBasedAdapter({
   quotaDimensions: ["maxLoadBalancers"],
   ignoredKeyPrefixes: ["kubectl.kubernetes.io/", "helm.sh/"],
 
-  values: (config) => {
-    const parsed = nginxIngressConfigSchema.parse(config);
-    return {
-      controller: {
-        replicaCount: parsed.replicas,
-        ingressClassResource: {
-          name: parsed.ingressClass,
-          controllerValue: `k8s.io/${parsed.ingressClass}`,
-        },
-        service: { type: "LoadBalancer" },
-        metrics: { enabled: true },
-      },
-    };
-  },
+  values: nginxValues,
 
   bindings: () => [
     trafficSplitBinding("ingress.traffic-split", "ingress:nginx", "nginx"),

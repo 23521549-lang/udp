@@ -13,6 +13,17 @@ export interface AwsAdapterOptions {
   region: string;
   /** Tiêm client (test); mặc định dựng client SDK thật từ credential */
   clientsFor?: (credential: ResolvedCredential, region: string) => AwsClients;
+  /** Endpoint thay thế (emulator I31); không đặt ⇒ AWS thật */
+  endpoint?: string;
+  /**
+   * Nhịp poll cho driver test trên emulator (mặc định theo thực tế AWS ở dưới).
+   * Chỉ đổi nhịp chờ, không đổi ngữ nghĩa: poll đầu tiên chạy ngay, hạn vẫn cưỡng chế.
+   */
+  poll?: {
+    waitReadyIntervalMs?: number;
+    deleteWaitIntervalMs?: number;
+    teardownPollIntervalMs?: number;
+  };
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
 }
@@ -21,7 +32,14 @@ export interface AwsAdapterOptions {
 const MINUTE = 60_000;
 
 export function createAwsAdapter(options: AwsAdapterOptions): CloudAdapter {
-  const clientsFor = options.clientsFor ?? awsClientsFor;
+  const clientsFor =
+    options.clientsFor ??
+    ((credential: ResolvedCredential, region: string) =>
+      awsClientsFor(credential, region, {
+        ...(options.endpoint === undefined
+          ? {}
+          : { endpoint: options.endpoint }),
+      }));
   const now = options.now ?? Date.now;
   const sleep =
     options.sleep ??
@@ -33,16 +51,22 @@ export function createAwsAdapter(options: AwsAdapterOptions): CloudAdapter {
         region: options.region,
         clients: clientsFor(credential, options.region),
         credential,
-        deleteWait: { intervalMs: 15_000, timeoutMs: 30 * MINUTE },
+        deleteWait: {
+          intervalMs: options.poll?.deleteWaitIntervalMs ?? 15_000,
+          timeoutMs: 30 * MINUTE,
+        },
         now,
         sleep,
       }),
     waitReady: {
-      intervalMs: 10_000,
+      intervalMs: options.poll?.waitReadyIntervalMs ?? 10_000,
       timeoutMs: 5 * MINUTE,
       timeoutByKind: { cluster: 30 * MINUTE, nodegroup: 20 * MINUTE },
     },
-    teardown: { waitTimeoutMs: 20 * MINUTE, pollIntervalMs: 15_000 },
+    teardown: {
+      waitTimeoutMs: 20 * MINUTE,
+      pollIntervalMs: options.poll?.teardownPollIntervalMs ?? 15_000,
+    },
     now,
     sleep,
   });

@@ -37,9 +37,13 @@ export type ExperimentId =
   | "E15"
   | "E16"
   | "I34"
+  | "I31-moto"
+  | "I24"
   | "E4-segment"
   | "portal-pagination"
   | "stale-perf"
+  | "segment-cap-perf"
+  | "preflight-confidence"
   | "kyverno-crd"
   | "chart-values"
   | "cluster-m0"
@@ -69,7 +73,8 @@ export const EXPERIMENTS: readonly Experiment[] = [
     source: "raw",
     debts: ["E5", "service-level-cluster"],
   },
-  { id: "E6", group: "C1", supports: ["C1"], source: "raw", debts: ["E6"] },
+  /** Gai lỗi thoáng qua 10 s không gây rollback ở maxConsecutiveBreaches = 2 (sổ nợ E6, đã đóng 04/12/2026) */
+  { id: "E6", group: "C1", supports: ["C1"], source: "raw", debts: [] },
   {
     id: "E14",
     group: "C1",
@@ -80,6 +85,12 @@ export const EXPERIMENTS: readonly Experiment[] = [
   { id: "E1", group: "C2", supports: ["C2", "C3"], source: "raw", debts: [] },
   { id: "E8", group: "C2", supports: ["C2"], source: "raw", debts: [] },
   { id: "E15", group: "C3", supports: ["C3"], source: "raw", debts: ["E15"] },
+  /**
+   * Lưới khôi phục K1..K10 trên emulator AWS độc lập (Moto) — bằng chứng I31
+   * cho C3, tệp thô riêng tiền tố I31-moto nên có thẻ riêng. Sổ nợ
+   * I31-localstack đã trả 04/12/2026.
+   */
+  { id: "I31-moto", group: "C3", supports: ["C3"], source: "raw", debts: [] },
   { id: "E16", group: "C3", supports: ["C3"], source: "raw", debts: ["E16"] },
   { id: "E2", group: "base", supports: [], source: "raw", debts: ["E2"] },
   {
@@ -146,6 +157,13 @@ export const EXPERIMENTS: readonly Experiment[] = [
     debts: [],
   },
   {
+    id: "I24",
+    group: "extra",
+    supports: [],
+    source: "raw",
+    debts: ["I24-cluster"],
+  },
+  {
     id: "portal-pagination",
     group: "extra",
     supports: [],
@@ -154,6 +172,21 @@ export const EXPERIMENTS: readonly Experiment[] = [
   },
   {
     id: "stale-perf",
+    group: "extra",
+    supports: [],
+    source: "raw",
+    debts: [],
+  },
+  /** Đường ghi segment khi project ở trần 4 MiB (sổ nợ segment-cap-perf, đã đóng 03/12/2026) */
+  {
+    id: "segment-cap-perf",
+    group: "extra",
+    supports: [],
+    source: "raw",
+    debts: [],
+  },
+  {
+    id: "preflight-confidence",
     group: "extra",
     supports: [],
     source: "raw",

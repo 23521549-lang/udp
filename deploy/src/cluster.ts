@@ -106,3 +106,10 @@ export const imageRefWithTag = (image: ImageSpec, tag: string): string =>
 
 export const imageRef = (image: ImageSpec): string =>
   imageRefWithTag(image, IMAGE_TAG);
+
+/**
+ * Kho GHCR của một image của máy ảo (sổ nợ `vm-azure-real`): `udp/core-backend` → `ghcr.io/<owner>/udp-core-backend`.
+ * Owner là chủ repo GitHub (chữ thường — GHCR từ chối chữ hoa trong tên kho).
+ */
+export const ghcrRepository = (image: ImageSpec, owner: string): string =>
+  `ghcr.io/${owner.toLowerCase()}/${image.name.replace("/", "-")}`;

@@ -5,6 +5,7 @@ import {
   type CicdDomainAdapter,
   type PipelineStep,
   type PipelineTemplateParams,
+  type ReadOnlyAdapterContext,
 } from "@udp/adapter-core";
 import {
   createCicdAdapter,
@@ -58,10 +59,68 @@ export const jenkinsConfigSchema = z.object({
   storageGb: z.number().int().min(5).max(500).default(20),
 });
 
+/** Giá trị của chart — chung cho cả hai version, chỉ toạ độ chart đổi (02/12/2026: 5.7.2 ⇒ 5.7.27) */
+const jenkinsValues = (
+  config: unknown,
+  ctx: ReadOnlyAdapterContext,
+): Record<string, unknown> => {
+  const parsed = jenkinsConfigSchema.parse(config);
+  const registry = registryRefOf(ctx.resolved);
+  return {
+    controller: {
+      admin: { username: parsed.adminUser },
+      installPlugins: [
+        "kubernetes",
+        "workflow-aggregator",
+        "git",
+        "configuration-as-code",
+        "credentials-binding",
+      ],
+      JCasC: {
+        configScripts: {
+          "udp-registry": [
+            "jenkins:",
+            "  globalNodeProperties:",
+            "  - envVars:",
+            "      env:",
+            "      - key: UDP_REGISTRY",
+            `        value: "${registry}"`,
+          ].join("\n"),
+        },
+      },
+    },
+    persistence: { size: `${String(parsed.storageGb)}Gi` },
+    // [Plan #61 QĐ-12] Pod build ở `udp-build`, không ở `udp-system` cạnh bí mật của nền tảng; chart tạo Role
+    // `schedule-agents` ở namespace này cho SA của controller
+    agent: { namespace: BUILD_NAMESPACE },
+  };
+};
+
 const base = createHelmBasedAdapter({
   domainType: "CICD",
   toolId: "jenkins",
-  version: "1.0.0",
+  version: "1.0.1",
+  upgradesFrom: [
+    {
+      version: "1.0.0",
+      chart: {
+        name: "jenkins",
+        version: "5.7.2",
+        repo: "https://charts.jenkins.io",
+      },
+      values: jenkinsValues,
+      companions: [
+        {
+          ...buildNamespaceCompanion,
+          chart: {
+            name: "raw",
+            version: "v0.3.2",
+            repo: "https://dysnix.github.io/charts",
+          },
+        },
+      ],
+    },
+  ],
   scope: "cluster",
   capabilities: {
     provides: [{ id: "pipeline.trigger", version: "1.0.0" }],
@@ -77,38 +136,7 @@ const base = createHelmBasedAdapter({
   quotaDimensions: ["maxStorageGb"],
   ignoredKeyPrefixes: ["kubectl.kubernetes.io/", "helm.sh/"],
 
-  values: (config, ctx) => {
-    const parsed = jenkinsConfigSchema.parse(config);
-    const registry = registryRefOf(ctx.resolved);
-    return {
-      controller: {
-        admin: { username: parsed.adminUser },
-        installPlugins: [
-          "kubernetes",
-          "workflow-aggregator",
-          "git",
-          "configuration-as-code",
-          "credentials-binding",
-        ],
-        JCasC: {
-          configScripts: {
-            "udp-registry": [
-              "jenkins:",
-              "  globalNodeProperties:",
-              "  - envVars:",
-              "      env:",
-              "      - key: UDP_REGISTRY",
-              `        value: "${registry}"`,
-            ].join("\n"),
-          },
-        },
-      },
-      persistence: { size: `${String(parsed.storageGb)}Gi` },
-      // [Plan #61 QĐ-12] Pod build ở `udp-build`, không ở `udp-system` cạnh bí mật của nền tảng; chart tạo Role
-      // `schedule-agents` ở namespace này cho SA của controller
-      agent: { namespace: BUILD_NAMESPACE },
-    };
-  },
+  values: jenkinsValues,
   companions: [buildNamespaceCompanion],
   secretValues: (config) => ({
     controller: {
