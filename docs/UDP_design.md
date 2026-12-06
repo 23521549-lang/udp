@@ -2702,7 +2702,7 @@ Guard tương ứng ở `env.ts`: **mọi** `v` trong `[1, UDP_KEK_VERSION]` đ�
 
 | Cloud | Phạm vi tối thiểu |
 | ----- | ----------------- |
-| AWS | Policy tùy chỉnh giới hạn `eks:*`, `ec2:*Vpc*`, `ec2:*Subnet*`, `ec2:*SecurityGroup*`, `ec2:*NatGateway*`, `ec2:*Address*`, `ec2:*RouteTable*`, `ec2:*InternetGateway*`, `iam:CreateRole` / `iam:PassRole` / `iam:CreateOpenIDConnectProvider` **có điều kiện `aws:RequestTag/udp.project`**, `tag:GetResources`, cộng `iam:SimulatePrincipalPolicy` + `iam:GetContextKeysForPrincipalPolicy` nếu muốn preflight `exact` |
+| AWS | Policy tùy chỉnh giới hạn `eks:*`, `ec2:*Vpc*`, `ec2:*Subnet*`, `ec2:*SecurityGroup*`, `ec2:*NatGateway*`, `ec2:*Address*`, `ec2:*RouteTable*`, `ec2:*InternetGateway*`, `iam:CreateRole` / `iam:PassRole` / `iam:CreateOpenIDConnectProvider` **có điều kiện `aws:RequestTag/udp.project`**, `tag:GetResources`, cộng ba quyền phụ của preflight: `iam:SimulatePrincipalPolicy` (điều kiện của đường `exact`) và `ec2:DescribeAccountAttributes` + `ec2:DescribeAddresses` tường minh (điều kiện của cảnh báo quota Elastic IP; `ec2:*Address*` không phủ `DescribeAccountAttributes`). Ba quyền phụ nằm trong policy mẫu Portal hiển thị nhưng không nằm trong danh sách quyền tối thiểu để provision mà preflight chấm |
 | GCP | Service Account với `container.admin`, `compute.networkAdmin`, `compute.securityAdmin`, `iam.serviceAccountUser`, `resourcemanager.projects.get`, giới hạn trong đúng 1 GCP project |
 | Azure | Role `Contributor` **trên đúng một Resource Group do khách tạo**, cộng `Microsoft.Authorization/*/read` để preflight liệt kê được quyền |
 
@@ -2710,7 +2710,7 @@ Guard tương ứng ở `env.ts`: **mọi** `v` trong `[1, UDP_KEK_VERSION]` đ�
 
 | Cloud | Cách kiểm | `confidence` | Lưu ý |
 | ----- | --------- | ------------ | ----- |
-| AWS | `iam:SimulatePrincipalPolicy` với `ContextEntries` cho `aws:RequestTag/udp.project` | `exact` nếu credential có quyền gọi API mô phỏng; nếu không, `heuristic` bằng cách gọi các API `Describe*`/`DryRun` | API mô phỏng **yêu cầu chính credential đó** có `iam:SimulatePrincipalPolicy` — phải nằm trong policy mẫu |
+| AWS | `iam:SimulatePrincipalPolicy` với `ContextEntries` cho `aws:RequestTag/udp.project` | `exact` nếu credential có quyền gọi API mô phỏng; nếu không, `heuristic` bằng cách gọi các API `Describe*`/`DryRun` | API mô phỏng **yêu cầu chính credential đó** có `iam:SimulatePrincipalPolicy` — phải nằm trong policy mẫu. Cảnh báo quota Elastic IP cần thêm `ec2:DescribeAccountAttributes` + `ec2:DescribeAddresses`: thiếu hai quyền này thì phần quota hạ thành một cảnh báo nêu tên quyền thiếu, báo cáo quyền thiếu vẫn được trả (lỗi mạng hay credential sai vẫn là lỗi cứng) |
 | GCP | `projects.testIamPermissions` với danh sách permission cần | `exact` | Không cần quyền đặc biệt để gọi |
 | Azure | `Permissions - List For Resource Group` trả về action có wildcard; UDP match từng action cần với wildcard phía client | `heuristic` | Azure không có simulator; deny assignments có thể không được phản ánh |
 

@@ -895,16 +895,38 @@ adapter.
 
 ## preflight-confidence — `preflightPermissions` đo đúng `exact` hay `heuristic`
 
-- **Vì sao nợ:** hàm trả về một danh sách quyền còn thiếu kèm một mức TIN CẬY. Phân
-  biệt `exact` (API cloud nói thẳng) với `heuristic` (suy từ một lời gọi thử) chỉ
-  kiểm được khi có một credential **bị gỡ quyền có chủ đích**.
+- **Vì sao VẪN nợ:** không còn — đã đo trên AWS thật và **ĐẠT** (05/12/2026, dưới
+  đây). Trước đó: hàm trả về một danh sách quyền còn thiếu kèm một mức TIN CẬY, và
+  phân biệt `exact` (API cloud nói thẳng) với `heuristic` (suy từ một lời gọi thử)
+  chỉ kiểm được khi có một credential **bị gỡ quyền có chủ đích**.
+- **Đã đo (05/12/2026 21:07 EST, máy chủ dự án → UDP local → AWS thật us-east-1;
+  `raw/preflight-confidence-20261206-0207.json`):** IAM user kiểm tra
+  `udp-preflight-check` gắn đúng một policy 33 quyền — 31 quyền yêu cầu của
+  `AWS_REQUIRED_PERMISSIONS` (gồm 3 quyền eks mới của I31) trừ `eks:CreateCluster`
+  bị gỡ có chủ đích, cộng 3 quyền phụ của đường exact và cảnh báo quota
+  (`iam:SimulatePrincipalPolicy`, `ec2:DescribeAccountAttributes`,
+  `ec2:DescribeAddresses`). Kết quả: `validate` hợp lệ; preflight trả
+  `confidence: "exact"`, `missingPermissions: ["eks:CreateCluster"]`,
+  `unexpectedMissing: []`, `quotaWarnings: []` — đường Simulate nêu đúng quyền bị
+  gỡ, không thừa không thiếu. Verdict **ĐẠT** theo tiêu chí đã đăng ký.
+- **Khuyết điểm quan sát trong lúc chuẩn bị đo (đã sửa trong PR ghi sổ này):**
+  `eipWarnings()` được `await` trước khối try chứa simulate trong
+  `checkAwsPermissions`, nên credential thiếu một quyền Describe nhận 503
+  `PROVIDER_UNAVAILABLE` thay vì báo cáo quyền thiếu; policy mẫu §4.3 khi đó tự nó
+  thiếu `ec2:DescribeAccountAttributes`. Bản sửa phương án A (duyệt 02/12/2026):
+  lỗi thiếu quyền Describe hạ thành cảnh báo quota nêu tên quyền thiếu, báo cáo
+  vẫn được trả; policy mẫu §4.3 và policy Portal hiển thị ghi rõ ba quyền phụ.
+  Verdict trên chấm theo tiêu chí đã đăng ký trên mã trước sửa, không trộn với
+  khuyết điểm này.
 - **Tiền đề:** tài khoản cloud thật + một IAM user thiếu đúng một quyền đã biết.
 - **Lệnh:** `POST /projects/:id/cloud/preflight` với credential đó.
 - **Đạt:** quyền bị gỡ nằm trong danh sách trả về, và `confidence` đúng với cách đã
   suy ra nó. **Không đạt:** danh sách rỗng ⇒ preflight cho cảm giác an toàn sai, và
   đó là kiểu sai tệ nhất cho một hàm tên là "preflight".
 - **Tài nguyên:** tài khoản cloud (không tốn tiền: chỉ gọi API mô tả quyền).
-- **Ảnh hưởng tới kết luận:** câu "UDP nói trước cho bạn biết thiếu quyền gì" ở §4.4.
+- **Ảnh hưởng tới kết luận:** câu "UDP nói trước cho bạn biết thiếu quyền gì" ở §4.4
+  nay đứng bằng phép đo trên AWS thật: preflight đường exact nêu đúng quyền bị gỡ
+  và khai đúng mức tin cậy của nó.
 
 ## getkubeauth-that — `getKubeAuthToken` với STS/OAuth/AAD thật
 

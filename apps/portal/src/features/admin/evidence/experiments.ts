@@ -42,6 +42,7 @@ export type ExperimentId =
   | "portal-pagination"
   | "stale-perf"
   | "segment-cap-perf"
+  | "preflight-confidence"
   | "kyverno-crd"
   | "chart-values";
 
@@ -166,6 +167,13 @@ export const EXPERIMENTS: readonly Experiment[] = [
   /** Đường ghi segment khi project ở trần 4 MiB (sổ nợ segment-cap-perf, đã đóng 03/12/2026) */
   {
     id: "segment-cap-perf",
+    group: "extra",
+    supports: [],
+    source: "raw",
+    debts: [],
+  },
+  {
+    id: "preflight-confidence",
     group: "extra",
     supports: [],
     source: "raw",
