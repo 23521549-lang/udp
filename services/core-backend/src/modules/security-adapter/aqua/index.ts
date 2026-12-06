@@ -1,6 +1,6 @@
 import { helmChart } from "@udp/config/helm-charts";
 import { z } from "zod";
-import type { DomainAdapter } from "@udp/adapter-core";
+import type { DomainAdapter, ReadOnlyAdapterContext } from "@udp/adapter-core";
 import { agentClusterName } from "../../adapter-base/agent-cluster.js";
 import { createHelmBasedAdapter } from "../../adapter-base/helm.js";
 
@@ -19,10 +19,33 @@ export const aquaConfigSchema = z.object({
   enforcerToken: z.string().min(16).max(256).describe("secret"),
 });
 
+/** Giá trị của chart — chung cho cả hai version, chỉ toạ độ chart đổi (02/12/2026: 2022.4.46 ⇒ 2022.4.86) */
+const aquaValues = (
+  config: unknown,
+  ctx: ReadOnlyAdapterContext,
+): Record<string, unknown> => {
+  const [address, port] = aquaConfigSchema.parse(config).gateway.split(":");
+  return {
+    clusterName: agentClusterName(ctx),
+    global: { gateway: { address, port: Number(port) } },
+  };
+};
+
 const adapter: DomainAdapter = createHelmBasedAdapter({
   domainType: "SECURITY",
   toolId: "aqua",
-  version: "1.0.0",
+  version: "1.0.1",
+  upgradesFrom: [
+    {
+      version: "1.0.0",
+      chart: {
+        name: "kube-enforcer",
+        version: "2022.4.46",
+        repo: "https://helm.aquasec.com",
+      },
+      values: aquaValues,
+    },
+  ],
   scope: "cluster",
   capabilities: {
     provides: [{ id: "security.scan", version: "1.0.0" }],
@@ -34,13 +57,7 @@ const adapter: DomainAdapter = createHelmBasedAdapter({
   quotaDimensions: [],
   ignoredKeyPrefixes: ["kubectl.kubernetes.io/", "helm.sh/"],
 
-  values: (config, ctx) => {
-    const [address, port] = aquaConfigSchema.parse(config).gateway.split(":");
-    return {
-      clusterName: agentClusterName(ctx),
-      global: { gateway: { address, port: Number(port) } },
-    };
-  },
+  values: aquaValues,
   secretValues: (config) => ({
     global: { enforcer_token: aquaConfigSchema.parse(config).enforcerToken },
   }),

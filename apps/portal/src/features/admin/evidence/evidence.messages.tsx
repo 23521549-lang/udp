@@ -160,6 +160,11 @@ export const evidenceMessages = defineMessages({
         proves:
           "Service 2 mất kết nối database vẫn trả cấu hình cũ, không đánh giá sai, và hội tụ lại khi nối.",
       },
+      I24: {
+        title: "I24 · Token cluster không chạm database hay log",
+        proves:
+          "Trên đường thật (PROVISION đầy đủ, API server thật): expiresAt của route cấp token bằng đúng exp của JWT (exp − iat = 3600 giây), và không token nào đã cấp xuất hiện trong database hay log Service 1.",
+      },
       "portal-pagination": {
         title: "Danh sách flag của Portal",
         proves:
@@ -169,6 +174,13 @@ export const evidenceMessages = defineMessages({
         title: "Flag lâu không dùng ở 864 000 hàng thống kê",
         proves:
           "Hai route thống kê trả p95 trong 500 ms khi bảng giờ có 864 000 hàng. Đo ở hình học CI: stale p95 136,6 ms, stats p95 158,4 ms, đạt.",
+      },
+      "segment-cap-perf": {
+        title: "Đường ghi segment ở trần 4 MiB",
+        proves:
+          "Project 10 environment với một segment ở đúng trần 4 MiB: transaction của PUT segment dưới 10 s và của POST flag dưới 2 s (trung vị 10 mẫu) ở hình học triển khai.",
+        needs:
+          "Một lượt dispatch job measure trên database scratch cùng vùng; script đo là bản dựng lại theo công thức của sổ nợ.",
       },
       "kyverno-crd": {
         title: "Policy admission hợp lệ theo CRD thật",
@@ -436,6 +448,11 @@ export const evidenceMessages = defineMessages({
         proves:
           "Service 2 keeps serving the last configuration without wrong evaluations when the database is gone, and converges once it is back.",
       },
+      I24: {
+        title: "I24 · Cluster tokens never touch the database or logs",
+        proves:
+          "On the real path (full PROVISION, real API server): the token route's expiresAt equals the JWT exp exactly (exp − iat = 3600 seconds), and no issued token appears in the database or Service 1 logs.",
+      },
       "portal-pagination": {
         title: "Portal flag list",
         proves:
@@ -445,6 +462,13 @@ export const evidenceMessages = defineMessages({
         title: "Stale flags at 864,000 statistic rows",
         proves:
           "Both statistics routes answer at p95 within 500 ms with 864,000 hourly rows. Measured at CI geometry: stale p95 136.6 ms, stats p95 158.4 ms, meets it.",
+      },
+      "segment-cap-perf": {
+        title: "Segment write path at the 4 MiB cap",
+        proves:
+          "A 10-environment project with one segment exactly at the 4 MiB cap: the segment PUT transaction stays under 10 s and the flag POST transaction under 2 s (median of 10 samples) at deployment geometry.",
+        needs:
+          "One dispatched measure job run on a same-region scratch database; the measurement script is rebuilt from the debt ledger formula.",
       },
       "kyverno-crd": {
         title: "Admission policy valid against the real CRD",

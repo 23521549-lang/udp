@@ -1,0 +1,33 @@
+{
+  "experiment": "I24",
+  "at": "2026-12-04T04:47:31.700Z",
+  "environment": {
+    "commit": "2e3e6ad4fe8d5cd9385548fa105ef8de4f9704f1",
+    "sourceDirty": false,
+    "sourceDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "node": "v22.23.5",
+    "os": "linux 7.0.0-1020-azure",
+    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "cpuCount": 4,
+    "memoryGiB": 15.6,
+    "freeMemoryGiB": 13.8,
+    "geometry": "CI runner (ubuntu-24.04) → API server envtest cùng máy + database scratch cùng vùng",
+    "note": "CI-run-47258678396"
+  },
+  "complete": true,
+  "data": {
+    "tokensIssued": 4,
+    "needlesScanned": 8,
+    "columnsScanned": 104,
+    "auditRowsForProject": 2,
+    "canaryFound": true,
+    "expMinusIatSeconds": 3600,
+    "expiresAtDeltaMs": 0,
+    "counts": {
+      "audit_logs": 0,
+      "cloud_credentials": 0,
+      "provisioning_jobs": 0,
+      "publicSchema": 0
+    }
+  }
+}

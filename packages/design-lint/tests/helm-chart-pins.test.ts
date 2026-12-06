@@ -144,7 +144,8 @@ describe("HELM_CHART_PINS là nguồn DUY NHẤT của toạ độ chart", () =>
      * không cài được chart của mình. Ô này giữ cho một lần "dọn dẹp" sau không lặng lẽ trả chúng về bản cũ.
      */
     const pin = (name: string): HelmChartRef => helmChart(name);
-    expect(pin("mysql-operator").version).toBe("2.3.0");
+    // 2.3.0 bị upstream xoá (repo giữ đúng một bản) — chart:check báo HỎNG ngày 02/12/2026, ghim lên 2.3.2
+    expect(pin("mysql-operator").version).toBe("2.3.2");
     expect(pin("zipkin").version).toBe("0.7.0");
     // Repo phát hành `v0.3.2`; ghim `0.3.2` lệch tiền tố nên helm không tìm thấy
     expect(pin("raw").version).toBe("v0.3.2");

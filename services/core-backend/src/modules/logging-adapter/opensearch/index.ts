@@ -1,6 +1,6 @@
 import { helmChart } from "@udp/config/helm-charts";
 import { z } from "zod";
-import type { DomainAdapter } from "@udp/adapter-core";
+import type { DomainAdapter, ReadOnlyAdapterContext } from "@udp/adapter-core";
 import { createHelmBasedAdapter } from "../../adapter-base/helm.js";
 import { logsSinkBinding } from "../../adapter-base/logs-sink.js";
 
@@ -39,10 +39,79 @@ const passwordFromSecret = {
 const hostOf = (namespace: string): string =>
   `opensearch-cluster-master.${namespace}`;
 
+/** Giá trị của ba chart — chung cho cả hai version, chỉ toạ độ chart đổi (02/12/2026: 2.26.0 ⇒ 2.26.1, 2.24.0 ⇒ 2.24.1) */
+const opensearchValues = (config: unknown): Record<string, unknown> => {
+  const parsed = openSearchConfigSchema.parse(config);
+  return {
+    replicas: parsed.replicas,
+    persistence: { size: `${String(parsed.storageGb)}Gi` },
+    extraEnvs: [
+      { name: "OPENSEARCH_INITIAL_ADMIN_PASSWORD", ...passwordFromSecret },
+    ],
+  };
+};
+const dashboardsValues = (
+  _config: unknown,
+  ctx: ReadOnlyAdapterContext,
+): Record<string, unknown> => ({
+  opensearchHosts: `https://${hostOf(ctx.systemNamespace)}:9200`,
+  extraEnvs: [
+    { name: "OPENSEARCH_USERNAME", value: "admin" },
+    { name: "OPENSEARCH_PASSWORD", ...passwordFromSecret },
+  ],
+});
+const fluentBitValues = (
+  _config: unknown,
+  ctx: ReadOnlyAdapterContext,
+): Record<string, unknown> => ({
+  env: [{ name: "OPENSEARCH_PASSWORD", ...passwordFromSecret }],
+  config: {
+    outputs: [
+      "[OUTPUT]",
+      "    Name               opensearch",
+      "    Match              kube.*",
+      `    Host               ${hostOf(ctx.systemNamespace)}`,
+      "    Port               9200",
+      "    tls                On",
+      "    HTTP_User          admin",
+      "    HTTP_Passwd        ${OPENSEARCH_PASSWORD}",
+      "    Suppress_Type_Name On",
+      "    Logstash_Format    On",
+    ].join("\n"),
+  },
+});
+
 const adapter: DomainAdapter = createHelmBasedAdapter({
   domainType: "LOGGING",
   toolId: "opensearch",
-  version: "1.0.0",
+  version: "1.0.1",
+  upgradesFrom: [
+    {
+      version: "1.0.0",
+      chart: { name: "opensearch", version: "2.26.0", repo: REPO },
+      values: opensearchValues,
+      companions: [
+        {
+          releaseName: "udp-opensearch-dashboards",
+          chart: {
+            name: "opensearch-dashboards",
+            version: "2.24.0",
+            repo: REPO,
+          },
+          values: dashboardsValues,
+        },
+        {
+          releaseName: "udp-opensearch-fluent-bit",
+          chart: {
+            name: "fluent-bit",
+            version: "0.47.10",
+            repo: "https://fluent.github.io/helm-charts",
+          },
+          values: fluentBitValues,
+        },
+      ],
+    },
+  ],
   scope: "cluster",
   capabilities: {
     provides: [{ id: "logs.sink", version: "1.0.0" }],
@@ -54,16 +123,7 @@ const adapter: DomainAdapter = createHelmBasedAdapter({
   quotaDimensions: ["maxStorageGb"],
   ignoredKeyPrefixes: ["kubectl.kubernetes.io/", "helm.sh/"],
 
-  values: (config) => {
-    const parsed = openSearchConfigSchema.parse(config);
-    return {
-      replicas: parsed.replicas,
-      persistence: { size: `${String(parsed.storageGb)}Gi` },
-      extraEnvs: [
-        { name: "OPENSEARCH_INITIAL_ADMIN_PASSWORD", ...passwordFromSecret },
-      ],
-    };
-  },
+  values: opensearchValues,
   secretKeys: (config) => ({
     [PASSWORD_KEY]: openSearchConfigSchema.parse(config).adminPassword,
   }),
@@ -71,34 +131,12 @@ const adapter: DomainAdapter = createHelmBasedAdapter({
     {
       releaseName: "udp-opensearch-dashboards",
       chart: helmChart("opensearch-dashboards"),
-      values: (_config, ctx) => ({
-        opensearchHosts: `https://${hostOf(ctx.systemNamespace)}:9200`,
-        extraEnvs: [
-          { name: "OPENSEARCH_USERNAME", value: "admin" },
-          { name: "OPENSEARCH_PASSWORD", ...passwordFromSecret },
-        ],
-      }),
+      values: dashboardsValues,
     },
     {
       releaseName: "udp-opensearch-fluent-bit",
       chart: helmChart("fluent-bit"),
-      values: (_config, ctx) => ({
-        env: [{ name: "OPENSEARCH_PASSWORD", ...passwordFromSecret }],
-        config: {
-          outputs: [
-            "[OUTPUT]",
-            "    Name               opensearch",
-            "    Match              kube.*",
-            `    Host               ${hostOf(ctx.systemNamespace)}`,
-            "    Port               9200",
-            "    tls                On",
-            "    HTTP_User          admin",
-            "    HTTP_Passwd        ${OPENSEARCH_PASSWORD}",
-            "    Suppress_Type_Name On",
-            "    Logstash_Format    On",
-          ].join("\n"),
-        },
-      }),
+      values: fluentBitValues,
     },
   ],
 

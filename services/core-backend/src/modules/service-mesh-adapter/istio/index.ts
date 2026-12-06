@@ -20,12 +20,49 @@ export const istioConfigSchema = z.object({
 });
 
 const REPO = "https://istio-release.storage.googleapis.com/charts";
-const VERSION = "1.23.2";
+
+/** Giá trị của ba chart — chung cho cả hai version, chỉ toạ độ chart đổi (02/12/2026: 1.23.2 ⇒ 1.23.6) */
+const baseValues = (): Record<string, unknown> => ({
+  defaultRevision: "default",
+});
+const istiodValues = (config: unknown): Record<string, unknown> => {
+  const parsed = istioConfigSchema.parse(config);
+  return {
+    meshConfig: {
+      accessLogFile: parsed.accessLog ? "/dev/stdout" : "",
+      defaultConfig: {
+        tracing: { sampling: parsed.tracingSamplingPercent },
+      },
+    },
+  };
+};
+const gatewayValues = (): Record<string, unknown> => ({
+  service: { type: "LoadBalancer" },
+});
 
 const adapter: DomainAdapter = createHelmBasedAdapter({
   domainType: "SERVICE_MESH",
   toolId: "istio",
-  version: "1.0.0",
+  version: "1.0.1",
+  upgradesFrom: [
+    {
+      version: "1.0.0",
+      chart: { name: "base", version: "1.23.2", repo: REPO },
+      values: baseValues,
+      companions: [
+        {
+          releaseName: "udp-istiod",
+          chart: { name: "istiod", version: "1.23.2", repo: REPO },
+          values: istiodValues,
+        },
+        {
+          releaseName: "udp-istio-ingress",
+          chart: { name: "gateway", version: "1.23.2", repo: REPO },
+          values: gatewayValues,
+        },
+      ],
+    },
+  ],
   scope: "cluster",
   capabilities: {
     provides: [{ id: "mesh.traffic-split", version: "1.0.0" }],
@@ -38,27 +75,17 @@ const adapter: DomainAdapter = createHelmBasedAdapter({
   quotaDimensions: ["maxLoadBalancers"],
   ignoredKeyPrefixes: ["kubectl.kubernetes.io/", "helm.sh/"],
 
-  values: () => ({ defaultRevision: "default" }),
+  values: baseValues,
   companions: [
     {
       releaseName: "udp-istiod",
       chart: helmChart("istiod"),
-      values: (config) => {
-        const parsed = istioConfigSchema.parse(config);
-        return {
-          meshConfig: {
-            accessLogFile: parsed.accessLog ? "/dev/stdout" : "",
-            defaultConfig: {
-              tracing: { sampling: parsed.tracingSamplingPercent },
-            },
-          },
-        };
-      },
+      values: istiodValues,
     },
     {
       releaseName: "udp-istio-ingress",
       chart: helmChart("gateway"),
-      values: () => ({ service: { type: "LoadBalancer" } }),
+      values: gatewayValues,
     },
   ],
 
