@@ -6,7 +6,7 @@ import {
   SEED_DEV_SERVER_KEY,
   SEED_DEV_SERVER_KEY_2,
 } from "@udp/db/seed-constants";
-import { HOST_PORTS, KUBE_CONTEXT } from "@udp/deploy/cluster";
+import { HOST_PORTS, KUBE_CONTEXT } from "@udp/config/kind-cluster";
 import {
   keyIndexForStream,
   parseSummary,

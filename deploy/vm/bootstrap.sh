@@ -110,7 +110,9 @@ write_kubeconfig() {
   kc wait --for=condition=Ready node --all --timeout=300s
   # Overlay `vm` có Middleware của Traefik và HelmChartConfig — CRD phải có trước lần phát hành đầu
   retry 60 kc get crd middlewares.traefik.io
-  kc wait --for=condition=Established crd/middlewares.traefik.io --timeout=120s
+  # CRD vừa được tạo có thể chưa có .status.conditions: `kubectl wait` gặp nil thì thoát lỗi ngay thay vì
+  # chờ (đo thật: lượt CI 47678064576 đỏ ở đây trong khi CRD Established vài giây sau) — bọc retry để chờ qua nhịp đó
+  retry 24 kc wait --for=condition=Established crd/middlewares.traefik.io --timeout=30s
 }
 
 traefik_keeps_client_ip() {

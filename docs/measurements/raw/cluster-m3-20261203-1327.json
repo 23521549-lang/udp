@@ -1,0 +1,104 @@
+{
+  "experiment": "cluster-m3",
+  "at": "2026-12-03T13:27:07.839Z",
+  "environment": {
+    "commit": "e020598349da83445a36fcbae62a65477006710c",
+    "sourceDirty": false,
+    "sourceDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "node": "v22.23.5",
+    "os": "linux 7.0.0-1018-aws",
+    "cpu": "Intel(R) Xeon(R) 6975P-C",
+    "cpuCount": 4,
+    "memoryGiB": 15.3,
+    "freeMemoryGiB": 11.5,
+    "geometry": "kind-calico",
+    "note": "CI-run-47110188473",
+    "context": "kind-udp-calico"
+  },
+  "data": {
+    "probeBeforeAll": true,
+    "geometry": {
+      "podNamespace": "udp-demo-service-000000-dev",
+      "podName": "i34-harness",
+      "flagHost": "http://flag-service.udp.svc.cluster.local:3002",
+      "writer": "Service 2 tiến trình cục bộ trên runner (startFlagService), database trong cụm qua port-forward — ngoài vùng policy",
+      "flagServiceReplicas": 1
+    },
+    "method": {
+      "evaluateEveryMs": 50,
+      "staleAfterSeconds": 120,
+      "staleWindowSeconds": [
+        95,
+        122
+      ],
+      "convergeLimitSeconds": 80,
+      "outageSeconds": 300,
+      "change": "ghi qua writer sau 1/5 thời gian ngắt; mốc ngắt là lúc probe trong pod xác nhận cắt, mốc thông lại là lúc khôi phục hoàn tất theo cụm (pha 1 policy đã xoá khỏi API, pha 2 pod Service 2 Ready trở lại) và probe xác nhận mạng đã thông sau mốc đó, theo đồng hồ pod/node",
+      "phase1Cut": "NetworkPolicy egress deny-all + xoá pod flag-service phá luồng SSE đã thiết lập (policy không cắt conntrack ESTABLISHED); Deployment tự tạo pod mới, kết nối lại bị policy chặn",
+      "wrong": "lỗi, hoặc value/reason khác lần đánh giá khoẻ cuối trước khi ngắt"
+    },
+    "podLogTail": "ale\":true,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304425024,\"value\":false,\"reason\":\"DISABLED\",\"stale\":true,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304425074,\"value\":false,\"reason\":\"DISABLED\",\"stale\":true,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304425124,\"value\":false,\"reason\":\"DISABLED\",\"stale\":true,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304425173,\"value\":false,\"reason\":\"DISABLED\",\"stale\":true,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304425224,\"value\":false,\"reason\":\"DISABLED\",\"stale\":true,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304425274,\"value\":false,\"reason\":\"DISABLED\",\"stale\":true,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304425324,\"value\":false,\"reason\":\"DISABLED\",\"stale\":true,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304425374,\"value\":false,\"reason\":\"DISABLED\",\"stale\":true,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304425423,\"value\":false,\"reason\":\"DISABLED\",\"stale\":true,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304425474,\"value\":false,\"reason\":\"DISABLED\",\"stale\":true,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304425524,\"value\":false,\"reason\":\"DISABLED\",\"stale\":true,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304425574,\"value\":false,\"reason\":\"DISABLED\",\"stale\":true,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304425624,\"value\":false,\"reason\":\"DISABLED\",\"stale\":true,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304425673,\"value\":false,\"reason\":\"DISABLED\",\"stale\":true,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304425724,\"value\":false,\"reason\":\"DISABLED\",\"stale\":true,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304425774,\"value\":false,\"reason\":\"DISABLED\",\"stale\":true,\"error\":null}\n{\"type\":\"event\",\"at\":1796304425805,\"event\":\"READY\"}\n{\"type\":\"event\",\"at\":1796304425805,\"event\":\"CONFIGURATION_CHANGED\"}\n{\"type\":\"sample\",\"at\":1796304425824,\"value\":true,\"reason\":\"DEFAULT\",\"stale\":false,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304425874,\"value\":true,\"reason\":\"DEFAULT\",\"stale\":false,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304425924,\"value\":true,\"reason\":\"DEFAULT\",\"stale\":false,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304425974,\"value\":true,\"reason\":\"DEFAULT\",\"stale\":false,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304426024,\"value\":true,\"reason\":\"DEFAULT\",\"stale\":false,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304426073,\"value\":true,\"reason\":\"DEFAULT\",\"stale\":false,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304426124,\"value\":true,\"reason\":\"DEFAULT\",\"stale\":false,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304426174,\"value\":true,\"reason\":\"DEFAULT\",\"stale\":false,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304426224,\"value\":true,\"reason\":\"DEFAULT\",\"stale\":false,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304426274,\"value\":true,\"reason\":\"DEFAULT\",\"stale\":false,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304426324,\"value\":true,\"reason\":\"DEFAULT\",\"stale\":false,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304426374,\"value\":true,\"reason\":\"DEFAULT\",\"stale\":false,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304426424,\"value\":true,\"reason\":\"DEFAULT\",\"stale\":false,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304426473,\"value\":true,\"reason\":\"DEFAULT\",\"stale\":false,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304426524,\"value\":true,\"reason\":\"DEFAULT\",\"stale\":false,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304426574,\"value\":true,\"reason\":\"DEFAULT\",\"stale\":false,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304426624,\"value\":true,\"reason\":\"DEFAULT\",\"stale\":false,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304426673,\"value\":true,\"reason\":\"DEFAULT\",\"stale\":false,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304426724,\"value\":true,\"reason\":\"DEFAULT\",\"stale\":false,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304426774,\"value\":true,\"reason\":\"DEFAULT\",\"stale\":false,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304426824,\"value\":true,\"reason\":\"DEFAULT\",\"stale\":false,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304426874,\"value\":true,\"reason\":\"DEFAULT\",\"stale\":false,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304426924,\"value\":true,\"reason\":\"DEFAULT\",\"stale\":false,\"error\":null}\n{\"type\":\"sample\",\"at\":1796304426973,\"value\":true,\"reason\":\"DEFAULT\",\"stale\":false,\"error\":null}\n",
+    "phases": [
+      {
+        "phase": "NetworkPolicy chặn egress của pod provider",
+        "pass": true,
+        "outageSeconds": 300,
+        "probeBeforeCut": true,
+        "cutVerifiedByProbe": true,
+        "restoreVerifiedByProbe": true,
+        "flipAfterCutSeconds": 60.1,
+        "evaluationsDuringOutage": 5990,
+        "wrongOrErrorDuringOutage": 0,
+        "firstWrong": null,
+        "staleAfterSeconds": 114.8,
+        "convergedAfterRestoreSeconds": 3.1,
+        "convergeLimitSeconds": 80,
+        "events": [
+          {
+            "t": 114.7,
+            "event": "STALE"
+          },
+          {
+            "t": 303.3,
+            "event": "READY"
+          },
+          {
+            "t": 303.3,
+            "event": "CONFIGURATION_CHANGED"
+          }
+        ]
+      },
+      {
+        "phase": "Service 2 chết (scale flag-service về 0)",
+        "pass": true,
+        "outageSeconds": 300,
+        "probeBeforeCut": true,
+        "cutVerifiedByProbe": true,
+        "restoreVerifiedByProbe": true,
+        "flipAfterCutSeconds": 60.1,
+        "evaluationsDuringOutage": 6100,
+        "wrongOrErrorDuringOutage": 0,
+        "firstWrong": null,
+        "staleAfterSeconds": 119.2,
+        "convergedAfterRestoreSeconds": 9.8,
+        "convergeLimitSeconds": 80,
+        "events": [
+          {
+            "t": 119.2,
+            "event": "STALE"
+          },
+          {
+            "t": 315.6,
+            "event": "READY"
+          },
+          {
+            "t": 315.6,
+            "event": "CONFIGURATION_CHANGED"
+          }
+        ]
+      }
+    ],
+    "pass": true,
+    "cleanupErrors": []
+  }
+}

@@ -12,18 +12,28 @@ import { z } from "zod";
  * trường về sau mà tệp cũ vẫn đọc được. Schema chỉ chốt những trường trang đọc.
  */
 
-/** Vỏ chung — truy nguồn: commit, cây có thay đổi chưa commit, máy đo, hình học mạng */
+/**
+ * Vỏ chung — truy nguồn: commit, cây có thay đổi chưa commit, máy đo, hình học mạng.
+ *
+ * Hai họ harness ghi vào cùng thư mục: harness thí nghiệm (`@udp/experiments`) ghi đủ mọi trường,
+ * harness cổng cụm CI (`cluster-*`, chương trình cụm kind + Prometheus thật) ghi commit, hình học
+ * và context kubectl của cụm đo. Các trường chỉ họ thí nghiệm có là tuỳ chọn Ở SCHEMA để trang đọc
+ * được cả hai họ; tính đầy đủ theo họ do `tests/measurements.test.ts` canh (họ thí nghiệm thiếu
+ * trường nào cũng đỏ, họ cụm thiếu context cũng đỏ) nên nới schema không làm yếu cổng của repo.
+ */
 export const measurementEnvironmentSchema = z.object({
   commit: z.string().min(7),
-  sourceDirty: z.boolean(),
-  sourceDiffSha256: z.string(),
-  node: z.string(),
-  os: z.string(),
-  cpu: z.string(),
-  cpuCount: z.number().int().positive(),
-  memoryGiB: z.number().nonnegative(),
-  freeMemoryGiB: z.number().nonnegative(),
+  sourceDirty: z.boolean().optional(),
+  sourceDiffSha256: z.string().optional(),
+  node: z.string().optional(),
+  os: z.string().optional(),
+  cpu: z.string().optional(),
+  cpuCount: z.number().int().positive().optional(),
+  memoryGiB: z.number().nonnegative().optional(),
+  freeMemoryGiB: z.number().nonnegative().optional(),
   geometry: z.string(),
+  /** Context kubectl của cụm đo — chỉ họ `cluster-*` khai */
+  context: z.string().optional(),
   note: z.string().optional(),
 });
 

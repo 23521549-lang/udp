@@ -9,10 +9,12 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:real": "vitest run --config vitest.real.config.ts",
+    "test:cluster": "vitest run --config vitest.cluster.config.ts",
     "test:real-db": "vitest run --config vitest.real-db.config.ts",
     "measure:flag-list": "tsx scripts/measure-flag-list.ts",
     "e8": "tsx scripts/e8-mutation.ts",
     "measure:kyverno-crd": "tsx scripts/kyverno-crd.ts",
+    "kyverno:cluster-values": "tsx scripts/kyverno-values.ts",
     "measure:chart-values": "tsx scripts/chart-values-audit.ts",
     "measure:stale": "tsx scripts/measure-stale.ts"
   },

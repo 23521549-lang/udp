@@ -18,9 +18,17 @@ export default defineConfig({
     include: ["tests/**/*.test.ts", "src/modules/**/*.test.ts"],
     /**
      * [Plan #68] `tests/real` chạy trên API server Kubernetes thật, bằng `vitest.real.config.ts` (`test:real`) - ở đây
-     * nó sẽ ném vì thiếu biến `UDP_REAL_KUBE_*`. `exclude` THAY mặc định của vitest nên giữ `configDefaults.exclude`.
+     * nó sẽ ném vì thiếu biến `UDP_REAL_KUBE_*`. `tests/cluster` (chương trình cụm kind + Prometheus thật) cùng lý do:
+     * cần cụm Calico và database trong cụm, chạy bằng `vitest.cluster.config.ts` (`test:cluster`). `tests/real-db`
+     * (I24-cluster) cũng vậy: cần API server thật + database scratch, chạy bằng `vitest.real-db.config.ts` (`test:real-db`).
+     * `exclude` THAY mặc định của vitest nên giữ `configDefaults.exclude`.
      */
-    exclude: [...configDefaults.exclude, "tests/real/**", "tests/real-db/**"],
+    exclude: [
+      ...configDefaults.exclude,
+      "tests/real/**",
+      "tests/cluster/**",
+      "tests/real-db/**",
+    ],
     /**
      * [v4.11] Golden capture của hợp đồng dây: không làm gì trừ khi
      * `UDP_CAPTURE_WIRE=1` (xem `tests/helpers/wire-capture.ts`).

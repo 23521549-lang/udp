@@ -7,14 +7,14 @@ import { imageValidatingPolicy } from "../src/modules/policy-adapter/kyverno/ima
 
 /**
  * **kyverno-crd** [Plan #61 61d-3b] — `ImageValidatingPolicy` mà UDP sinh ra có hợp lệ theo CRD THẬT của Kyverno
- * 1.19.1 hay không.
+ * 1.19.2 hay không.
  *
  *   pnpm --filter @udp/core-backend measure:kyverno-crd [--note "…"]
  *
  * **Vì sao phép đo này tồn tại.** Plan nói E2E trên kind + Kyverno là thứ duy nhất bắt được CT-1 và CT-2. Đúng về
  * lý, nhưng máy của dự án (7,7 GiB RAM) không chạy nổi kind + 6 image của UDP + Kyverno + một registry cục bộ, nên
  * một lượt E2E viết mà không chạy được là một lời khai không có bằng chứng. Phép đo này lấy phần bằng chứng **lấy
- * được mà không cần cụm**: tải chính file CRD của tag `v1.19.1`, dựng bộ kiểm JSON Schema từ `openAPIV3Schema` của
+ * được mà không cần cụm**: tải chính file CRD của tag `v1.19.2`, dựng bộ kiểm JSON Schema từ `openAPIV3Schema` của
  * version LƯU TRỮ, rồi kiểm policy sinh từ mã sản phẩm. Nó bắt mọi lỗi loại "tên trường sai", "giá trị ngoài enum",
  * "trường bắt buộc vắng", "trường đặt sai nhánh" — đúng họ lỗi mà ba vòng QA của đợt này tìm ra.
  *
@@ -26,7 +26,7 @@ import { imageValidatingPolicy } from "../src/modules/policy-adapter/kyverno/ima
 
 const { values } = parseArgs({ options: { note: { type: "string" } } });
 
-const TAG = "v1.19.1";
+const TAG = "v1.19.2";
 const CRD_URL =
   `https://raw.githubusercontent.com/kyverno/kyverno/${TAG}` +
   "/config/crds/policies.kyverno.io/policies.kyverno.io_imagevalidatingpolicies.yaml";

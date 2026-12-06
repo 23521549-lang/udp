@@ -36,6 +36,18 @@ import {
 const FROZEN_PINS: readonly (HelmChartRef & { usedBy: string })[] = [
   {
     name: "kyverno",
+    version: "3.9.2",
+    repo: "https://kyverno.github.io/kyverno/",
+    usedBy: "policy-adapter/kyverno upgradesFrom 2.0.1",
+  },
+  {
+    name: "kyverno-policies",
+    version: "3.9.2",
+    repo: "https://kyverno.github.io/kyverno/",
+    usedBy: "policy-adapter/kyverno upgradesFrom 2.0.1",
+  },
+  {
+    name: "kyverno",
     version: "3.9.1",
     repo: "https://kyverno.github.io/kyverno/",
     usedBy: "policy-adapter/kyverno upgradesFrom 2.0.0",

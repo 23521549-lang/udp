@@ -1,0 +1,65 @@
+{
+  "experiment": "kyverno-crd",
+  "at": "2026-12-06T01:54:36.201Z",
+  "environment": {
+    "commit": "8669038229f1771dd784e2b56c4b4e867dfbe19a",
+    "sourceDirty": true,
+    "sourceDiffSha256": "748cb78d7142dbf21685a37cc27cca3eb7dd38dba1afa24db630179af382f6d7",
+    "node": "v24.22.1",
+    "os": "linux 7.0.0-44-generic",
+    "cpu": "AMD EPYC 9D64 88-Core Processor",
+    "cpuCount": 4,
+    "memoryGiB": 7.7,
+    "freeMemoryGiB": 0.7,
+    "geometry": "máy dev → raw.githubusercontent.com (tải CRD), kiểm schema in-process"
+  },
+  "complete": true,
+  "data": {
+    "tag": "v1.19.2",
+    "crdUrl": "https://raw.githubusercontent.com/kyverno/kyverno/v1.19.2/config/crds/policies.kyverno.io/policies.kyverno.io_imagevalidatingpolicies.yaml",
+    "crdSha256": "32436252cd83925e228604dd33d5218509621946df7c8239f3d9df878d5f0503",
+    "crdBytes": 444664,
+    "versions": [
+      {
+        "name": "v1",
+        "served": true,
+        "storage": false,
+        "deprecated": false
+      },
+      {
+        "name": "v1alpha1",
+        "served": true,
+        "storage": false,
+        "deprecated": true
+      },
+      {
+        "name": "v1beta1",
+        "served": true,
+        "storage": true,
+        "deprecated": false
+      }
+    ],
+    "storageVersion": "v1beta1",
+    "policyApiVersion": "policies.kyverno.io/v1beta1",
+    "writesStorageVersion": true,
+    "cases": [
+      {
+        "case": "ghcr, một khoá",
+        "valid": true,
+        "errors": []
+      },
+      {
+        "case": "ECR, hai khoá (xoay khoá)",
+        "valid": true,
+        "errors": []
+      },
+      {
+        "case": "Harbor riêng tư (pushAuth basic), cổng khác 443",
+        "valid": true,
+        "errors": []
+      }
+    ],
+    "allValid": true,
+    "brokenRejected": true
+  }
+}

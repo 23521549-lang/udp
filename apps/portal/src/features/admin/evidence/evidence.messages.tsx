@@ -202,6 +202,36 @@ export const evidenceMessages = defineMessages({
         proves:
           "Khoá mà adapter đặt vào values của chart có tồn tại trong chart đó không. Helm bỏ qua khoá lạ trong im lặng, nên lệch khoá là một cấu hình không có tác dụng.",
       },
+      "cluster-m0": {
+        title: "Nền cụm đo kind và Calico",
+        proves:
+          "Cụm kind với Calico và metrics-server dựng được trên CI, Prometheus của domain Monitoring scrape được workload mẫu, tín hiệu node của bảng điều khiển nền tảng hết trạng thái không khả dụng.",
+      },
+      "cluster-m1": {
+        title: "RED của Portal khớp Prometheus thật trên cụm",
+        proves:
+          "Chuỗi RED mà Portal đọc qua proxy của API server khớp từng điểm với PromQL viết tay trên cùng cụm, khoảng trống hiện là null thay vì 0, và Grafana mở được qua đúng lệnh port-forward mà Portal đưa ra.",
+      },
+      "cluster-m2": {
+        title: "Tạo rollout thật trên cụm có Prometheus",
+        proves:
+          "Probe hai pha qua Prometheus thật của domain Monitoring, rollout tạo được và lên IN_PROGRESS với trọng số đúng, rollback khôi phục trọng số và kết thúc phiên ở trạng thái FAILED.",
+      },
+      "cluster-m3": {
+        title: "Mất mạng thật trong cụm vẫn giữ giá trị cuối",
+        proves:
+          "Provider trong pod vẫn đánh giá đúng giá trị cuối suốt 300 giây ngắt mạng bằng NetworkPolicy và 300 giây Service 2 bị scale về 0, thời gian stale nằm trong cửa sổ đã đăng ký và đánh giá hội tụ sau khi mạng thông lại.",
+      },
+      "cluster-m4": {
+        title: "Nền Kyverno trên cụm có registry thật",
+        proves:
+          "Pod ở namespace environment kéo được image từ registry TLS của cụm và digest khớp registry, admission controller của Kyverno sẵn sàng với policy chữ ký image đúng trường, và pod thăm dò mang image chưa ký sinh vi phạm trong PolicyReport.",
+      },
+      "cluster-m5": {
+        title: "Chữ ký image kiểm lúc tạo pod trên cụm thật",
+        proves:
+          "Kyverno xác minh được chữ ký cosign không Rekor của UDP lúc tạo pod: image đã ký không vi phạm, image chưa ký sinh đúng một vi phạm kể cả ở initContainers và ephemeral container, image của project khác không bị bắt oan, spec của Deployment không đổi, và bỏ Secret ở namespace Kyverno thì chữ ký không kéo được.",
+      },
     } satisfies Record<ExperimentId, ExperimentText>,
     charts: {
       e1: {
@@ -499,6 +529,36 @@ export const evidenceMessages = defineMessages({
         title: "Adapter values keys against the real chart",
         proves:
           "Whether the keys an adapter sets in a chart's values exist in that chart. Helm ignores unknown keys silently, so a mismatched key is configuration with no effect.",
+      },
+      "cluster-m0": {
+        title: "Kind and Calico measurement cluster foundation",
+        proves:
+          "The kind cluster with Calico and metrics-server builds on CI, the Monitoring domain Prometheus scrapes the sample workload, and the platform dashboard node signal leaves the unavailable state.",
+      },
+      "cluster-m1": {
+        title: "Portal RED matches real Prometheus on the cluster",
+        proves:
+          "The RED series Portal reads through the API server proxy matches hand-written PromQL point by point on the same cluster, gaps render as null instead of 0, and Grafana opens through the exact port-forward command Portal prints.",
+      },
+      "cluster-m2": {
+        title: "Real rollout creation on the cluster with Prometheus",
+        proves:
+          "The two-phase probe passes against the Monitoring domain Prometheus, the rollout is created and reaches IN_PROGRESS with the right weights, and rollback restores the weights and ends the session FAILED.",
+      },
+      "cluster-m3": {
+        title: "Real network loss in the cluster keeps the last value",
+        proves:
+          "The in-pod provider keeps evaluating the last value through 300 seconds of NetworkPolicy egress loss and 300 seconds with Service 2 scaled to zero, stale stays inside the registered window, and evaluation converges once the network returns.",
+      },
+      "cluster-m4": {
+        title: "Kyverno foundation on a cluster with a real registry",
+        proves:
+          "A pod in an environment namespace pulls the image from the cluster TLS registry with a digest matching the registry, the Kyverno admission controller is ready with the image-signature policy carrying the right fields, and a probe pod with an unsigned image produces a PolicyReport violation.",
+      },
+      "cluster-m5": {
+        title: "Image signatures verified at pod creation on a real cluster",
+        proves:
+          "Kyverno verifies UDP cosign signatures without Rekor at pod creation: a signed image produces no violation, an unsigned image produces exactly one violation including in initContainers and ephemeral containers, another project image is not falsely flagged, the Deployment spec stays unchanged, and removing the Secret in the Kyverno namespace makes the signature unreachable.",
       },
     },
     charts: {

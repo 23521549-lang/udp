@@ -26,6 +26,16 @@ import { imageValidatingPolicy } from "./image-policy.js";
  *
  * `provides` **giữ** `policy.admission@1.0.0`: bump version capability sẽ làm mọi consumer khai `^1` vỡ 422 ngay
  * trong `validateAndOrder`, trước khi chạm cụm — đổi chart không phải đổi hợp đồng capability.
+ *
+ * **[Plan #61 61d-3c, chương trình cụm Mảnh 5] Bản 2.1.0 — chart 3.9.2 (Kyverno 1.19.2), sửa hai khoảng trống đo
+ * được trên cụm thật.** Lượt đo Mảnh 5 vòng 1 trên 1.19.1: chữ ký cosign hợp lệ nhưng CT-1 trượt vì Kyverno đọc
+ * annotation `dev.udp.project` từ `sig.Annotations()` trong khi cosign v3 đặt annotation ở subject của DSSE trong
+ * bundle — 1.19.2 vá đúng đường này ("verify annotations properly for cosign v2 and v3", #17794) kèm ba advisory
+ * image-verification. Cùng lượt đo lộ khoảng trống RBAC: policy khớp `pods/ephemeralcontainers` nhưng SA quét nền
+ * không có get/list/watch trên subresource đó nên `RBACPermissionsGranted=False` và vi phạm ephemeral không vào
+ * PolicyReport — 2.1.0 cấp đúng ba động từ đọc đó cho background + reports controller qua
+ * `rbac.clusterRole.extraResources`. `upgradesFrom` mang đủ 2.0.0 (chart 3.9.1, giá trị đông cứng của bản cũ) theo
+ * cổng F3; hạ về 2.0.0 là quay lại đúng hành vi đã đo vòng 1, kể cả hai khoảng trống trên.
  */
 
 export const kyvernoConfigSchema = z
@@ -62,7 +72,7 @@ const exempt = (ctx: ReadOnlyAdapterContext): string[] => [
   BUILD_NAMESPACE,
 ];
 
-/** Giá trị của release engine — chung cho cả hai version, chỉ toạ độ chart đổi */
+/** Giá trị engine của 1.0.0 và 2.0.0 — đông cứng trong `upgradesFrom`, không sửa tại chỗ */
 const engineValues = (
   config: unknown,
   ctx: ReadOnlyAdapterContext,
@@ -88,9 +98,33 @@ const engineValues = (
   };
 };
 
-const POLICIES_RELEASE = "udp-kyverno-policies";
+/**
+ * [2.1.0] Quyền quét nền trên subresource ephemeral: policy khớp `pods/ephemeralcontainers`
+ * (`image-policy.ts`) nhưng ClusterRole `view` mà chart gắn cho SA nền không chứa subresource đó,
+ * nên Kyverno báo `RBACPermissionsGranted=False` và vi phạm từ `kubectl debug` không bao giờ vào
+ * PolicyReport (đo thật Mảnh 5 vòng 1). Chỉ ba động từ đọc — quét nền không cần ghi.
+ */
+const ephemeralScanRule = {
+  apiGroups: [""],
+  resources: ["pods/ephemeralcontainers"],
+  verbs: ["get", "list", "watch"],
+};
 
-/** Giá trị của release policies ở họ `ValidatingPolicy` — chung cho 2.0.0 và 2.0.1, chỉ toạ độ chart đổi */
+/** Giá trị engine của 2.1.0: giá trị cũ cộng quyền quét ephemeral cho background + reports controller */
+const engineValues210 = (
+  config: unknown,
+  ctx: ReadOnlyAdapterContext,
+): Record<string, unknown> => ({
+  ...engineValues(config, ctx),
+  backgroundController: {
+    rbac: { clusterRole: { extraResources: [ephemeralScanRule] } },
+  },
+  reportsController: {
+    rbac: { clusterRole: { extraResources: [ephemeralScanRule] } },
+  },
+});
+
+/** Giá trị release policies của 2.0.0, 2.0.1 và 2.1.0 — chỉ toạ độ chart đổi, định nghĩa giữ nguyên */
 const policiesValues = (
   config: unknown,
   ctx: ReadOnlyAdapterContext,
@@ -102,7 +136,7 @@ const policiesValues = (
     policyType: "ValidatingPolicy",
     /**
      * [61d-3b] Policy chữ ký image của project (AC-12) — danh sách RỖNG khi project chưa có khoá ký hay chưa
-     * có binding `registry.oci`. `customPolicies` là đường mà chart 3.9.1 nhận policy tự viết
+     * có binding `registry.oci`. `customPolicies` là đường mà chart 3.9.2 nhận policy tự viết
      * (`templates/other/custom-policies.yaml`); `image-policy.ts` nói vì sao policy đi đường này chứ không
      * bằng một lời ghi CR của `udp-tooling`.
      */
@@ -121,13 +155,28 @@ const policiesValues = (
   };
 };
 
+const POLICIES_RELEASE = "udp-kyverno-policies";
+
 const adapter: DomainAdapter = createHelmBasedAdapter({
   domainType: "POLICY",
   toolId: "kyverno",
-  version: "2.0.1",
+  version: "2.1.0",
   upgradesFrom: [
     {
-      /** Bản 2.0.0 — chart 3.9.1 (02/12/2026: 3.9.1 ⇒ 3.9.2, giá trị không đổi) */
+      /** Bản 2.0.1 trên main — chart 3.9.2 nhưng giá trị engine cũ (chưa có quyền quét ephemeral của 2.1.0) */
+      version: "2.0.1",
+      chart: { name: "kyverno", version: "3.9.2", repo: REPO },
+      values: engineValues,
+      companions: [
+        {
+          releaseName: POLICIES_RELEASE,
+          chart: { name: "kyverno-policies", version: "3.9.2", repo: REPO },
+          values: policiesValues,
+        },
+      ],
+    },
+    {
+      /** Bản 2.0.0 — chart 3.9.1, giá trị engine cũ */
       version: "2.0.0",
       chart: { name: "kyverno", version: "3.9.1", repo: REPO },
       values: engineValues,
@@ -173,7 +222,7 @@ const adapter: DomainAdapter = createHelmBasedAdapter({
   quotaDimensions: [],
   ignoredKeyPrefixes: ["kubectl.kubernetes.io/", "helm.sh/"],
 
-  values: engineValues,
+  values: engineValues210,
   companions: [
     {
       releaseName: POLICIES_RELEASE,

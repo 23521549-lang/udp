@@ -350,16 +350,24 @@ có địa chỉ.
 
 ## I34-cluster — mất mạng trong cluster thật
 
-- **Vì sao nợ:** lần đo `raw/I34-*.json` dùng proxy TCP cục bộ (hố đen giữ kết nối
-  nửa mở) và dừng tiến trình Service 2 — đủ cho fail-static và hội tụ; mất mạng thật
-  (NetworkPolicy chặn egress của pod) cần cluster.
-- **Tiền đề:** cluster có Service 2 và một pod chạy harness.
-- **Lệnh:** harness `i34 --outage 300`, host trỏ qua Service trong cluster, ngắt bằng
-  NetworkPolicy.
+- **Vì sao VẪN nợ:** không còn — đã đo trên cụm kind thật (Calico, NetworkPolicy có
+  hiệu lực thật) và **ĐẠT** cả hai pha (số dưới đây).
+- **Đã đo (03/12/2026, job CI `cluster-metrics` bước cổng mảnh 3;
+  `raw/cluster-m3-20261203-1327.json`):** pha 1 — NetworkPolicy chặn egress của pod
+  provider trong 300 s: 5 990 lần đánh giá trong lúc ngắt, **0 sai/lỗi**, STALE ở
+  114,8 s, hội tụ 3,1 s sau khi khôi phục (ngưỡng 80 s). Pha 2 — Service 2 chết
+  (scale về 0) trong 300 s: 6 100 lần đánh giá, **0 sai/lỗi**, STALE ở 119,2 s, hội
+  tụ 9,8 s. `pass = true` cả hai pha; probe xác nhận việc cắt và việc khôi phục là
+  thật ở cả hai pha.
+- **Tiền đề:** cụm kind một node có Calico, Service 2 và pod provider trong cụm.
+- **Lệnh:** job CI `cluster-metrics`, bước cổng mảnh 3 (harness I34 cluster-mode,
+  ngắt 300 s bằng NetworkPolicy và bằng scale Service 2 về 0).
 - **Đạt:** `pass = true` ở cả hai pha. **Không đạt:** bất kỳ lần đánh giá sai/lỗi
   trong lúc ngắt, hoặc không hội tụ trong ngưỡng.
-- **Tài nguyên:** cluster nhỏ (1 node).
-- **Ảnh hưởng tới kết luận:** bất biến **I34** ở hình học thật. Bản đã đo dùng hố đen mạng và một lần Service 2 chết trên cùng một máy; mất mạng trong cluster thật có thêm DNS và kube-proxy.
+- **Tài nguyên:** runner CI (kind một node).
+- **Ảnh hưởng tới kết luận:** bất biến **I34** nay đứng ở hình học thật — mất mạng
+  trong cluster có thêm DNS và kube-proxy so với bản hố đen cục bộ, và cả hai pha
+  vẫn 0 lần đánh giá sai.
 
 ## stale-perf — p95 của `/flags/stale` và `/flags?include=stats` ở 864 000 hàng
 
@@ -775,8 +783,8 @@ adapter.
   (bullet "Đã đo" dưới đây). Phần chưa đo: hình dạng lỗi thật của API server khi
   `watch` hết hạn (410 Gone) và khi bị giới hạn (429 kèm `Retry-After`) — không có
   consumer `watch` trong mã sản phẩm và không ép được 429 trên một node; `egressTransport`
-  của Service 1 chặn loopback nên không tới được kind hay envtest; `proxyService` chỉ
-  đo được chiều âm (403), chưa đo truy vấn thật qua proxy tới Prometheus trong cluster.
+  của Service 1 chặn loopback nên không tới được kind hay envtest. Phần
+  `proxyService` đã đo xong cả hai chiều (bullet dưới đây).
 - **Đã đo (23/10/2026, envtest `kube-apiserver` 1.35.0 ở máy; kind `kindest/node:v1.35.0`, run 46483006363):** `test:real`
   (`cluster-access.real.test.ts`, Plan #68) áp `bootstrapManifests` hai lần bằng
   `adminTokenSource` — lần hai không đổi `spec`/`rules` của đối tượng nào (so nội dung,
@@ -786,6 +794,12 @@ adapter.
   NetworkPolicy của namespace env — pod cùng env tới được, pod env khác thì không
   (phép kẹp); `proxyService` tới Service `prometheus` ở namespace `udp` bị API server
   trả 403 vì `traffic` chỉ có `services/proxy` trong `udp-system`.
+- **Đã đo thêm (03/12/2026, job CI `cluster-metrics` bước cổng mảnh 1;
+  `raw/cluster-m1-20261203-0625.json`):** truy vấn thật qua `proxyService` tới
+  Prometheus trong `udp-system` trả **200** kèm dữ liệu thật của workload, và cùng
+  đường đó ra ngoài `udp-system` bị **403** (phép kẹp hai chiều, verdict
+  `proxyServiceReal: true`). Phần thu hồi token rồi dựng lại truy cập của mở rộng
+  Plan #39 dưới đây **chưa** đo trong lượt này và vẫn nằm trong mục này.
 - **Tiền đề:** `kind` hoặc `k3d` một node (~3 GiB RAM) + Docker.
 - **Lệnh:** `pnpm --filter @udp/core-backend test:real` (`vitest.real.config.ts`,
   `services/core-backend/tests/real/cluster-access.real.test.ts`). Máy dev chạy
@@ -1342,22 +1356,30 @@ chạy được, và mỗi màn hình bị hoãn nằm ở đây kèm điều ki
 
 ## monitoring-real-cluster — chuỗi RED và tín hiệu nền tảng trên cụm thật
 
-- **Vì sao nợ:** [Plan #53] `GET /projects/:id/metrics/red` đọc chuỗi thời gian qua binding `metrics.query`
-  (Prometheus trong cụm qua proxy của API server, cùng đường với gate canary §7.4). Máy dev không có cụm, nên
-  `series` của Prometheus được kiểm bằng fetch giả (đúng khuôn `query_range`, đúng bước), route và Portal chạy
-  trên provider giả và mẫu golden. Chưa có lượt nào đọc số từ một Prometheus thật với workload xuất metric thật.
-  Tín hiệu nền tảng (`GET /admin/platform`) có E2E trên kind và k3s của job `vm`, nhưng ở kind không có
-  metrics-server nên node là `unavailable`.
-- **Tiền đề:** một cụm có Prometheus (domain Monitoring `prometheus-grafana` hay `victoria-metrics` đã triển
-  khai), một workload deploy qua UDP có middleware §7.4 xuất `http_requests_total` và histogram độ trễ, có tải.
-- **Lệnh:** mở Portal, trang Giám sát của env đó, khoảng 1 giờ; song song chạy PromQL của §7.4 bằng tay qua
-  `kubectl port-forward` (lệnh mà thẻ "Mở Grafana" in ra) và so từng điểm.
+- **Vì sao VẪN nợ:** không còn — đã đo trên cụm kind thật với Prometheus của domain
+  Monitoring và workload §7.4 có tải, **ĐẠT** (số dưới đây).
+- **Đã đo (03/12/2026, job CI `cluster-metrics` bước cổng mảnh 1;
+  `raw/cluster-m1-20261203-0625.json`):** verdict `pointMatch`, `trafficTruth`,
+  `gapIsNull`, `grafanaPortForward`, `proxyServiceReal` đều true. Ba chuỗi RED
+  (`requestRate`, `errorRatio`, `latencyP99Ms`) khớp PromQL tay **61/61 điểm** mỗi
+  chuỗi, `maxAbsDiff` 0, 0 điểm lệch bước, 0 điểm không giải thích được; điểm không
+  có dữ liệu là `null` (đường đứt), không phải 0. Lệnh port-forward mở đúng Grafana
+  11.2.1 (health `database: ok`); `up` của workload bằng 1 lúc truy vấn. Cụm đo có
+  metrics-server nên tín hiệu node đọc được (cổng mảnh 0, `raw/cluster-m0-20261203-0308.json`),
+  không còn `unavailable` vì thiếu metrics-server như ở kind cũ.
+- **Tiền đề:** cụm kind một node có Calico + metrics-server, domain Monitoring
+  `prometheus-grafana` đã triển khai, một workload deploy qua UDP có middleware §7.4
+  và tải thật.
+- **Lệnh:** job CI `cluster-metrics`, bước cổng mảnh 1 (đọc RED qua đường sản phẩm,
+  chạy PromQL §7.4 bằng tay song song và so từng điểm; mở Grafana bằng đúng lệnh
+  port-forward mà thẻ "Mở Grafana" in ra).
 - **Đạt:** ba biểu đồ của mỗi workload khớp PromQL tay (sai khác ≤ một bước); điểm không có dữ liệu là đường
   đứt, không phải 0; lệnh port-forward mở đúng Grafana. **Không đạt:** chuỗi rỗng khi PromQL tay có số (nhãn
   lệch §7.4), hay bước lệch làm điểm dịch.
-- **Tài nguyên:** cụm có Prometheus (~2,5 GiB) và một workload có tải — cùng tiền đề với `portal-rollout-create`.
-- **Ảnh hưởng tới kết luận:** câu "Portal cho thấy thứ đang chạy" (Plan #53 QĐ-4) mới được chứng minh ở mức
-  hợp đồng và provider giả, chưa ở mức số đo thật.
+- **Tài nguyên:** runner CI (kind một node + Prometheus + workload có tải).
+- **Ảnh hưởng tới kết luận:** câu "Portal cho thấy thứ đang chạy" (Plan #53 QĐ-4) nay
+  có số đo thật: chuỗi RED đọc từ Prometheus thật khớp PromQL tay từng điểm. Phần
+  SaaS của cùng câu nằm ở `monitoring-saas-real`.
 
 ## monitoring-saas-real — chuỗi thời gian của Datadog, New Relic, Dynatrace thật
 
@@ -1430,18 +1452,25 @@ Local` (rate limit theo IP), workflow `Deploy` qua SSH thật kèm kéo image GH
 
 ## portal-rollout-create — tạo rollout khi project chưa có cluster và Prometheus
 
-- **Vì sao nợ:** `POST /rollouts/probe` cần một workload thật xuất metric HTTP; không có
-  cluster thì nó trả 422 `METRICS_NOT_AVAILABLE` hoặc 503. Tiền đề của Plan #25 là project
-  trỏ vào một cluster và một Prometheus có sẵn; nếu tiền đề đó không giữ được thì phần tạo
-  rollout chỉ chứng minh được bằng `msw`.
-- **Tiền đề:** một cluster và một Prometheus có sẵn (bring-your-own), hoặc bật domain
-  Monitoring từ Portal (chọn được từ Plan #27) rồi TRIỂN KHAI nó (trang Hạ tầng, Plan #28)
-  — việc đó cần cluster thật (`I32-cluster`).
-- **Lệnh:** test tích hợp tạo rollout với Prometheus thật.
+- **Vì sao VẪN nợ:** không còn — đã đo trên cụm kind thật với Prometheus của domain
+  Monitoring, **ĐẠT** 7/7 (số dưới đây).
+- **Đã đo (03/12/2026, job CI `cluster-metrics` bước cổng mảnh 2;
+  `raw/cluster-m2-20261203-0741.json`):** verdict `probePhase1`, `probeNegative`,
+  `create201`, `labelGate`, `inProgress`, `weightsApplied`, `rollbackRestored` đều
+  true. Probe pha 1 thấy chuỗi thật (`hasSeries: true`, scrape interval 15,8 s đo từ
+  workload, cửa sổ metric tối thiểu 64 s); probe âm tính đúng khi chưa có tải
+  (`hasSeries: false`). Tạo rollout trả 201; lưu lượng mang nhãn `ff` thấy sau 30,5 s;
+  rollout lên `IN_PROGRESS` sau 54,5 s ở 20% với trọng số áp đúng 20 000/80 000;
+  rollback trả trọng số về 0/100 000 và gỡ tracked.
+- **Tiền đề:** cụm kind một node có Calico + metrics-server, domain Monitoring đã
+  triển khai, một workload có tải xuất metric §7.4.
+- **Lệnh:** job CI `cluster-metrics`, bước cổng mảnh 2 (probe hai pha → tạo rollout →
+  chờ `IN_PROGRESS` → rollback, trên Prometheus thật).
 - **Đạt:** probe hai pha qua được, rollout lên `IN_PROGRESS`. **Không đạt:** probe luôn
   rỗng ⇒ banner phải nói thật, KHÔNG link tới màn hình đã hoãn.
-- **Tài nguyên:** cluster + Prometheus (~2,5 GiB).
-- **Ảnh hưởng tới kết luận:** nửa "tạo" của luồng 5; nửa "canh và can thiệp" thì không nợ.
+- **Tài nguyên:** runner CI (kind một node + Prometheus).
+- **Ảnh hưởng tới kết luận:** nửa "tạo" của luồng 5 nay chứng minh trên Prometheus
+  thật, không chỉ bằng `msw`; nửa "canh và can thiệp" thì không nợ.
 
 > **Đã trả (26/09/2026, Plan #41):** `portal-sse` — `GET /projects/:id/stream` (cookie phiên,
 > VIEWER) phát `flag_changed` `{ environmentId, configVersion }` khi `config_version` của một
@@ -1667,49 +1696,53 @@ Local` (rate limit theo IP), workflow `Deploy` qua SSH thật kèm kéo image GH
 
 ## kyverno-admission-real — chữ ký image kiểm lúc tạo pod, trên một cụm có registry thật
 
-- **Vì sao nợ:** Plan #61 61d-3b đo được mọi thứ đo được **không cần cụm**: hình policy kiểm theo **chính CRD**
-  của Kyverno v1.19.1 (`pnpm --filter @udp/core-backend measure:kyverno-crd` — tải file CRD của tag, dựng bộ kiểm
-  từ `openAPIV3Schema` của version lưu trữ `v1beta1`, 3/3 ca hợp lệ, và một **kiểm ngược** chứng minh bộ kiểm từ
-  chối được policy sai), cộng 9 ô tất định khẳng định từng trường của policy và 4 ô khẳng định đường đi của nó
-  (`customPolicies` của release `kyverno-policies`, rỗng khi project chưa ký, không rơi vào release engine, và mất
-  đi khi hạ về 1.0.0). Chưa đo: **hành vi lúc chạy**. Bốn thứ chỉ một cụm có registry chứng minh được: (a) Kyverno
-  xác minh được chữ ký cosign do khoá KMS của UDP tạo khi `ctlog.insecureIgnoreTlog` và `insecureIgnoreSCT` bật —
-  đây là CT-1, và nó chỉ được suy ra từ việc `SIGNING_CONFIG_JSON` không khai Rekor; (b) `credentials.secrets`
-  đọc được `udp-registry-pull` ở namespace của Kyverno và kéo được chữ ký từ một registry riêng tư — CT-2; (c)
-  pod mang image **chưa ký** sinh đúng một vi phạm trong `PolicyReport` còn pod mang image **đã ký** thì không,
-  kể cả khi image chưa ký nằm ở `initContainers` hay vào bằng `kubectl debug`; (d) `mutateDigest: false` thật sự
-  giữ `spec` của Deployment không đổi (ô này là lý do `Audit` cũng có thể gây trôi nếu khai sai).
-- **Tiền đề:** một cụm Kubernetes có **registry mà cả kubelet lẫn pod Kyverno gọi được bằng CÙNG một chuỗi
-  image** — đây là phần hạ tầng còn thiếu. Cụm kind của UDP cố ý không có registry (`kind load`, "chi phí 0, không
-  registry" — Plan #49), và chỗ friction đã biết của kind là `localhost:5001` chỉ đúng với node còn pod Kyverno
-  phân giải `localhost` trong netns của chính nó. Công thức: tạo một container registry trên mạng docker của kind
-  (`docker run -d --name kind-registry --net kind registry:2`), khai `containerdConfigPatches` trong
-  `deploy/kind/cluster.yaml` map `kind-registry:5000` về chính nó, và dùng **cùng** chuỗi `kind-registry:5000/...`
-  ở cả lệnh đẩy lẫn `image` của pod — như vậy kubelet và Kyverno phân giải cùng một tên. Cộng: một khoá ký (khoá
-  tệp là đủ, như job `signing-e2e`) và Kyverno 1.19.1 cài bằng Helm thật.
-- **Lệnh:** `pnpm --filter @udp/deploy e2e -- kyverno-admission` (tệp CHƯA CÓ; nó cài Kyverno + policy sinh từ
-  `imageValidatingPolicy`, đẩy hai image — một đã ký một chưa — rồi đọc `PolicyReport`).
+- **Vì sao VẪN nợ:** không còn — hành vi lúc chạy đã đo trên cụm kind có registry
+  thật và **ĐẠT** đủ sáu ô + CT-2, trên Kyverno 1.19.2 (số dưới đây). Trước đó Plan
+  #61 61d-3b mới đo được hình policy theo CRD thật, chưa đo hành vi lúc chạy.
+- **Đã đo (06/12/2026, job CI `cluster-kyverno`, run 47595645814;
+  `raw/cluster-m5-20261206-0205.json`):** cụm kind + registry zot TLS trên mạng kind
+  (cùng chuỗi `kind-registry:5000/...` cho kubelet và Kyverno), Kyverno 1.19.2
+  (chart 3.9.2) cài bằng Helm thật, policy sinh từ `imageValidatingPolicy`, khoá ký
+  tệp. Ô 1 (CT-1): image đã ký bằng cosign bundle (`referrers: 1`,
+  `cosignVerify: true`) ⇒ `PolicyReport` có **pass thật**, 0 vi phạm — Kyverno
+  1.19.2 đọc đúng annotation `dev.udp.project` trong bundle DSSE. Ô 2: image chưa ký
+  ⇒ đúng 1 vi phạm `containers`. Ô 3: image chưa ký ở `initContainers` ⇒ 1 vi phạm.
+  Ô 4: ephemeral container chưa ký qua `kubectl debug` ⇒ 1 vi phạm
+  `ephemeralContainers`. Ô 5: image của project khác ⇒ pass, không bắt oan. Ô 6:
+  `spec` của Deployment không đổi sau khi pod được nhận (`mutateDigest` giữ nguyên;
+  vi phạm duy nhất là đường digest của chính sách). CT-2: bỏ Secret
+  `udp-registry-pull` ở namespace của Kyverno ⇒ kết quả `error` 401 (bằng chứng chịu
+  lực: không kéo được chữ ký thì không có pass giả) trong khi pod vẫn Running ở chế
+  độ Audit; khôi phục Secret ⇒ sau 30,2 s số error-401 về 0 và pass thật xuất hiện —
+  đánh giá lại thật, không phải 0-fail bền. Vòng 1 trên Kyverno 1.19.1 không đạt
+  CT-1 vì bản đó đọc sai annotation trong bundle cosign DSSE; bản vá upstream #17794
+  trong 1.19.2 sửa đúng đường này, và vòng 2 chạy lại toàn lưới trên 1.19.2.
+- **Tiền đề:** cụm kind một node + registry zot TLS trên mạng docker của kind
+  (`containerdConfigPatches` map `kind-registry:5000`), Kyverno 1.19.2 cài bằng Helm
+  thật, một khoá ký tệp.
+- **Lệnh:** `pnpm --filter @udp/deploy e2e -- kyverno-admission` (job CI
+  `cluster-kyverno`: cài Kyverno + policy, đẩy image đã ký/chưa ký/project khác, đọc
+  `PolicyReport`, chạy CT-2 hai pha).
 - **Đạt:** pod image đã ký ⇒ không vi phạm; pod image chưa ký ⇒ đúng một vi phạm mang tên
   `udp-require-signed-images`; image chưa ký ở `initContainers` ⇒ vi phạm; `kubectl debug` thêm ephemeral
   container chưa ký ⇒ vi phạm; image của **project khác** trên cùng registry ⇒ **không** vi phạm (không bắt oan);
-  `spec` của Deployment không đổi sau khi pod được nhận. Đạt đủ sáu ô ⇒ `validationActions` thành cấu hình của
-  project (mặc định vẫn `Audit`), và dòng §16 tương ứng được đóng. **Không đạt:** Kyverno báo không xác minh được
+  `spec` của Deployment không đổi sau khi pod được nhận; CT-2 hai pha như trên. **Không đạt:** Kyverno báo không xác minh được
   chữ ký ⇒ **đọc thông báo rồi sửa policy**, tuyệt đối không nới `validationConfigurations.required`; Kyverno
   không kéo được chữ ký ⇒ kiểm bản `udp-registry-pull` ở namespace của Kyverno trước khi nghi ngờ phần còn lại;
   `spec` của Deployment đổi ⇒ `mutateDigest` chưa có hiệu lực, đó là một lỗi chặn đường, phải sửa trước mọi thứ.
-- **Tài nguyên:** máy có đủ RAM cho kind + 6 image của UDP + Kyverno + một registry — **máy đo hiện tại
-  (7,7 GiB, thường trống 0,4–1,5 GiB) không chạy nổi**, nên món nợ này là nợ về **máy**, không về tiền. Trên CI
-  (runner 7 GiB nhưng không chạy IDE) thì vừa, và đó là chỗ nên chạy.
+- **Tài nguyên:** runner CI (kind một node + zot + Kyverno).
 - **Ai đọc tín hiệu, và UDP CHƯA đọc nó:** vi phạm của chế độ `Audit` nằm trong `PolicyReport` của cụm, và UDP
   **không** đọc đối tượng đó — `udp-tooling` không có quyền nào trên `wgpolicyk8s.io`, và cấp thêm thì lại là một
-  lượt bootstrap lại mọi cụm (cùng lý lẽ với nhóm `policies.kyverno.io`). Nên trong đợt này tín hiệu đọc bằng
+  lượt bootstrap lại mọi cụm (cùng lý lẽ với nhóm `policies.kyverno.io`). Nên tín hiệu vẫn đọc bằng
   `kubectl get policyreport -A` chứ không hiện trên Portal. Nói rõ ở đây để câu "chế độ hỏng xấu nhất là báo cáo
   sai, và nó quan sát được" không bị đọc thành "Portal hiện báo cáo đó".
-- **Ảnh hưởng tới kết luận:** AC-12 hiện đạt **một nửa**: policy sinh ra đúng hình theo CRD thật và đi vào cụm
-  bằng một đường đã kiểm, nhưng việc nó **thật sự xác minh được chữ ký** chưa chạy một lần nào. Vì vậy câu "UDP
-  kiểm chữ ký lúc tạo pod" phải đọc là: lớp admission đã có và ở chế độ **quan sát**, và bảo đảm chặn image chưa
-  ký vẫn do cổng deploy của 61d-1 giữ. `Deny` nằm sau món nợ này — ship `Deny` trước khi đo là đặt một điểm chết
-  vào cụm của khách, đúng cái AC-12 cấm.
+- **Ảnh hưởng tới kết luận:** AC-12 nay đủ cả hai nửa: policy sinh ra đúng hình theo
+  CRD thật **và** hành vi lúc chạy đã đo — Kyverno xác minh được chữ ký cosign của
+  UDP, bắt đúng image chưa ký ở cả `containers`, `initContainers` và ephemeral
+  container, không bắt oan project khác, và không làm trôi `spec`. `Deny` không còn
+  bị chặn bởi thiếu phép đo; bước còn lại là đưa `validationActions` thành cấu hình
+  của project (mặc định vẫn `Audit`) — việc sản phẩm đó đi theo đề xuất riêng, và
+  dòng §16 tương ứng đã cập nhật theo kết quả đo này.
 
 ## sdk-publish-real — hai gói SDK thật sự nằm trên npm và PyPI, và Golden Path cài được từ registry
 

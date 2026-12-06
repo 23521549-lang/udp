@@ -2,7 +2,11 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { createResultWriter } from "../src/results.js";
+import {
+  clusterRawEnvironment,
+  createResultWriter,
+  rawStamp,
+} from "../src/results.js";
 
 /**
  * Ghi kết quả từng phần: lượt đo dài bị giết giữa chừng vẫn còn raw các ô đã
@@ -50,5 +54,27 @@ describe("createResultWriter", () => {
     expect(final.complete).toBe(true);
     expect(final.data.cells).toEqual([{ n: 1 }, { n: 2 }, { n: 3 }]);
     expect(final.at).toBe(partial.at);
+  });
+});
+
+describe("raw họ cổng cụm CI", () => {
+  it("mốc tên tệp là HHmm theo UTC, khớp trường at của chính tệp", () => {
+    expect(rawStamp(new Date("2026-12-03T03:08:18.972Z"))).toBe(
+      "20261203-0308",
+    );
+    expect(rawStamp(new Date("2026-12-03T06:25:34.981Z"))).toBe(
+      "20261203-0625",
+    );
+  });
+
+  it("vỏ cụm đủ trường truy nguồn của họ thí nghiệm, cộng context của cụm đo", () => {
+    const env = clusterRawEnvironment("kind-calico", "kind-udp-calico");
+    expect(env.commit.length).toBeGreaterThanOrEqual(7);
+    expect(env.sourceDirty).toBeTypeOf("boolean");
+    expect(env.sourceDiffSha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(env.node).toBeTruthy();
+    expect(env.cpuCount).toBeGreaterThan(0);
+    expect(env.geometry).toBe("kind-calico");
+    expect(env.context).toBe("kind-udp-calico");
   });
 });

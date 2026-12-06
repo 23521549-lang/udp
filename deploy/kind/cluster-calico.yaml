@@ -1,0 +1,18 @@
+# Cụm kind-Calico của chương trình cụm kind + Prometheus thật — một node, cùng hai cổng ra máy như
+# cluster.yaml (Portal 8080, Service 2 3002), nhưng CNI là Calico thay kindnet để NetworkPolicy chặn
+# egress thật (I34-cluster). File RIÊNG: không sửa deploy/kind/cluster.yaml của job `kind` cũ.
+# podSubnet khớp IPPool mặc định của Calico (192.168.0.0/16, CALICO_IPV4POOL_CIDR trong manifest ghim).
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+networking:
+  disableDefaultCNI: true
+  podSubnet: 192.168.0.0/16
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - containerPort: 30080
+        hostPort: 8080
+        protocol: TCP
+      - containerPort: 30002
+        hostPort: 3002
+        protocol: TCP

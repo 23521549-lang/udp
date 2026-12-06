@@ -768,6 +768,95 @@ jobs:
         if: failure()
         run: pnpm --filter @udp/deploy diagnose
 
+  cluster-metrics:
+    # Chương trình cụm kind + Prometheus thật: cụm Calico riêng + metrics-server + stack UDP +
+    # Prometheus của domain Monitoring (kube-prometheus-stack ở udp-system) + workload §7.4.
+    # Mảnh 0 dựng nền (node ok, up = 1, chuỗi §7.4); mảnh 1 đo RED khớp PromQL tay qua
+    # proxyService thật; mảnh 2 tạo rollout FLAG_LEVEL qua probe hai pha tới IN_PROGRESS;
+    # mảnh 3 đo I34 mất mạng trong cluster thật (bước riêng sau mảnh 1+2 vì nó ngắt mạng
+    # và tắt Service 2). Job `kind` cũ giữ nguyên; cụm này tên riêng (udp-calico) và
+    # config riêng (cluster-calico.yaml).
+    name: cluster-metrics — cụm Calico, Prometheus domain, cổng mảnh 0+1+2+3
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: dọn đĩa runner
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: helm/kind-action@v1
+        with:
+          install_only: true
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.16.3
+      - name: dựng cụm đo Calico
+        timeout-minutes: 50
+        run: pnpm --filter @udp/deploy kind-up-calico
+      - name: cổng mảnh 0 — node ok, up = 1, chuỗi §7.4
+        timeout-minutes: 25
+        env:
+          UDP_E2E_KUBE_CONTEXT: kind-udp-calico
+        run: pnpm --filter @udp/deploy e2e:cluster
+      - name: kết quả mảnh 0
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cluster-m0-${{ github.run_id }}
+          path: docs/measurements/raw/cluster-m0-*.json
+          if-no-files-found: ignore
+          retention-days: 30
+      # Bộ đo mảnh 1 nạp Prisma client của Service 1 (redMetrics đọc database trong cụm qua
+      # port-forward) — sinh client trước, như job check.
+      - run: pnpm db:generate
+      - name: cổng mảnh 1+2 — RED khớp PromQL tay; rollout lên IN_PROGRESS qua probe hai pha
+        timeout-minutes: 45
+        run: bash deploy/kind/test-cluster.sh
+      - name: thu hồi quyền quản trị tạm của cổng mảnh 1+2
+        if: always()
+        run: bash deploy/kind/test-cluster.sh cleanup
+      - name: kết quả mảnh 1
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cluster-m1-${{ github.run_id }}
+          path: docs/measurements/raw/cluster-m1-*.json
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: kết quả mảnh 2
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cluster-m2-${{ github.run_id }}
+          path: docs/measurements/raw/cluster-m2-*.json
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: cổng mảnh 3 — I34 mất mạng trong cluster thật, hai pha ngắt 300 giây
+        timeout-minutes: 30
+        run: bash deploy/kind/test-cluster.sh i34
+      - name: thu hồi quyền quản trị tạm của cổng mảnh 3
+        if: always()
+        run: bash deploy/kind/test-cluster.sh cleanup
+      - name: kết quả mảnh 3
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cluster-m3-${{ github.run_id }}
+          path: docs/measurements/raw/cluster-m3-*.json
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: chẩn đoán cụm đo
+        if: failure()
+        run: |
+          kubectl --context kind-udp-calico get pods -A -o wide || true
+          kubectl --context kind-udp-calico get events -A --sort-by=.lastTimestamp || true
+          kubectl --context kind-udp-calico describe pods -n udp-system || true
+
   portal-e2e:
     # [portal-e2e] E2E trình duyệt THẬT của §13: dựng cụm kind bằng đúng `pnpm deploy:up` như job `kind`,
     # rồi Playwright lái Chromium vào Portal qua nginx của cụm đi ba luồng của sổ nợ `portal-e2e` — đăng nhập
@@ -810,6 +899,77 @@ jobs:
       - name: chẩn đoán cụm
         if: failure()
         run: pnpm --filter @udp/deploy diagnose
+
+  cluster-kyverno:
+    # Chương trình cụm kind + Prometheus thật, Mảnh 4 + 5 (Job 2): cụm kind riêng udp-kyverno +
+    # registry zot TLS trên mạng kind (cả kubelet lẫn pod Kyverno gọi cùng chuỗi
+    # kind-registry:5000/...) + Kyverno Helm thật với policy sinh từ adapter sản phẩm. Cổng M4:
+    # pod env kéo được image và digest khớp registry; admission Ready + webhook + policy đọc lại
+    # đúng trường; pod thăm dò image chưa ký sinh vi phạm trong PolicyReport. Cổng M5: ký image
+    # bằng đúng đường sản phẩm rồi chấm sáu ô của kyverno-admission-real kèm CT-2 (bỏ Secret ở
+    # namespace Kyverno thì chữ ký không kéo được). Mật khẩu registry và khoá cosign sinh trong
+    # runner cho lượt này, mask trong log.
+    name: cluster-kyverno — cụm registry TLS, Kyverno thật, cổng mảnh 4 + 5
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      E2E: pnpm --filter @udp/core-backend exec tsx scripts/signing-e2e.ts
+    steps:
+      # Context `runner` không dùng được trong env cấp job — thư mục lượt đi qua GITHUB_ENV như signing-e2e
+      - name: thư mục lượt đo Kyverno
+        run: |
+          echo "UDP_KYVERNO_DIR=$RUNNER_TEMP/udp-kyverno" >> "$GITHUB_ENV"
+          echo "UDP_TMP=$RUNNER_TEMP/udp-kyverno/keys" >> "$GITHUB_ENV"
+      - name: dọn đĩa runner
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: helm/kind-action@v1
+        with:
+          install_only: true
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.16.3
+      - name: công cụ ký (cosign) như pipeline tải, kiểm sha256
+        run: |
+          mkdir -p "$UDP_TMP"
+          $E2E tools > "$RUNNER_TEMP/tools.sh"
+          bash -eu "$RUNNER_TEMP/tools.sh"
+      - name: dựng cụm đo Kyverno
+        timeout-minutes: 30
+        run: UDP_KYVERNO_COSIGN="$UDP_TMP/cosign" pnpm --filter @udp/deploy kind-up-kyverno
+      - name: cổng mảnh 4 + 5 — registry TLS, policy, sáu ô chữ ký và CT-2
+        timeout-minutes: 40
+        run: pnpm --filter @udp/deploy e2e:kyverno
+      - name: kết quả mảnh 4
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cluster-m4-${{ github.run_id }}
+          path: docs/measurements/raw/cluster-m4-*.json
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: kết quả mảnh 5
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cluster-m5-${{ github.run_id }}
+          path: docs/measurements/raw/cluster-m5-*.json
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: chẩn đoán cụm Kyverno
+        if: failure()
+        run: |
+          kubectl --context kind-udp-kyverno get pods -A -o wide || true
+          kubectl --context kind-udp-kyverno get policyreport -A -o yaml || true
+          kubectl --context kind-udp-kyverno get imagevalidatingpolicy -o yaml || true
+          kubectl --context kind-udp-kyverno logs deployment/kyverno-admission-controller -n udp-system --tail=200 || true
+          docker logs kind-registry || true
 
   vm:
     # [Plan #52 QĐ-11] Diễn tập máy ảo công khai (Azure B2s_v2) trên runner: CHÍNH `bootstrap.sh` (k3s,
