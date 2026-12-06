@@ -10,12 +10,28 @@ import {
   type CloudContractEnv,
 } from "@udp/adapter-core/contract";
 import type { RunnerPhase } from "@udp/adapter-core/runner";
-import { SecretBuffer, type ResolvedCredential } from "@udp/adapter-core";
+import {
+  SecretBuffer,
+  type CloudAdapter,
+  type ResolvedCredential,
+} from "@udp/adapter-core";
 import {
   CLOUD_FIXTURE,
   createSimAdapter,
+  FIXTURE_STEPS,
   SimCloud,
+  type CloudControl,
+  type CloudFixture,
 } from "@udp/adapter-core/testing";
+import { createAwsAdapter } from "@udp/cloud-adapters/aws";
+import {
+  createMotoControl,
+  motoConfigFromEnv,
+  motoCredentialFromEnv,
+  MOTO_FIXTURE,
+  MOTO_FIXTURE_STEPS,
+  MOTO_REPRESENTATIVE_STEP,
+} from "@udp/cloud-adapters/testing";
 import { env } from "@udp/config";
 import type { PrismaClient } from "@udp/db";
 import { rebuildLedger } from "../../src/modules/provisioning/ledger-rebuild.js";
@@ -31,6 +47,7 @@ import {
   CHILD_FENCED,
   CHILD_GRACEFUL_EXIT,
   CHILD_PAUSED,
+  type ChildCloudSpec,
   type ChildRequest,
 } from "./child-protocol.js";
 
@@ -238,31 +255,127 @@ export interface Tier2Result {
   elapsedMs: number;
 }
 
-/** Một thư mục tạm cho state của cloud mô phỏng; mỗi ô một thư mục */
-export function freshCloud(): {
-  cloud: SimCloud;
-  path: string;
+/**
+ * [I31] Hai driver của lưới tầng 2 — cùng thân ô, khác cloud.
+ *
+ * `sim` (mặc định): SimCloud + adapter mô phỏng, hành vi cũ nguyên vẹn.
+ * `moto`: adapter AWS thật trên emulator Moto, `CloudControl` bằng SDK thật,
+ * bơm lỗi bằng middleware phía driver. Chọn bằng `UDP_CLOUD_DRIVER`; giá trị
+ * lạ là lỗi tường minh, không âm thầm về sim.
+ */
+export interface Tier2Cloud {
+  control: CloudControl;
+  adapter: CloudAdapter;
+  /** Credential tươi cho một lượt chạy (adapter thật đọc payload theo schema) */
+  credential: () => ResolvedCredential;
+  childCloud: ChildCloudSpec;
+  /** Chỉ sim: đường state file, cho nhóm 8 `.tmp` */
+  simPath?: string;
   dispose: () => void;
-} {
-  const dir = mkdtempSync(join(tmpdir(), "grid2-"));
-  const path = join(dir, "cloud.json");
-  return {
-    cloud: new SimCloud({ statePath: path }),
-    path,
-    dispose: () => rmSync(dir, { recursive: true, force: true }),
-  };
+}
+
+export interface Tier2Driver {
+  name: "sim" | "moto";
+  steps: readonly { name: string; kind: string }[];
+  representativeStep: string;
+  fixture: CloudFixture;
+  /** Trần tổng thời gian của meta-test (QĐ-23 cho sim; moto đăng ký theo số đo CI) */
+  timeCapMs: number;
+  /** Timeout một ô */
+  cellTimeoutMs: number;
+  fresh: () => Promise<Tier2Cloud>;
+}
+
+const simDriver: Tier2Driver = {
+  name: "sim",
+  steps: FIXTURE_STEPS,
+  representativeStep: "subnet-a",
+  fixture: CLOUD_FIXTURE,
+  timeCapMs: 480_000,
+  cellTimeoutMs: 120_000,
+  fresh: () => {
+    const dir = mkdtempSync(join(tmpdir(), "grid2-"));
+    const path = join(dir, "cloud.json");
+    const cloud = new SimCloud({ statePath: path });
+    return Promise.resolve({
+      control: cloud,
+      adapter: createSimAdapter({ cloud, lookupBy: "tag" }),
+      credential: gridCredential,
+      childCloud: { driver: "sim", statePath: path },
+      simPath: path,
+      dispose: () => rmSync(dir, { recursive: true, force: true }),
+    });
+  },
+};
+
+const motoDriver: Tier2Driver = {
+  name: "moto",
+  steps: MOTO_FIXTURE_STEPS,
+  representativeStep: MOTO_REPRESENTATIVE_STEP,
+  fixture: MOTO_FIXTURE,
+  /**
+   * Trần chốt từ hai số đo CI 04/12/2026: lượt verdict (run 47275001253) tổng
+   * thời gian lưới 192,7 s, lượt sau (run 47351340525) 369 s trên runner chậm
+   * hơn — trần = số đo lớn nhất × 1,5 ≈ 560 s (QĐ-23). Trần thời gian không
+   * phải ngưỡng verdict, nhưng meta-test vẫn đỏ khi vượt.
+   */
+  timeCapMs: 560_000,
+  cellTimeoutMs: 600_000,
+  fresh: async () => {
+    const config = motoConfigFromEnv(process.env);
+    const dir = mkdtempSync(join(tmpdir(), "grid2-moto-"));
+    const faultPath = join(dir, "faults.json");
+    const callsPath = join(dir, "calls.jsonl");
+    const control = createMotoControl({
+      ...config,
+      credential: motoCredentialFromEnv(process.env),
+      faultPath,
+      callsPath,
+      workerId: WORKER_PARENT,
+    });
+    await control.reset();
+    return {
+      control,
+      adapter: createAwsAdapter({
+        region: config.region,
+        clientsFor: control.clientsFor,
+        poll: {
+          waitReadyIntervalMs: 250,
+          deleteWaitIntervalMs: 250,
+          teardownPollIntervalMs: 250,
+        },
+      }),
+      credential: () => motoCredentialFromEnv(process.env),
+      childCloud: {
+        driver: "moto",
+        endpoint: config.endpoint,
+        region: config.region,
+        faultPath,
+        callsPath,
+      },
+      dispose: () => rmSync(dir, { recursive: true, force: true }),
+    };
+  },
+};
+
+export function resolveDriver(): Tier2Driver {
+  const name = process.env.UDP_CLOUD_DRIVER ?? "sim";
+  if (name === "sim") return simDriver;
+  if (name === "moto") return motoDriver;
+  throw new Error(`UDP_CLOUD_DRIVER lạ: ${name} (chỉ sim|moto)`);
 }
 
 export function envFor(
-  cloud: SimCloud,
+  cloud: Tier2Cloud,
+  fixture: CloudFixture,
   s1: PrismaClient,
   jobId: string,
 ): CloudContractEnv {
   return {
     driver: "child-process",
     ledger: () => createPrismaLedger({ prisma: s1, jobId }),
-    control: cloud,
-    fixture: CLOUD_FIXTURE,
+    control: cloud.control,
+    fixture,
   };
 }
 
@@ -292,8 +405,7 @@ export async function wipeRows(admin: PrismaClient): Promise<void> {
 export async function runKillCell(args: {
   ctx: Tier2Context;
   cell: Tier2Cell;
-  cloudPath: string;
-  cloud: SimCloud;
+  cloud: Tier2Cloud;
 }): Promise<Tier2Result> {
   const started = Date.now();
   const { ctx, cell } = args;
@@ -305,7 +417,7 @@ export async function runKillCell(args: {
     jobId: ctx.jobId,
     workerId: leaseChild.workerId,
     version: leaseChild.version,
-    cloudStatePath: args.cloudPath,
+    cloud: args.cloud.childCloud,
     applicationName,
     crashPhase: cell.phase,
     crashStep: cell.stepName,
@@ -331,8 +443,8 @@ export async function runKillCell(args: {
  */
 export async function runPerturbCell(args: {
   ctx: Tier2Context;
-  cloud: SimCloud;
-  perturb: (cloud: SimCloud) => Promise<void>;
+  cloud: Tier2Cloud;
+  perturb: (control: CloudControl) => Promise<void>;
   label: string;
 }): Promise<{ elapsedMs: number; attempts: number }> {
   const started = Date.now();
@@ -345,7 +457,7 @@ export async function runPerturbCell(args: {
       `${args.label}: lượt đầu chưa xong: ${JSON.stringify(first.statuses)}`,
     );
   }
-  await args.perturb(args.cloud);
+  await args.perturb(args.cloud.control);
   const second = await resumeUntilConverged({
     ctx: args.ctx,
     cloud: args.cloud,
@@ -368,7 +480,7 @@ export async function runPerturbCell(args: {
  */
 export async function runFenceCell(args: {
   ctx: Tier2Context;
-  cloudPath: string;
+  cloud: Tier2Cloud;
   phase: RunnerPhase;
   stepName: string;
 }): Promise<{ child: ChildOutcome; elapsedMs: number }> {
@@ -383,7 +495,7 @@ export async function runFenceCell(args: {
       jobId: ctx.jobId,
       workerId: leaseChild.workerId,
       version: leaseChild.version,
-      cloudStatePath: args.cloudPath,
+      cloud: args.cloud.childCloud,
       applicationName,
       crashPhase: args.phase,
       crashStep: args.stepName,
@@ -424,8 +536,7 @@ export async function runFenceCell(args: {
  */
 export async function runRebuildCell(args: {
   ctx: Tier2Context;
-  cloud: SimCloud;
-  cloudPath: string;
+  cloud: Tier2Cloud;
   phase: RunnerPhase;
   stepName: string;
   variant: "a" | "b";
@@ -447,7 +558,6 @@ export async function runRebuildCell(args: {
       phase: args.phase,
       mode: "kill",
     },
-    cloudPath: args.cloudPath,
     cloud: args.cloud,
   });
 
@@ -463,8 +573,8 @@ export async function runRebuildCell(args: {
 
   const rebuild = await rebuildLedger({
     prisma: ctx.s1,
-    adapter: createSimAdapter({ cloud: args.cloud, lookupBy: "tag" }),
-    credential: gridCredential(),
+    adapter: args.cloud.adapter,
+    credential: args.cloud.credential(),
     projectId: CONTRACT_PROJECT,
     ...(jobId === undefined ? {} : { jobId }),
   });
@@ -531,11 +641,11 @@ export async function claimOrThrow(
  */
 export async function resumeUntilConverged(args: {
   ctx: Tier2Context;
-  cloud: SimCloud;
+  cloud: Tier2Cloud;
   maxAttempts?: number;
 }): Promise<{ attempts: number; statuses: string[][] }> {
   const { ctx, cloud } = args;
-  const adapter = createSimAdapter({ cloud, lookupBy: "tag" });
+  const adapter = cloud.adapter;
   const max = args.maxAttempts ?? 3;
   const statuses: string[][] = [];
 
@@ -549,6 +659,7 @@ export async function resumeUntilConverged(args: {
       ledger: createPrismaLedger({ prisma: ctx.s1, jobId: ctx.jobId }),
       observer: { onPhase: (): void => undefined },
       fence: createPrismaFence(ctx.s1, lease),
+      credential: cloud.credential(),
     });
     /**
      * NHẢ lease khi xong lượt — một worker thật làm đúng việc này.
@@ -571,20 +682,27 @@ export async function resumeUntilConverged(args: {
 /** Ba khẳng định của I31 cộng chiều (d) — cùng hình với tầng 1, xem `grid.ts` */
 export async function assertConverged(args: {
   ctx: Tier2Context;
-  cloud: SimCloud;
+  cloud: Tier2Cloud;
+  fixture: CloudFixture;
   label: string;
 }): Promise<void> {
-  const cloudEnv = envFor(args.cloud, args.ctx.s1, args.ctx.jobId);
+  const cloudEnv = envFor(
+    args.cloud,
+    args.fixture,
+    args.ctx.s1,
+    args.ctx.jobId,
+  );
   const m = await measureConvergence({
-    adapter: createSimAdapter({ cloud: args.cloud, lookupBy: "tag" }),
+    adapter: args.cloud.adapter,
     ledger: cloudEnv.ledger(),
     env: cloudEnv,
+    credential: args.cloud.credential(),
   });
   const problems: string[] = [];
-  if (m.rows.length !== CLOUD_FIXTURE.expectedResourceCount) {
+  if (m.rows.length !== args.fixture.expectedResourceCount) {
     problems.push(
       `sổ có ${String(m.rows.length)} hàng, hằng số nói ` +
-        `${String(CLOUD_FIXTURE.expectedResourceCount)}`,
+        `${String(args.fixture.expectedResourceCount)}`,
     );
   }
   if (m.stuck.length > 0) {
