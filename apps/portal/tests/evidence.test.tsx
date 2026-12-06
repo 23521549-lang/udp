@@ -162,9 +162,9 @@ describe("trang Bằng chứng", () => {
       within(card("E4-segment")).getByText(/E4-segment-20261202-2128\.json/),
     ).toBeInTheDocument();
 
-    // Họ cổng cụm CI: nền đã đo trọn, Mảnh 1 còn nợ ghi sổ nên đo một phần;
-    // vỏ cũ của họ này không có trạng thái cây và máy đo nên nguồn chỉ hiện
-    // tệp, commit và hình học.
+    // Họ cổng cụm CI: cả chương trình đã ghi sổ đóng bốn mục nợ nên mọi thẻ
+    // đều đã đo trọn; vỏ cũ của họ này không có trạng thái cây và máy đo nên
+    // nguồn chỉ hiện tệp, commit và hình học.
     const m0 = card("cluster-m0");
     expect(within(m0).getByText("Đã đo")).toBeInTheDocument();
     expect(
@@ -173,12 +173,16 @@ describe("trang Bằng chứng", () => {
     expect(within(m0).getByText(/commit 06fbebc/)).toBeInTheDocument();
     expect(within(m0).queryByText(/cây sạch/)).toBeNull();
     const m1 = card("cluster-m1");
-    expect(within(m1).getByText("Đo một phần")).toBeInTheDocument();
-    expect(
-      within(m1).getByText(/Sổ nợ: monitoring-real-cluster/),
-    ).toBeInTheDocument();
+    expect(within(m1).getByText("Đã đo")).toBeInTheDocument();
+    expect(within(m1).queryByText(/Sổ nợ:/)).toBeNull();
     expect(
       within(m1).getByText(/cluster-m1-20261203-0625\.json/),
+    ).toBeInTheDocument();
+    const m5 = card("cluster-m5");
+    expect(within(m5).getByText("Đã đo")).toBeInTheDocument();
+    expect(within(m5).queryByText(/Sổ nợ:/)).toBeNull();
+    expect(
+      within(m5).getByText(/cluster-m5-20261206-0205\.json/),
     ).toBeInTheDocument();
 
     // Ô KHÔNG ĐẠT hiện đúng như đo: ngưỡng 500 ms của danh sách flag
