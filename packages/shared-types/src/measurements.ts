@@ -244,16 +244,24 @@ export type FlagListData = z.infer<typeof flagListDataSchema>;
  * phép đo `E3` trong vỏ tệp, nên hậu tố nhánh trong tên tệp
  * (`E3-quiet-…`, `E3-stats-off-…`, `E3-stats-on-…`) là nhãn nhánh, không
  * phải một phép đo riêng: nó được tách ra thành `variant` và `experiment`
- * vẫn là `E3`. Mọi tiền tố khác giữ nguyên là mã phép đo của chính nó
- * (`E4-segment`, `portal-pagination`, …).
+ * vẫn là `E3`. Hai tay của E6 (`E6-arm1-…` đối chứng, `E6-arm2-…` verdict)
+ * cùng khuôn: một phép đo `E6`, hậu tố tay là `variant`. Mọi tiền tố khác
+ * giữ nguyên là mã phép đo của chính nó (`E4-segment`, `portal-pagination`,
+ * …).
  */
+const MEASUREMENT_VARIANTS: Readonly<Record<string, readonly string[]>> = {
+  E3: ["quiet", "stats-off", "stats-on"],
+  E6: ["arm1", "arm2"],
+};
+
 export function measurementFileName(
   file: string,
 ): { experiment: string; stamp: string; variant?: string } | null {
   const m = /^(.+)-(\d{8}-\d{4})\.json$/.exec(file);
   if (m?.[1] === undefined || m[2] === undefined) return null;
-  const variant = /^E3-(quiet|stats-off|stats-on)$/.exec(m[1])?.[1];
-  return variant === undefined
-    ? { experiment: m[1], stamp: m[2] }
-    : { experiment: "E3", stamp: m[2], variant };
+  for (const [experiment, variants] of Object.entries(MEASUREMENT_VARIANTS)) {
+    const variant = variants.find((v) => m[1] === `${experiment}-${v}`);
+    if (variant !== undefined) return { experiment, stamp: m[2], variant };
+  }
+  return { experiment: m[1], stamp: m[2] };
 }

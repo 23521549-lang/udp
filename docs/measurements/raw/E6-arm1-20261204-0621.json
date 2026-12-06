@@ -1,0 +1,1984 @@
+{
+  "experiment": "E6-arm1",
+  "at": "2026-12-04T06:21:06.263Z",
+  "environment": {
+    "commit": "ce195463224787fc2f2b82bef4aaadce26d275ad",
+    "sourceDirty": false,
+    "sourceDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "node": "v22.23.5",
+    "os": "linux 7.0.0-1018-aws",
+    "cpu": "Intel(R) Xeon(R) 6975P-C",
+    "cpuCount": 4,
+    "memoryGiB": 15.3,
+    "freeMemoryGiB": 14.1,
+    "geometry": "CI runner (ubuntu-24.04) → database scratch cùng vùng",
+    "note": "CI-run-47252837766"
+  },
+  "complete": true,
+  "data": {
+    "arm": 1,
+    "smoke": false,
+    "runsTarget": 20,
+    "preregistrationCommit": "ce195463224787fc2f2b82bef4aaadce26d275ad",
+    "roundTripMs": 57.16588,
+    "attempts": [
+      {
+        "attempt": 1,
+        "sessionId": "f6306e56-11ab-4528-81cd-7f90221d445b",
+        "t0": 1796365436130,
+        "faultOffAt": [
+          1796365446849,
+          1796365446851
+        ],
+        "baselineCanaryRequests": 376,
+        "clock": {
+          "offsetStartMs": 0,
+          "offsetEndMs": 0,
+          "driftMs": 0
+        },
+        "ticks": [
+          {
+            "at": 1796365466876,
+            "decision": "ROLLBACK",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 365.53593333333333
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 103,
+              "failedOn": 38,
+              "failedAll": 38,
+              "servedAll": 564,
+              "lastOnServedAt": 1796365468296
+            },
+            "since": 1796365436130,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796365436130,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796365436134,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796365446849
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 116,
+              "failedOn": 35,
+              "failedAll": 35,
+              "servedAll": 563,
+              "lastOnServedAt": 1796365468196
+            },
+            "since": 1796365436136,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796365436136,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796365436141,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796365446851
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796365468260,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "AUTO_ROLLBACK",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": true,
+          "rollbackAt": 1796365466876,
+          "tBreach1": 1796365466876,
+          "phaseMs": 30746
+        }
+      },
+      {
+        "attempt": 2,
+        "sessionId": "4cec6e02-9fa7-475f-8a90-f212cf641f98",
+        "t0": 1796365598761,
+        "faultOffAt": [
+          1796365609479,
+          1796365609480
+        ],
+        "baselineCanaryRequests": 420,
+        "clock": {
+          "offsetStartMs": -0.5,
+          "offsetEndMs": 0,
+          "driftMs": 0.5
+        },
+        "ticks": [
+          {
+            "at": 1796365629497,
+            "decision": "ROLLBACK",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 416
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 103,
+              "failedOn": 37,
+              "failedAll": 37,
+              "servedAll": 563,
+              "lastOnServedAt": 1796365630296
+            },
+            "since": 1796365598761,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796365598761,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796365598764,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796365609479
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 120,
+              "failedOn": 48,
+              "failedAll": 48,
+              "servedAll": 564,
+              "lastOnServedAt": 1796365630156
+            },
+            "since": 1796365598766,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796365598766,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796365598770,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796365609480
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796365630891,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "AUTO_ROLLBACK",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": true,
+          "rollbackAt": 1796365629497,
+          "tBreach1": 1796365629497,
+          "phaseMs": 30736
+        }
+      },
+      {
+        "attempt": 3,
+        "sessionId": "90aaa890-9614-4c53-8158-57321c209340",
+        "t0": 1796365761373,
+        "faultOffAt": [
+          1796365772087,
+          1796365772088
+        ],
+        "baselineCanaryRequests": 425.3333333333333,
+        "clock": {
+          "offsetStartMs": -0.5,
+          "offsetEndMs": -0.5,
+          "driftMs": 0
+        },
+        "ticks": [
+          {
+            "at": 1796365792202,
+            "decision": "ROLLBACK",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 421.3333333333333
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 112,
+              "failedOn": 48,
+              "failedAll": 48,
+              "servedAll": 563,
+              "lastOnServedAt": 1796365793335
+            },
+            "since": 1796365761373,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796365761373,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796365761376,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796365772087
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 106,
+              "failedOn": 32,
+              "failedAll": 32,
+              "servedAll": 564,
+              "lastOnServedAt": 1796365792996
+            },
+            "since": 1796365761377,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796365761377,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796365761380,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796365772088
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796365793496,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "AUTO_ROLLBACK",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": true,
+          "rollbackAt": 1796365792202,
+          "tBreach1": 1796365792202,
+          "phaseMs": 30829
+        }
+      },
+      {
+        "attempt": 4,
+        "sessionId": "94172376-a3bd-43fe-bfb2-53727d00070c",
+        "t0": 1796365923945,
+        "faultOffAt": [
+          1796365934657,
+          1796365934659
+        ],
+        "baselineCanaryRequests": 397.3333333333333,
+        "clock": {
+          "offsetStartMs": -0.5,
+          "offsetEndMs": -0.5,
+          "driftMs": 0
+        },
+        "ticks": [
+          {
+            "at": 1796365954984,
+            "decision": "ROLLBACK",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 389.3333333333333
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 115,
+              "failedOn": 31,
+              "failedAll": 31,
+              "servedAll": 563,
+              "lastOnServedAt": 1796365956096
+            },
+            "since": 1796365923945,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796365923945,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796365923949,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796365934657
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 101,
+              "failedOn": 26,
+              "failedAll": 26,
+              "servedAll": 563,
+              "lastOnServedAt": 1796365955756
+            },
+            "since": 1796365923951,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796365923951,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796365923955,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796365934659
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796365956063,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "AUTO_ROLLBACK",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": true,
+          "rollbackAt": 1796365954984,
+          "tBreach1": 1796365954984,
+          "phaseMs": 31039
+        }
+      },
+      {
+        "attempt": 5,
+        "sessionId": "02389cf2-1572-4d3c-b5e6-a4f853403bef",
+        "t0": 1796366086738,
+        "faultOffAt": [
+          1796366097465,
+          1796366097466
+        ],
+        "baselineCanaryRequests": 429.33333333333337,
+        "clock": {
+          "offsetStartMs": -0.5,
+          "offsetEndMs": 0,
+          "driftMs": 0.5
+        },
+        "ticks": [
+          {
+            "at": 1796366117776,
+            "decision": "ROLLBACK",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 387.99999999999994
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 100,
+              "failedOn": 37,
+              "failedAll": 37,
+              "servedAll": 562,
+              "lastOnServedAt": 1796366118816
+            },
+            "since": 1796366086738,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796366086738,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796366086742,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796366097465
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 104,
+              "failedOn": 33,
+              "failedAll": 33,
+              "servedAll": 565,
+              "lastOnServedAt": 1796366118356
+            },
+            "since": 1796366086743,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796366086743,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796366086746,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796366097466
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796366118875,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "AUTO_ROLLBACK",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": true,
+          "rollbackAt": 1796366117776,
+          "tBreach1": 1796366117776,
+          "phaseMs": 31038
+        }
+      },
+      {
+        "attempt": 6,
+        "sessionId": "c2b10c64-be43-4fcd-b4ab-1b360decd054",
+        "t0": 1796366249847,
+        "faultOffAt": [
+          1796366260557,
+          1796366260559
+        ],
+        "baselineCanaryRequests": 406.66666666666663,
+        "clock": {
+          "offsetStartMs": -0.5,
+          "offsetEndMs": 0,
+          "driftMs": 0.5
+        },
+        "ticks": [
+          {
+            "at": 1796366280600,
+            "decision": "ROLLBACK",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 398.6666666666667
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 109,
+              "failedOn": 36,
+              "failedAll": 36,
+              "servedAll": 564,
+              "lastOnServedAt": 1796366281937
+            },
+            "since": 1796366249847,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796366249847,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796366249850,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796366260557
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 110,
+              "failedOn": 30,
+              "failedAll": 30,
+              "servedAll": 564,
+              "lastOnServedAt": 1796366282037
+            },
+            "since": 1796366249851,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796366249851,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796366249853,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796366260559
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796366281971,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "AUTO_ROLLBACK",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": true,
+          "rollbackAt": 1796366280600,
+          "tBreach1": 1796366280600,
+          "phaseMs": 30753
+        }
+      },
+      {
+        "attempt": 7,
+        "sessionId": "614194a1-6470-4cbe-894f-0000d28bb636",
+        "t0": 1796366412465,
+        "faultOffAt": [
+          1796366423177,
+          1796366423181
+        ],
+        "baselineCanaryRequests": 414.66666666666663,
+        "clock": {
+          "offsetStartMs": 0,
+          "offsetEndMs": -0.5,
+          "driftMs": 0.5
+        },
+        "ticks": [
+          {
+            "at": 1796366443245,
+            "decision": "ROLLBACK",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 394.6666666666667
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 116,
+              "failedOn": 41,
+              "failedAll": 41,
+              "servedAll": 564,
+              "lastOnServedAt": 1796366443975
+            },
+            "since": 1796366412465,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796366412465,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796366412467,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796366423177
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 105,
+              "failedOn": 32,
+              "failedAll": 32,
+              "servedAll": 564,
+              "lastOnServedAt": 1796366444397
+            },
+            "since": 1796366412469,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796366412469,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796366412472,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796366423181
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796366444587,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "AUTO_ROLLBACK",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": true,
+          "rollbackAt": 1796366443245,
+          "tBreach1": 1796366443245,
+          "phaseMs": 30780
+        }
+      },
+      {
+        "attempt": 8,
+        "sessionId": "3c2d216f-6f28-472a-81db-bdaaf6aedab7",
+        "t0": 1796366575115,
+        "faultOffAt": [
+          1796366585833,
+          1796366585834
+        ],
+        "baselineCanaryRequests": 402.66666666666663,
+        "clock": {
+          "offsetStartMs": -0.5,
+          "offsetEndMs": 0.5,
+          "driftMs": 1
+        },
+        "ticks": [
+          {
+            "at": 1796366606146,
+            "decision": "ROLLBACK",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 392
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 98,
+              "failedOn": 28,
+              "failedAll": 28,
+              "servedAll": 563,
+              "lastOnServedAt": 1796366606656
+            },
+            "since": 1796366575115,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796366575115,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796366575120,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796366585833
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 125,
+              "failedOn": 33,
+              "failedAll": 33,
+              "servedAll": 564,
+              "lastOnServedAt": 1796366607236
+            },
+            "since": 1796366575121,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796366575121,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796366575124,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796366585834
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796366607240,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "AUTO_ROLLBACK",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": true,
+          "rollbackAt": 1796366606146,
+          "tBreach1": 1796366606146,
+          "phaseMs": 31031
+        }
+      },
+      {
+        "attempt": 9,
+        "sessionId": "cbbd1ac6-c136-47d3-8a80-48c9d098e686",
+        "t0": 1796366737832,
+        "faultOffAt": [
+          1796366748545,
+          1796366748546
+        ],
+        "baselineCanaryRequests": 374.66666666666663,
+        "clock": {
+          "offsetStartMs": -0.5,
+          "offsetEndMs": -0.5,
+          "driftMs": 0
+        },
+        "ticks": [
+          {
+            "at": 1796366769159,
+            "decision": "ROLLBACK",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 390.66666666666663
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 103,
+              "failedOn": 38,
+              "failedAll": 38,
+              "servedAll": 563,
+              "lastOnServedAt": 1796366769736
+            },
+            "since": 1796366737832,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796366737832,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796366737834,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796366748545
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 101,
+              "failedOn": 32,
+              "failedAll": 32,
+              "servedAll": 564,
+              "lastOnServedAt": 1796366769837
+            },
+            "since": 1796366737835,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796366737835,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796366737838,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796366748546
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796366769952,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "AUTO_ROLLBACK",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": true,
+          "rollbackAt": 1796366769159,
+          "tBreach1": 1796366769159,
+          "phaseMs": 31327
+        }
+      },
+      {
+        "attempt": 10,
+        "sessionId": "0f4026cd-f166-4d79-92b2-543cd4df39ee",
+        "t0": 1796366901378,
+        "faultOffAt": [
+          1796366912097,
+          1796366912098
+        ],
+        "baselineCanaryRequests": 376,
+        "clock": {
+          "offsetStartMs": -0.5,
+          "offsetEndMs": -0.5,
+          "driftMs": 0
+        },
+        "ticks": [
+          {
+            "at": 1796366932503,
+            "decision": "ROLLBACK",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 379.99999999999994
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 98,
+              "failedOn": 29,
+              "failedAll": 29,
+              "servedAll": 562,
+              "lastOnServedAt": 1796366933416
+            },
+            "since": 1796366901378,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796366901378,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796366901382,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796366912097
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 106,
+              "failedOn": 32,
+              "failedAll": 32,
+              "servedAll": 564,
+              "lastOnServedAt": 1796366933558
+            },
+            "since": 1796366901384,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796366901384,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796366901387,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796366912098
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796366933500,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "AUTO_ROLLBACK",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": true,
+          "rollbackAt": 1796366932503,
+          "tBreach1": 1796366932503,
+          "phaseMs": 31125
+        }
+      },
+      {
+        "attempt": 11,
+        "sessionId": "230d3407-f1fb-432b-a635-60198e19b79e",
+        "t0": 1796367063907,
+        "faultOffAt": [
+          1796367074617,
+          1796367074618
+        ],
+        "baselineCanaryRequests": 365.3333333333333,
+        "clock": {
+          "offsetStartMs": 0,
+          "offsetEndMs": -1,
+          "driftMs": 1
+        },
+        "ticks": [
+          {
+            "at": 1796367095484,
+            "decision": "ROLLBACK",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 354.66666666666663
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 93,
+              "failedOn": 34,
+              "failedAll": 34,
+              "servedAll": 581,
+              "lastOnServedAt": 1796367096816
+            },
+            "since": 1796367063907,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796367063907,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796367063909,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796367074617
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 106,
+              "failedOn": 32,
+              "failedAll": 32,
+              "servedAll": 583,
+              "lastOnServedAt": 1796367097116
+            },
+            "since": 1796367063910,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796367063910,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796367063914,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796367074618
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796367097086,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "AUTO_ROLLBACK",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": true,
+          "rollbackAt": 1796367095484,
+          "tBreach1": 1796367095484,
+          "phaseMs": 31577
+        }
+      },
+      {
+        "attempt": 12,
+        "sessionId": "dedf4462-d263-4d46-b711-8f6c51779946",
+        "t0": 1796367226660,
+        "faultOffAt": [
+          1796367237371,
+          1796367237372
+        ],
+        "baselineCanaryRequests": 404,
+        "clock": {
+          "offsetStartMs": -0.5,
+          "offsetEndMs": -0.5,
+          "driftMs": 0
+        },
+        "ticks": [
+          {
+            "at": 1796367258282,
+            "decision": "ROLLBACK",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 389.3333333333333
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 102,
+              "failedOn": 35,
+              "failedAll": 35,
+              "servedAll": 581,
+              "lastOnServedAt": 1796367259457
+            },
+            "since": 1796367226660,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796367226660,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796367226663,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796367237371
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 113,
+              "failedOn": 36,
+              "failedAll": 36,
+              "servedAll": 582,
+              "lastOnServedAt": 1796367259877
+            },
+            "since": 1796367226664,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796367226664,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796367226666,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796367237372
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796367259857,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "AUTO_ROLLBACK",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": true,
+          "rollbackAt": 1796367258282,
+          "tBreach1": 1796367258282,
+          "phaseMs": 31622
+        }
+      },
+      {
+        "attempt": 13,
+        "sessionId": "ca7d117c-412f-4f4d-9774-236a7934b77e",
+        "t0": 1796367390448,
+        "faultOffAt": [
+          1796367401155,
+          1796367401156
+        ],
+        "baselineCanaryRequests": 381.3333333333333,
+        "clock": {
+          "offsetStartMs": 0,
+          "offsetEndMs": 0,
+          "driftMs": 0
+        },
+        "ticks": [
+          {
+            "at": 1796367421048,
+            "decision": "ROLLBACK",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 416
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 109,
+              "failedOn": 31,
+              "failedAll": 31,
+              "servedAll": 562,
+              "lastOnServedAt": 1796367422456
+            },
+            "since": 1796367390448,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796367390448,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796367390450,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796367401155
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 114,
+              "failedOn": 37,
+              "failedAll": 37,
+              "servedAll": 565,
+              "lastOnServedAt": 1796367422595
+            },
+            "since": 1796367390451,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796367390451,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796367390454,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796367401156
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796367422552,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "AUTO_ROLLBACK",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": true,
+          "rollbackAt": 1796367421048,
+          "tBreach1": 1796367421048,
+          "phaseMs": 30600
+        }
+      },
+      {
+        "attempt": 14,
+        "sessionId": "4cd70802-565b-4d5e-8101-472c8cebf5b3",
+        "faultOffAt": [],
+        "clock": {
+          "offsetStartMs": 0,
+          "offsetEndMs": 0,
+          "driftMs": 0
+        },
+        "ticks": [],
+        "timelines": [],
+        "loadAlive": true,
+        "observedUntil": 1796367586120,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "AUTO_ROLLBACK",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": false,
+          "reasons": [
+            "harness-error: intent ROLLBACK cho session 4cd70802-565b-4d5e-8101-472c8cebf5b3 → 409: {\"type\":\"https://udp.dev/problems/conflict\",\"title\":\"CONFLICT\",\"status\":409,\"detail\":\"Rollout đã kết thúc (FAILED) — không còn gì để ROLLBACK\",\"instance\":\"/api/v1/projects/00000000-0000-4000-8000-000000000010/rollouts/4cd70802-565b-4d5e-8101-472c8cebf5b3/actions\",\"traceId\":\"358\"}"
+          ],
+          "analysisRollback": false
+        }
+      },
+      {
+        "attempt": 15,
+        "sessionId": "971af052-ef51-4288-a382-d38b6f4a5f9d",
+        "t0": 1796367715652,
+        "faultOffAt": [
+          1796367726358,
+          1796367726359
+        ],
+        "baselineCanaryRequests": 356,
+        "clock": {
+          "offsetStartMs": 0,
+          "offsetEndMs": 0.5,
+          "driftMs": 0.5
+        },
+        "ticks": [
+          {
+            "at": 1796367746355,
+            "decision": "ROLLBACK",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 397.3333333333333
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 101,
+              "failedOn": 30,
+              "failedAll": 30,
+              "servedAll": 563,
+              "lastOnServedAt": 1796367746575
+            },
+            "since": 1796367715652,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796367715652,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796367715654,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796367726358
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 108,
+              "failedOn": 30,
+              "failedAll": 30,
+              "servedAll": 563,
+              "lastOnServedAt": 1796367747756
+            },
+            "since": 1796367715655,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796367715655,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796367715658,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796367726359
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796367747760,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "AUTO_ROLLBACK",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": true,
+          "rollbackAt": 1796367746355,
+          "tBreach1": 1796367746355,
+          "phaseMs": 30703
+        }
+      },
+      {
+        "attempt": 16,
+        "sessionId": "e74104f8-f413-4a15-bebb-6a91d1e73e37",
+        "t0": 1796367878110,
+        "faultOffAt": [
+          1796367888815,
+          1796367888816
+        ],
+        "baselineCanaryRequests": 402.66666666666663,
+        "clock": {
+          "offsetStartMs": 0.5,
+          "offsetEndMs": 0,
+          "driftMs": 0.5
+        },
+        "ticks": [
+          {
+            "at": 1796367909278,
+            "decision": "ROLLBACK",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 438.66666666666663
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 100,
+              "failedOn": 39,
+              "failedAll": 39,
+              "servedAll": 561,
+              "lastOnServedAt": 1796367909976
+            },
+            "since": 1796367878110,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796367878110,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796367878113,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796367888815
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 127,
+              "failedOn": 43,
+              "failedAll": 43,
+              "servedAll": 566,
+              "lastOnServedAt": 1796367910275
+            },
+            "since": 1796367878113,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796367878113,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796367878117,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796367888816
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796367910213,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "AUTO_ROLLBACK",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": true,
+          "rollbackAt": 1796367909278,
+          "tBreach1": 1796367909278,
+          "phaseMs": 31168
+        }
+      },
+      {
+        "attempt": 17,
+        "sessionId": "cda02256-1bc7-48ed-8302-bb58895138df",
+        "t0": 1796368041742,
+        "faultOffAt": [
+          1796368052446,
+          1796368052447
+        ],
+        "baselineCanaryRequests": 414.66666666666663,
+        "clock": {
+          "offsetStartMs": -0.5,
+          "offsetEndMs": -0.5,
+          "driftMs": 0
+        },
+        "ticks": [
+          {
+            "at": 1796368072450,
+            "decision": "ROLLBACK",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 390.66666666666663
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 109,
+              "failedOn": 33,
+              "failedAll": 33,
+              "servedAll": 562,
+              "lastOnServedAt": 1796368073656
+            },
+            "since": 1796368041742,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796368041742,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796368041745,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796368052446
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 100,
+              "failedOn": 37,
+              "failedAll": 37,
+              "servedAll": 564,
+              "lastOnServedAt": 1796368073915
+            },
+            "since": 1796368041746,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796368041746,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796368041748,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796368052447
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796368073849,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "AUTO_ROLLBACK",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": true,
+          "rollbackAt": 1796368072450,
+          "tBreach1": 1796368072450,
+          "phaseMs": 30708
+        }
+      },
+      {
+        "attempt": 18,
+        "sessionId": "3fe373c2-d4e7-4d3b-894a-af601185dd38",
+        "t0": 1796368205362,
+        "faultOffAt": [
+          1796368216066,
+          1796368216067
+        ],
+        "baselineCanaryRequests": 394.66666666666663,
+        "clock": {
+          "offsetStartMs": -0.5,
+          "offsetEndMs": -0.5,
+          "driftMs": 0
+        },
+        "ticks": [
+          {
+            "at": 1796368235800,
+            "decision": "ROLLBACK",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 408
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 112,
+              "failedOn": 37,
+              "failedAll": 37,
+              "servedAll": 544,
+              "lastOnServedAt": 1796368235856
+            },
+            "since": 1796368205362,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796368205362,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796368205364,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796368216066
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 102,
+              "failedOn": 40,
+              "failedAll": 40,
+              "servedAll": 544,
+              "lastOnServedAt": 1796368236355
+            },
+            "since": 1796368205365,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796368205365,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796368205368,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796368216067
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796368236396,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "AUTO_ROLLBACK",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": true,
+          "rollbackAt": 1796368235800,
+          "tBreach1": 1796368235800,
+          "phaseMs": 30438
+        }
+      },
+      {
+        "attempt": 19,
+        "sessionId": "c04f994f-7275-4681-838c-43710a913ace",
+        "t0": 1796368368136,
+        "faultOffAt": [
+          1796368378852,
+          1796368378853
+        ],
+        "baselineCanaryRequests": 396,
+        "clock": {
+          "offsetStartMs": -0.5,
+          "offsetEndMs": -0.5,
+          "driftMs": 0
+        },
+        "ticks": [
+          {
+            "at": 1796368398810,
+            "decision": "ROLLBACK",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 379.99999999999994
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 106,
+              "failedOn": 40,
+              "failedAll": 40,
+              "servedAll": 560,
+              "lastOnServedAt": 1796368400295
+            },
+            "since": 1796368368136,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796368368136,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796368368139,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796368378852
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 98,
+              "failedOn": 41,
+              "failedAll": 41,
+              "servedAll": 565,
+              "lastOnServedAt": 1796368400115
+            },
+            "since": 1796368368141,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796368368141,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796368368143,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796368378853
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796368400250,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "AUTO_ROLLBACK",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": true,
+          "rollbackAt": 1796368398810,
+          "tBreach1": 1796368398810,
+          "phaseMs": 30674
+        }
+      },
+      {
+        "attempt": 20,
+        "sessionId": "1c00673c-ba47-4fe9-bbe9-e42c2f2d199a",
+        "t0": 1796368530862,
+        "faultOffAt": [
+          1796368541566,
+          1796368541567
+        ],
+        "baselineCanaryRequests": 380,
+        "clock": {
+          "offsetStartMs": 0.5,
+          "offsetEndMs": -0.5,
+          "driftMs": 1
+        },
+        "ticks": [
+          {
+            "at": 1796368561895,
+            "decision": "ROLLBACK",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 349.3333333333333
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 100,
+              "failedOn": 30,
+              "failedAll": 30,
+              "servedAll": 561,
+              "lastOnServedAt": 1796368562175
+            },
+            "since": 1796368530862,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796368530862,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796368530865,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796368541566
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 97,
+              "failedOn": 27,
+              "failedAll": 27,
+              "servedAll": 565,
+              "lastOnServedAt": 1796368562877
+            },
+            "since": 1796368530865,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796368530865,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796368530868,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796368541567
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796368562978,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "AUTO_ROLLBACK",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": true,
+          "rollbackAt": 1796368561895,
+          "tBreach1": 1796368561895,
+          "phaseMs": 31033
+        }
+      },
+      {
+        "attempt": 21,
+        "sessionId": "9e7ac42a-095a-45af-b569-21f1db0a6467",
+        "t0": 1796368693494,
+        "faultOffAt": [
+          1796368704203,
+          1796368704203
+        ],
+        "baselineCanaryRequests": 405.3333333333333,
+        "clock": {
+          "offsetStartMs": 0,
+          "offsetEndMs": -0.5,
+          "driftMs": 0.5
+        },
+        "ticks": [
+          {
+            "at": 1796368724202,
+            "decision": "ROLLBACK",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 386.6666666666667
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 101,
+              "failedOn": 35,
+              "failedAll": 35,
+              "servedAll": 564,
+              "lastOnServedAt": 1796368725656
+            },
+            "since": 1796368693494,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796368693494,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796368693497,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796368704203
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 109,
+              "failedOn": 27,
+              "failedAll": 27,
+              "servedAll": 563,
+              "lastOnServedAt": 1796368725195
+            },
+            "since": 1796368693498,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796368693498,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796368693501,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796368704203
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796368725597,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "AUTO_ROLLBACK",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": true,
+          "rollbackAt": 1796368724202,
+          "tBreach1": 1796368724202,
+          "phaseMs": 30708
+        }
+      }
+    ],
+    "verdict": {
+      "arm": 1,
+      "attempts": 21,
+      "validRuns": 20,
+      "rollbacks": 20,
+      "wilson95": {
+        "low": 0.8388748398148705,
+        "high": 1
+      },
+      "verdict": "CONTROL_PASS"
+    }
+  }
+}

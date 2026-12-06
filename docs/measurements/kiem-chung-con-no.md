@@ -271,14 +271,43 @@ có địa chỉ.
 
 ## E6 — gai lỗi thoáng qua không gây rollback
 
-- **Vì sao nợ:** cùng hạ tầng E5.
-- **Tiền đề:** như E5; rollout tạo với `maxConsecutiveBreaches` 1 và 2 (sửa
-  `e5-setup` qua một amendment của file đăng ký trước, hoặc một file đăng ký riêng).
-- **Lệnh:** bơm `POST /chaos/error-rate?p=1` rồi `POST /chaos/reset` sau 10 s, theo dõi
-  `rollout_sessions.status` 5 phút.
-- **Đạt:** `maxConsecutiveBreaches = 2` ⇒ KHÔNG rollback. **Không đạt:** rollback ở 2.
-- **Tài nguyên:** như E5.
-- **Ảnh hưởng tới kết luận:** câu "auto-rollback không nhạy quá mức" — tức đối chứng ÂM của C1. Thiếu nó thì E5 chỉ chứng minh hệ thống biết rollback, không chứng minh nó biết KHÔNG rollback.
+- **Vì sao VẪN nợ:** không còn — đã đo trên runner CI và **ĐẠT** (04/12/2026,
+  dưới đây).
+- **Đã đo (04/12/2026, runner CI ubuntu-24.04, database scratch cùng vùng,
+  commit `ce19546`, đăng ký trước `E6-preregistration.md` đóng băng từ cùng
+  commit; smoke run `47206305102` đạt cổng sức khỏe trước verdict; tay 1 run
+  `47252837766`, tay 2 run `47293324374`; `raw/E6-arm1-20261204-0621.json` +
+  `raw/E6-arm2-20261204-0825.json`):** tay 1 đối chứng
+  (`maxConsecutiveBreaches = 1`): 20/20 lần hợp lệ rollback do phân tích —
+  đối chứng đạt (21 lần thử; một lần không hợp lệ vì intent dọn dẹp nhận 409
+  khi session đã FAILED bởi chính rollback phân tích, đã thay thế theo luật
+  đăng ký). Tay 2 (`maxConsecutiveBreaches = 2`): **0/20 rollback do phân
+  tích trong 20/20 lần hợp lệ — ĐẠT** (Wilson 95%: [0; 0,161]). Pha đo được:
+  tick breach đầu ở T0 + 30,1–31,6 s ở cả hai tay, luôn sau lúc gai tắt
+  (10,3–10,7 s); tay 2 có tick breach thứ hai ở T0 + 61,3–62,6 s ở 18/20 lần
+  nhưng streak giữ 1 (chưa đủ 60 s tách cửa sổ) và không tick breach thứ ba —
+  khớp mô hình đuôi cửa sổ của đăng ký trước §1. Trôi đồng hồ ≤ 1 ms mọi lần;
+  round-trip database tay 1 57,2 ms, tay 2 26,6 ms. Phân loại từng lần đã
+  kiểm lại độc lập từ tick trong raw: khớp 41/41 lần thử.
+- **Tiền đề:** như E5; rollout tạo với `maxConsecutiveBreaches` 1 và 2 theo
+  file đăng ký riêng `E6-preregistration.md` (đóng băng từ commit đầu chứa
+  file; harness từ chối chạy khi file chưa commit hoặc đang sửa dở).
+- **Lệnh:** CI dispatch `measure_e6_only=true` với `e6_arm` 1|2 (smoke:
+  `e6_smoke=true`); tại chỗ: `pnpm --filter @udp/experiments e6-setup --arm
+<1|2>` rồi `pnpm --filter @udp/experiments e6 --arm <1|2>` (tham số và vòng
+  đời một lần chạy: đăng ký trước §2–3).
+- **Đạt:** `maxConsecutiveBreaches = 2` ⇒ KHÔNG rollback ở cả 20/20 lần hợp
+  lệ, với tay đối chứng = 1 rollback ≥ 19/20 (đối chứng hỏng thì phép đo
+  không hợp lệ). **Không đạt:** ≥ 1 rollback ở 2.
+- **Tài nguyên:** runner CI; bước đo tay 1 ~58 phút, tay 2 ~145 phút.
+- **Ảnh hưởng tới kết luận:** đối chứng ÂM của C1 đã có số: câu
+  "auto-rollback không nhạy quá mức" đứng bằng 0/20 ở
+  `maxConsecutiveBreaches = 2` đối chứng với 20/20 ở = 1. Giới hạn phải nêu
+  cùng con số: cận trên Wilson 95% là 16,1% (n = 20), và cơ chế bảo vệ đo
+  được là pha — tick breach đầu rơi sau lúc gai tắt nhờ nhịp phân tích 30 s
+  cộng độ trễ scrape, nên tick thứ hai không đủ 60 s tách cửa sổ để thành
+  streak 2; ngưỡng z-test vẫn không có sàn `minErrors` như đăng ký trước đã
+  ghi.
 
 ## E9 — tài nguyên tiêu thụ của UDP
 
