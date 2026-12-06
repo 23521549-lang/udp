@@ -8,7 +8,7 @@ import { z } from "zod";
 import { generateSecrets, ghcrRepository, IMAGES } from "./cluster.js";
 
 /**
- * Hằng và cấu hình của UDP trên máy ảo công khai (Plan #52; máy thật là Azure B2s theo sổ nợ `vm-azure-real`,
+ * Hằng và cấu hình của UDP trên máy ảo công khai (Plan #52; máy thật là Azure B2s_v2 theo sổ nợ `vm-azure-real`,
  * k3s một node) — MỘT nơi cho script phát hành, khôi phục, chẩn đoán, E2E và test của overlay `vm`.
  */
 
@@ -270,7 +270,7 @@ export const imagePullRef = (image: ImageDigest): string =>
 
 /**
  * Nguồn image của một bản phát hành: kéo GHCR theo digest khi có tệp digest VÀ kéo được; mọi trường hợp còn
- * lại build tại chỗ trên máy. GHCR không tới được không được giết phát hành — máy B2s build chậm nhưng build
+ * lại build tại chỗ trên máy. GHCR không tới được không được giết phát hành — máy B2s_v2 build chậm nhưng build
  * được, và bản cũ vẫn đang chạy trong lúc đó.
  */
 export function imageSource(

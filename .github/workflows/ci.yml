@@ -727,7 +727,7 @@ jobs:
         run: pnpm --filter @udp/deploy diagnose
 
   vm:
-    # [Plan #52 QĐ-11] Diễn tập máy ảo công khai (Azure B2s) trên runner: CHÍNH `bootstrap.sh` (k3s,
+    # [Plan #52 QĐ-11] Diễn tập máy ảo công khai (Azure B2s_v2) trên runner: CHÍNH `bootstrap.sh` (k3s,
     # cert-manager, Docker, Node — thứ đã có thì bỏ qua), build image + đẩy GHCR như workflow Deploy, CHÍNH
     # `release.sh` (kéo image theo digest, bản phát hành từ vm.env, migrate), rồi E2E qua HTTPS với chứng chỉ
     # cert-manager cấp từ CA tự ký — route công khai, đường nội bộ không lộ, SSE qua Traefik, sao lưu hai dạng

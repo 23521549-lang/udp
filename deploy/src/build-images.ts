@@ -16,7 +16,7 @@ import {
  *
  *   pnpm --filter @udp/deploy vm-build-images --release <sha 40 ký tự> --out <tệp digest>
  *
- * Máy ảo B2s chỉ có 4 GB RAM và CPU burstable — build tại chỗ là đường dự phòng, không phải đường chính.
+ * Máy ảo B2s_v2 chỉ có 4 GB RAM và CPU burstable — build tại chỗ là đường dự phòng, không phải đường chính.
  * Runner build x86 native, đẩy với tag là 12 ký tự đầu của commit, và máy kéo theo DIGEST mà tệp này ghi:
  * tag có thể bị ghi đè, digest thì không. Đăng nhập GHCR do workflow làm (`docker login` bằng GITHUB_TOKEN).
  * Package mới trên GHCR mặc định PRIVATE kể cả khi nhãn nguồn nối nó với repo public — người vận hành đổi

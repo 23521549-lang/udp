@@ -5,7 +5,7 @@ Hai nơi chạy, CÙNG base Kustomize (`k8s/base`), khác nhau ở overlay:
 | Nơi chạy                        | Dùng để                                  | Overlay             | Plan     |
 | ------------------------------- | ---------------------------------------- | ------------------- | -------- |
 | Cụm `kind` (máy dev, runner CI) | Phát triển, E2E rút gọn và E9 ở CI       | `k8s/overlays/kind` | #49, #50 |
-| Máy ảo Azure B2s                | UDP công khai qua Internet, CD từ GitHub | `k8s/overlays/vm`   | #52      |
+| Máy ảo Azure B2s_v2             | UDP công khai qua Internet, CD từ GitHub | `k8s/overlays/vm`   | #52      |
 
 kind không registry nào; máy ảo kéo image từ GHCR (package public sau bước đổi một lần ở §2 bước 8, miễn phí).
 
@@ -26,9 +26,9 @@ Cần Docker đang chạy (≥ 4 GiB RAM cho Docker), `kind` và `kubectl` trên
 
 Mọi lệnh kubectl ghim context `kind-udp`: context hiện tại của máy có thể là một cụm cloud thật.
 
-## 2. Máy ảo Azure B2s
+## 2. Máy ảo Azure B2s_v2_v2
 
-UDP chạy công khai trên một máy ảo Azure B2s (x86, 2 vCPU / 4 GB) với k3s một node: Traefik có sẵn của k3s +
+UDP chạy công khai trên một máy ảo Azure B2s_v2_v2 (x86, 2 vCPU / 4 GB) với k3s một node: Traefik có sẵn của k3s +
 cert-manager (Let's Encrypt), PostgreSQL trong cụm, sao lưu hằng ngày sang Azure Blob. Image build trên runner
 GitHub, đẩy GHCR, máy kéo theo digest; GHCR không tới được thì máy build tại chỗ. Push lên `main` mà CI xanh
 thì workflow `Deploy` tự phát hành. Thiết kế: `docs/plans/plan52-spec.md`, D-P41.
@@ -39,71 +39,48 @@ và xóa resource group khi đo xong thì không có hóa đơn thật.
 
 ### 2.1 Dựng lần đầu — Azure Cloud Shell
 
-1. **Cảnh báo ngân sách:** Azure Portal → Cost Management → Budgets → tạo ngân sách 100 USD, alert ở 50 và
-   80 USD. Bật thêm auto-shutdown cho máy (bước 3) trong thời gian đo không cần chạy 24/7.
-2. **Khoá SSH:** mở Cloud Shell (bash), chạy `ssh-keygen -t ed25519 -f ~/.ssh/udp_vm -N ""`.
-3. **Máy ảo + mạng + đĩa:**
+Hạ tầng dựng bằng script trong repo, không bấm tay từng bước:
+
+1. **Dựng hạ tầng:** mở Cloud Shell (bash), clone repo rồi chạy script — nó đăng ký provider, kiểm SKU
+   trống restriction, sinh khóa SSH (tệp 0600, không in khóa riêng), tạo resource group + IP tĩnh có nhãn
+   DNS + máy Ubuntu 24.04 + NSG 80/443 + auto-shutdown 21:00 UTC (sau giờ sao lưu 19:30 UTC — đặt sớm hơn
+   là bản sao lưu đêm không chạy), storage + container + SAS chỉ tạo/ghi, budget alert, và in bốn lệnh
+   `gh secret set` cho bước 3:
 
    ```bash
-   az group create --name udp-vm-rg --location southeastasia
-   az vm create --resource-group udp-vm-rg --name udp-vm \
-     --image Canonical:ubuntu-24_04-lts:server:latest --size Standard_B2s \
-     --admin-username azureuser --ssh-key-values ~/.ssh/udp_vm.pub \
-     --os-disk-size-gb 64 --storage-sku StandardSSD_LRS \
-     --public-ip-sku Standard --public-ip-address-allocation Static
-   az vm open-port --resource-group udp-vm-rg --name udp-vm --port 80 --priority 1001
-   az vm open-port --resource-group udp-vm-rg --name udp-vm --port 443 --priority 1002
-   az vm auto-shutdown --resource-group udp-vm-rg --name udp-vm --time 2100
-   az vm show --resource-group udp-vm-rg --name udp-vm --show-details --query publicIps -o tsv
+   git clone https://github.com/23521549-lang/udp.git && cd udp
+   bash deploy/azure/provision.sh
    ```
 
-   NSG mặc định của `az vm create` đã mở 22 cho SSH; hai lệnh `open-port` mở 80/443 cho Let's Encrypt và
-   HTTPS. IP tĩnh để DuckDNS và secret không đổi khi máy khởi động lại. Auto-shutdown 21:00 UTC là **sau**
-   giờ sao lưu tự động 19:30 UTC (§4.3) — đặt sớm hơn là bản sao lưu đêm không chạy; máy tắt ban đêm thì
-   dịch vụ cũng tắt, trong thời gian đo không cần chạy 24/7 mới bật.
+   Mặc định vùng `eastasia`, size `Standard_B2s_v2`: B2s gốc bị NotAvailableForSubscription ở
+   southeastasia/centralindia/japaneast trên subscription Azure for Students, B2s_v2 trống restriction ở
+   eastasia (kiểm bằng `az vm list-skus` 06/12/2026). Đổi bằng `--location`/`--size`; script tự dừng rõ
+   ràng nếu SKU không dùng được. Chạy lại được: tài nguyên đã có thì giữ nguyên. SAS là **user delegation**
+   (role Storage Blob Data Contributor) nên sống tối đa 7 ngày — script cấp 6 ngày; gia hạn bằng cách
+   chạy lại script rồi cập nhật `vm.env` (xem §2.2). URL SAS (bí mật) nằm ở
+   `~/.udp-azure/provision-outputs.env`, không in ra log.
 
-4. **Tên miền:** đăng nhập duckdns.org, tạo `<tên>.duckdns.org` trỏ về IP ở bước 3. Không dùng
-   sslip.io/nip.io: hạn mức Let's Encrypt của chúng dùng chung cả thế giới và thường cạn.
-5. **Sao lưu Azure Blob:** tạo storage account (tên duy nhất toàn cầu, chữ thường), container `udp-backup`,
-   rồi SAS **chỉ tạo + ghi** (`cw` — không đọc, không xóa, không liệt kê), chỉ HTTPS, hạn xa:
-
-   ```bash
-   az storage account create --name udpbackup$RANDOM --resource-group udp-vm-rg --sku Standard_LRS
-   az storage container create --name udp-backup --account-name <tên storage account> --auth-mode login
-   az storage container generate-sas --name udp-backup --account-name <tên storage account> \
-     --permissions cw --https-only --expiry 2027-12-31T00:00Z -o tsv
-   ```
-
-   URL sao lưu là `https://<tên storage account>.blob.core.windows.net/udp-backup?<SAS vừa sinh>` (SAS ký
-   bằng khoá storage account — không thêm `--auth-mode login` cho `generate-sas`, dạng đó là user
-   delegation SAS tối đa 7 ngày).
-
-6. **Dựng máy:** từ Cloud Shell `ssh -i ~/.ssh/udp_vm azureuser@<IP>`, rồi:
+2. **Tên miền:** dùng thẳng FQDN script in ra (`udp-vm-<…>.eastasia.cloudapp.azure.com`) làm
+   `UDP_PUBLIC_HOST`, hoặc tạo `<tên>.duckdns.org` trỏ về IP của máy. Không dùng sslip.io/nip.io: hạn mức
+   Let's Encrypt của chúng dùng chung cả thế giới và thường cạn.
+3. **GitHub:** Settings → Environments → New environment `vm`, rồi chạy bốn lệnh `gh secret set` mà script
+   in ở cuối (host, user, known_hosts, khóa SSH nạp từ tệp).
+4. **Dựng máy:** từ Cloud Shell `ssh -i ~/.ssh/udp_vm azureuser@<IP>`, rồi:
 
    ```bash
    git clone https://github.com/23521549-lang/udp.git && bash udp/deploy/vm/bootstrap.sh
-   nano ~/udp/vm.env    # UDP_PUBLIC_HOST, ACME_EMAIL, UDP_BACKUP_KIND=azure-sas, UDP_BACKUP_UPLOAD_URL; nên thử TLS_ISSUER=letsencrypt-staging trước
-   echo "<IP> $(cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub)"   # dòng known_hosts cho bước 7
+   nano ~/udp/vm.env    # UDP_PUBLIC_HOST, ACME_EMAIL, UDP_BACKUP_KIND=azure-sas, UDP_BACKUP_UPLOAD_URL (từ provision-outputs.env); nên thử TLS_ISSUER=letsencrypt-staging trước
    ```
 
-7. **GitHub:** Settings → Environments → New environment `vm`, bốn secret:
-
-   | Secret               | Giá trị                                             |
-   | -------------------- | --------------------------------------------------- |
-   | `UDP_VM_HOST`        | IP công khai của máy (cùng IP với dòng known_hosts) |
-   | `UDP_VM_USER`        | `azureuser`                                         |
-   | `UDP_VM_SSH_KEY`     | nội dung `~/.ssh/udp_vm` trong Cloud Shell          |
-   | `UDP_VM_KNOWN_HOSTS` | dòng in ra ở bước 6                                 |
-
-8. **Phát hành hai pha (chỉ lần đầu):** Actions → Deploy → Run workflow (nhánh `main`). Lượt này build và
+5. **Phát hành hai pha (chỉ lần đầu):** Actions → Deploy → Run workflow (nhánh `main`). Lượt này build và
    đẩy năm package `udp-*` lên GHCR — package mới mặc định **private** (nhãn nguồn chỉ nối package với
    repo, không làm nó public), nên máy kéo ẩn danh nhận 401 và phát hành rơi xuống build tại chỗ: chậm
    nhưng bản đầu vẫn lên. Sau đó vào GitHub → Packages, đổi cả năm package sang **public** (Package
    settings → Change visibility), rồi chạy Deploy lại: từ lượt này máy kéo theo digest. Kiểm bằng
    `kubectl -n udp get pods -o jsonpath='{.items[*].status.containerStatuses[0].imageID}'` — imageID
-   mang `ghcr.io/...@sha256:...`. Xong thì mở `https://<tên>.duckdns.org`, đăng ký tài khoản đầu tiên.
+   mang `ghcr.io/...@sha256:...`. Xong thì mở `https://<host>`, đăng ký tài khoản đầu tiên.
    Staging xanh rồi thì đổi `TLS_ISSUER=letsencrypt` và chạy lại.
-9. **Giữ KEK:** trên máy ảo chạy lệnh dưới, chép kết quả vào trình quản lý mật khẩu. Bản sao lưu KHÔNG mang
+6. **Giữ KEK:** trên máy ảo chạy lệnh dưới, chép kết quả vào trình quản lý mật khẩu. Bản sao lưu KHÔNG mang
    nó (§4.3) — mất KEK là mất mọi credential BYOC đã mã hoá.
 
    ```bash
@@ -126,9 +103,13 @@ và xóa resource group khi đo xong thì không có hóa đơn thật.
   hoán vị; bản trước đó ở lại dưới tên `udp_before_restore`.
 - **Dựng lại trên máy MỚI:** làm lại 2.1, nhưng trước lần phát hành đầu đặt `UDP_KEK_V1` (và tuỳ chọn
   `UDP_OIDC_SIGNING_KEY`) cũ vào `~/udp/vm.env`, rồi phát hành và khôi phục bản dump.
-- **Chi phí và tháo máy:** B2s là burstable — theo dõi CPU credits trong Azure Monitor; credits cạn thì máy
-  ì nhưng không chết. Đo xong: `az group delete --name udp-vm-rg` xóa máy, đĩa, IP và storage trong một
-  lệnh; kiểm Credits remaining để báo chi phí tín dụng đã dùng.
+- **Gia hạn SAS sao lưu:** SAS user delegation sống 6 ngày. Trước khi hết hạn: chạy lại
+  `bash deploy/azure/provision.sh` trong Cloud Shell, chép `UDP_BACKUP_UPLOAD_URL` mới từ
+  `~/.udp-azure/provision-outputs.env` vào `~/udp/vm.env` trên máy, rồi chạy workflow `Deploy` (bản phát
+  hành áp secret mới). Quên gia hạn thì job sao lưu đỏ — `diagnose --target vm` chỉ ra.
+- **Chi phí và tháo máy:** B2s_v2 là burstable — theo dõi CPU credits trong Azure Monitor; credits cạn thì
+  máy ì nhưng không chết. Đo xong: `bash deploy/azure/teardown.sh --yes` xóa resource group (máy, đĩa, IP,
+  storage) trong một lệnh; kiểm Credits remaining để báo chi phí tín dụng đã dùng.
 
 ## 3. Cấu trúc
 
@@ -153,6 +134,8 @@ và xóa resource group khi đo xong thì không có hóa đơn thật.
 - `src/cluster.ts` (kind) và `src/vm.ts` (máy ảo: schema `vm.env`, bộ image, digest GHCR, bí mật,
   `releaseKustomization`); `src/up.ts`, `src/down.ts`, `src/vm-up.ts`, `src/build-images.ts` (build + đẩy
   GHCR trên runner), `src/vm-restore.ts`, `src/diagnose.ts`.
+- `azure/` — `provision.sh` (dựng hạ tầng Azure: máy, mạng, storage, SAS, budget; chạy lại được),
+  `teardown.sh` (xóa resource group), `lib.sh` (logic thuần có test).
 - `vm/` — `bootstrap.sh` (dựng máy một lần), `release.sh` (một bản phát hành, chạy trên máy), `ship.sh` (gửi
   commit qua SSH, chạy trên runner), `ci-settings.sh` (máy diễn tập của CI), `versions.env` (k3s,
   cert-manager, Node ghim), `vm.env.example`.

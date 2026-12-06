@@ -1,6 +1,6 @@
 name: Deploy
 
-# [Plan #52] CD tới máy ảo công khai (QĐ-9; máy thật là Azure B2s, sổ nợ `vm-azure-real`): sau khi CI xanh cho
+# [Plan #52] CD tới máy ảo công khai (QĐ-9; máy thật là Azure B2s_v2, sổ nợ `vm-azure-real`): sau khi CI xanh cho
 # một lần PUSH lên main, hay chạy tay (kể cả để quay về một commit cũ). Runner build image, đẩy GHCR, gửi mã
 # nguồn + tệp digest qua SSH; máy ảo kéo image theo digest (package mới mặc định private — đổi public một
 # lần sau lượt đẩy đầu theo deploy/README.md bước 8), GHCR không tới được thì build tại chỗ. Không có secret của environment `vm` thì mọi bước bỏ qua trong im
@@ -26,7 +26,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-24.04
     environment: vm
-    # build GHCR 40 + phát hành trên B2s (đường dự phòng build tại chỗ ăn phần lớn trần)
+    # build GHCR 40 + phát hành trên B2s_v2 (đường dự phòng build tại chỗ ăn phần lớn trần)
     timeout-minutes: 120
     permissions:
       contents: read

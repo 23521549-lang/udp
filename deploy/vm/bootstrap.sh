@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Dựng máy ảo cho UDP MỘT lần (Plan #52 QĐ-10) — chạy lại được, bước đã xong thì bỏ qua. Trên máy ảo Ubuntu 24.04
-# (Azure B2s x86, sổ nợ `vm-azure-real`), bằng user có sudo không mật khẩu (user `azureuser` mặc định):
+# (Azure B2s_v2 x86, sổ nợ `vm-azure-real`), bằng user có sudo không mật khẩu (user `azureuser` mặc định):
 #
 #   git clone https://github.com/23521549-lang/udp.git && bash udp/deploy/vm/bootstrap.sh
 #

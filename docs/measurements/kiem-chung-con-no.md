@@ -1355,7 +1355,7 @@ chạy được, và mỗi màn hình bị hoãn nằm ở đây kèm điều ki
 - **Ảnh hưởng tới kết luận:** câu "mọi tool Monitoring của §5.5 cho được chuỗi RED" — hiện đúng cho nhánh
   PromQL ở mức hợp đồng, đúng cho ba nhà SaaS ở mức response mẫu.
 
-## vm-azure-real — UDP trên máy ảo Azure B2s thật
+## vm-azure-real — UDP trên máy ảo Azure B2s_v2 thật
 
 - **Vì sao nợ:** [Plan #52] Máy công khai (§15.1, D-P41) có mã và test: bản phát hành dựng bằng kustomize
   thật và parse bằng `envSchema`, script qua `bash -n`, nối dây workflow; job `vm` của CI diễn tập CHÍNH
@@ -1363,33 +1363,39 @@ chạy được, và mỗi màn hình bị hoãn nằm ở đây kèm điều ki
   ở sáu chỗ: NSG và IP tĩnh của Azure, chứng chỉ Let's Encrypt thật qua HTTP-01 (runner không có DNS công
   khai — lượt CI dùng CA tự ký), IP của khách tới được S1/S2 qua ServiceLB với `externalTrafficPolicy:
 Local` (rate limit theo IP), workflow `Deploy` qua SSH thật kèm kéo image GHCR theo digest trên máy thật,
-  SAS Azure Blob thật (CI chỉ giả lập header `x-ms-blob-type` ở bồn nhận), và B2s burstable 4 GB RAM chạy
+  SAS Azure Blob thật (CI chỉ giả lập header `x-ms-blob-type` ở bồn nhận), và B2s_v2 burstable 4 GB RAM chạy
   chồng UDP không build tại chỗ (RAM và CPU credits đo thật). Nền tảng gốc Oracle Always Free đã bỏ
   06/12/2026: máy A1 canh suất nhiều tháng không lấy được và đăng ký tài khoản kẹt; Botkeep Founder Free
-  (RAM 2 GB, đĩa 2 GB) dưới mức tối thiểu (PVC PostgreSQL riêng 20 GiB). Máy thật là Azure B2s trong tín
+  (RAM 2 GB, đĩa 2 GB) dưới mức tối thiểu (PVC PostgreSQL riêng 20 GiB). Máy thật là Azure B2s_v2 trong tín
   dụng tặng của người dùng.
-- **Tiền đề:** tài khoản Azure còn tín dụng (100 USD lúc chốt); máy ảo B2s Ubuntu 24.04 theo
-  `deploy/README.md` §2 (resource group riêng, NSG 22/80/443, IP tĩnh, đĩa 64 GB, budget alert 50/80 USD,
-  auto-shutdown); tên DuckDNS trỏ về IP của máy; container Azure Blob + SAS chỉ tạo/ghi (`cw`); bốn secret
-  của environment `vm`; năm package `udp-*` trên GHCR ở trạng thái public.
-- **Runbook:** (1) `bash udp/deploy/vm/bootstrap.sh` trên máy, điền `~/udp/vm.env` với
-  `TLS_ISSUER=letsencrypt-staging`, `UDP_BACKUP_KIND=azure-sas`; (2) chạy tay workflow `Deploy` (runner
-  build + đẩy GHCR; lượt đầu package còn private nên máy đi đường dự phòng), đổi năm package `udp-*` sang
-  public rồi chạy `Deploy` lại — lượt này máy kéo theo digest; (3) đổi sang `letsencrypt`, chạy lại; (4) từ một máy khác: đăng
-  ký, đăng nhập, tạo project + khoá SDK, `curl -N` vào `/sdk/stream` 5 phút; (5) đọc log của Service 1
+- **Tiền đề:** tài khoản Azure còn tín dụng (100 USD lúc chốt); hạ tầng dựng bằng
+  `deploy/azure/provision.sh` (eastasia, B2s_v2 — B2s gốc bị NotAvailableForSubscription trên subscription
+  Azure for Students; resource group riêng, NSG 22/80/443, IP tĩnh có nhãn DNS, đĩa 64 GB, budget alert,
+  auto-shutdown); tên miền (FQDN của IP hoặc DuckDNS) trỏ về máy; container Azure Blob + SAS user
+  delegation chỉ tạo/ghi (`cw`, 6 ngày — gia hạn bằng cách chạy lại script); bốn secret của environment
+  `vm`; năm package `udp-*` trên GHCR ở trạng thái public.
+- **Runbook:** (1) `bash deploy/azure/provision.sh` trong Cloud Shell, nạp bốn secret bằng lệnh `gh` script
+  in ra; (2) `bash udp/deploy/vm/bootstrap.sh` trên máy, điền `~/udp/vm.env` với
+  `TLS_ISSUER=letsencrypt-staging`, `UDP_BACKUP_KIND=azure-sas`, URL SAS từ `provision-outputs.env`; (3)
+  chạy tay workflow `Deploy` (runner build + đẩy GHCR; lượt đầu package còn private nên máy đi đường dự
+  phòng), đổi năm package `udp-*` sang public rồi chạy `Deploy` lại — lượt này máy kéo theo digest; (4)
+  đổi sang `letsencrypt`, chạy lại; (5) từ một máy khác: đăng ký, đăng nhập, tạo project + khoá SDK,
+  `curl -N` vào `/sdk/stream` 5 phút; (6) đọc log của Service 1
   (`kubectl --kubeconfig ~/.kube/udp-vm.yaml --context udp-vm -n udp logs deployment/core-backend`) xem
-  `ip` của request là IP thật của máy gọi, và `imageID` của pod khớp digest trong tệp phát hành; (6)
-  `kubectl create job --from=cronjob/udp-backup` rồi thấy `udp-<thứ>.dump` trong container Blob; (7) tải
-  bản dump về máy ảo và `pnpm --filter @udp/deploy vm-restore`; (8) đọc Credits remaining + CPU credits
-  trong Azure Monitor, rồi `az group delete --name udp-vm-rg`.
+  `ip` của request là IP thật của máy gọi, và `imageID` của pod khớp digest trong tệp phát hành; (7)
+  `kubectl create job --from=cronjob/udp-backup` rồi thấy `udp-<thứ>.dump` trong container Blob; (8) tải
+  bản dump về máy ảo và `pnpm --filter @udp/deploy vm-restore`; (9) đọc Credits remaining + CPU credits
+  trong Azure Monitor, rồi `bash deploy/azure/teardown.sh --yes`.
 - **Đạt:** trình duyệt tin chứng chỉ của host; HTTP chuyển sang HTTPS; stream SSE sống qua 5 phút; IP trong
   log là IP của máy gọi; pod chạy đúng digest GHCR của commit phát hành; bản sao lưu nằm trong Blob và
   khôi phục được; chi phí tín dụng đã dùng ≤ 100 USD và resource group đã xóa sau đo. **Không đạt:** kéo
   GHCR hỏng và đường dự phòng build tại chỗ cũng hỏng, cert-manager kẹt ở challenge (NSG), IP trong log là
-  IP nội bộ của cụm (rate limit gộp mọi khách), SAS bị Azure từ chối, hay B2s hết RAM/CPU credits làm
+  IP nội bộ của cụm (rate limit gộp mọi khách), SAS bị Azure từ chối, hay B2s_v2 hết RAM/CPU credits làm
   service chết.
-- **Tài nguyên:** một máy B2s Southeast Asia (0,0528 USD/giờ) + đĩa Standard SSD 64 GB + IP tĩnh ≈ 48–52
-  USD/tháng; lượt đo khoảng hai tuần ≈ 25 USD tín dụng tặng; runner và GHCR 0 đồng (repo public).
+- **Tài nguyên:** một máy B2s_v2 eastasia (cùng lớp B2s — giá B2s Southeast Asia đã kiểm 06/12/2026 là
+  0,0528 USD/giờ làm mốc ước) + đĩa Standard SSD 64 GB + IP tĩnh ≈ 48–52 USD/tháng; lượt đo khoảng hai
+  tuần ≈ 25 USD tín dụng tặng, chi phí thật đọc từ trang Credits khi đo; runner và GHCR 0 đồng (repo
+  public).
 - **Ảnh hưởng tới kết luận:** câu "UDP có một bản chạy công khai, chi phí thực tế 0 trong tín dụng tặng,
   không trên máy người dùng" (§15.1, D-P41) — hôm nay là bảo đảm của mã, test và lượt diễn tập trên runner
   x86, chưa phải của một lần chạy trên Azure.
