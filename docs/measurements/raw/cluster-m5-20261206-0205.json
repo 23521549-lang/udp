@@ -1,0 +1,370 @@
+{
+  "experiment": "cluster-m5",
+  "at": "2026-12-06T02:05:46.181Z",
+  "environment": {
+    "commit": "245c8f6a289bc3fb52ec34ca446da334c96faaca",
+    "sourceDirty": false,
+    "sourceDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "node": "v22.23.5",
+    "os": "linux 7.0.0-1020-azure",
+    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "cpuCount": 4,
+    "memoryGiB": 15.6,
+    "freeMemoryGiB": 13.2,
+    "geometry": "kind-kyverno",
+    "note": "CI-run-47595645814",
+    "context": "kind-udp-kyverno"
+  },
+  "data": {
+    "images": {
+      "signed": {
+        "ref": "kind-registry:5000/udp-e2e@sha256:6b1f85a08c199d29d5b6d71ab9c27bd5b3b393492e01216a15758ff69c4be8b8",
+        "digest": "sha256:6b1f85a08c199d29d5b6d71ab9c27bd5b3b393492e01216a15758ff69c4be8b8",
+        "bundleSha256": "55d9e70a03261538ea54f5f5a2fd40d167ea902367d0a1e2152fa8add3afabcc",
+        "referrers": 1,
+        "sigTagPresent": true,
+        "cosignVerify": true
+      },
+      "unsigned": {
+        "ref": "kind-registry:5000/udp-e2e@sha256:d56c381f961d307a21b3ca004cf1e3910f106644aefb1f43e654c8a56c4fd395",
+        "digest": "sha256:d56c381f961d307a21b3ca004cf1e3910f106644aefb1f43e654c8a56c4fd395",
+        "cosignVerify": false
+      },
+      "ct2": {
+        "digest": "sha256:6ecf720576a32aec1a7c2f7ff1d39b7ae9ef8fc18101af11ddb3a02ce0d4233c"
+      },
+      "other": {
+        "ref": "kind-registry:5000/other-e2e@sha256:d56c381f961d307a21b3ca004cf1e3910f106644aefb1f43e654c8a56c4fd395",
+        "digest": "sha256:d56c381f961d307a21b3ca004cf1e3910f106644aefb1f43e654c8a56c4fd395"
+      }
+    },
+    "cell1Signed": {
+      "settled": {
+        "reportFound": true,
+        "fails": [],
+        "passes": [
+          {
+            "message": "success",
+            "policy": "udp-require-signed-images",
+            "properties": {
+              "process": "background scan"
+            },
+            "result": "pass",
+            "rule": "udp-require-signed-images",
+            "scored": true,
+            "source": "KyvernoImageValidatingPolicy",
+            "timestamp": {
+              "nanos": 0,
+              "seconds": 1796522412
+            }
+          }
+        ],
+        "others": []
+      },
+      "again": {
+        "reportFound": true,
+        "fails": [],
+        "passes": [
+          {
+            "message": "success",
+            "policy": "udp-require-signed-images",
+            "properties": {
+              "process": "background scan"
+            },
+            "result": "pass",
+            "rule": "udp-require-signed-images",
+            "scored": true,
+            "source": "KyvernoImageValidatingPolicy",
+            "timestamp": {
+              "nanos": 0,
+              "seconds": 1796522443
+            }
+          }
+        ],
+        "others": []
+      },
+      "passObserved": true
+    },
+    "cell2Unsigned": {
+      "latencyMs": 23009,
+      "results": {
+        "reportFound": true,
+        "fails": [
+          {
+            "message": "containers: image của project không có chữ ký hợp lệ của UDP",
+            "policy": "udp-require-signed-images",
+            "properties": {
+              "process": "background scan"
+            },
+            "result": "fail",
+            "rule": "udp-require-signed-images",
+            "scored": true,
+            "source": "KyvernoImageValidatingPolicy",
+            "timestamp": {
+              "nanos": 0,
+              "seconds": 1796522487
+            }
+          }
+        ],
+        "passes": [],
+        "others": []
+      }
+    },
+    "cell3InitContainers": {
+      "reportFound": true,
+      "fails": [
+        {
+          "message": "initContainers: image của project không có chữ ký hợp lệ của UDP",
+          "policy": "udp-require-signed-images",
+          "properties": {
+            "process": "background scan"
+          },
+          "result": "fail",
+          "rule": "udp-require-signed-images",
+          "scored": true,
+          "source": "KyvernoImageValidatingPolicy",
+          "timestamp": {
+            "nanos": 0,
+            "seconds": 1796522530
+          }
+        }
+      ],
+      "passes": [],
+      "others": []
+    },
+    "cell4Ephemeral": {
+      "ephemeral": {
+        "command": [
+          "sleep",
+          "3600"
+        ],
+        "image": "kind-registry:5000/udp-e2e@sha256:d56c381f961d307a21b3ca004cf1e3910f106644aefb1f43e654c8a56c4fd395",
+        "imagePullPolicy": "IfNotPresent",
+        "name": "m5-debug",
+        "resources": {},
+        "terminationMessagePath": "/dev/termination-log",
+        "terminationMessagePolicy": "File"
+      },
+      "results": {
+        "reportFound": true,
+        "fails": [
+          {
+            "message": "ephemeralContainers: image của project không có chữ ký hợp lệ của UDP",
+            "policy": "udp-require-signed-images",
+            "properties": {
+              "process": "background scan"
+            },
+            "result": "fail",
+            "rule": "udp-require-signed-images",
+            "scored": true,
+            "source": "KyvernoImageValidatingPolicy",
+            "timestamp": {
+              "nanos": 0,
+              "seconds": 1796522544
+            }
+          }
+        ],
+        "passes": [],
+        "others": []
+      }
+    },
+    "cell5OtherProject": {
+      "settleMs": 60000,
+      "results": {
+        "reportFound": true,
+        "fails": [],
+        "passes": [
+          {
+            "message": "success",
+            "policy": "udp-require-signed-images",
+            "properties": {
+              "process": "background scan"
+            },
+            "result": "pass",
+            "rule": "udp-require-signed-images",
+            "scored": true,
+            "source": "KyvernoImageValidatingPolicy",
+            "timestamp": {
+              "nanos": 0,
+              "seconds": 1796522594
+            }
+          }
+        ],
+        "others": []
+      }
+    },
+    "cell6SpecUnchanged": {
+      "tagRef": "kind-registry:5000/udp-e2e:m5-signed",
+      "deploymentImage": "kind-registry:5000/udp-e2e:m5-signed",
+      "podImage": "kind-registry:5000/udp-e2e:m5-signed",
+      "imageID": "kind-registry:5000/udp-e2e@sha256:6b1f85a08c199d29d5b6d71ab9c27bd5b3b393492e01216a15758ff69c4be8b8",
+      "results": {
+        "reportFound": true,
+        "fails": [
+          {
+            "message": "image kind-registry:5000/udp-e2e:m5-signed does not have a digest",
+            "policy": "udp-require-signed-images",
+            "properties": {
+              "process": "background scan"
+            },
+            "result": "fail",
+            "rule": "udp-require-signed-images",
+            "scored": true,
+            "source": "KyvernoImageValidatingPolicy",
+            "timestamp": {
+              "nanos": 0,
+              "seconds": 1796522677
+            }
+          }
+        ],
+        "passes": [],
+        "others": []
+      }
+    },
+    "ct2PhaseA": {
+      "bundleSha256": "3ee5f2b2e1c655b9456fabc187af243b0f8d4bf742f050e7d65669ac38535d23",
+      "referrers": 1,
+      "sigTagPresent": true,
+      "cosignVerify": true,
+      "podPhase": "Running",
+      "evidenceForm": "error-401",
+      "authErrors": [
+        {
+          "message": "failed to evaluate policy: GET https://kind-registry:5000/v2/udp-e2e/manifests/sha256:6ecf720576a32aec1a7c2f7ff1d39b7ae9ef8fc18101af11ddb3a02ce0d4233c: unexpected status code 401 Unauthorized: {\"code\":\"UNAUTHORIZED\",\"message\":\"authentication required\",\"detail\":{\"description\":\"The access controller was unable to authenticate the client. Often this will be accompanied by a WWW-Authenticate HTTP response header indicating how to authenticate.\"}}",
+          "policy": "udp-require-signed-images",
+          "properties": {
+            "process": "background scan"
+          },
+          "result": "error",
+          "rule": "evaluation",
+          "scored": true,
+          "source": "KyvernoImageValidatingPolicy",
+          "timestamp": {
+            "nanos": 0,
+            "seconds": 1796522692
+          }
+        }
+      ],
+      "results": {
+        "reportFound": true,
+        "fails": [],
+        "passes": [],
+        "others": [
+          {
+            "message": "failed to evaluate policy: GET https://kind-registry:5000/v2/udp-e2e/manifests/sha256:6ecf720576a32aec1a7c2f7ff1d39b7ae9ef8fc18101af11ddb3a02ce0d4233c: unexpected status code 401 Unauthorized: {\"code\":\"UNAUTHORIZED\",\"message\":\"authentication required\",\"detail\":{\"description\":\"The access controller was unable to authenticate the client. Often this will be accompanied by a WWW-Authenticate HTTP response header indicating how to authenticate.\"}}",
+            "policy": "udp-require-signed-images",
+            "properties": {
+              "process": "background scan"
+            },
+            "result": "error",
+            "rule": "evaluation",
+            "scored": true,
+            "source": "KyvernoImageValidatingPolicy",
+            "timestamp": {
+              "nanos": 0,
+              "seconds": 1796522692
+            }
+          }
+        ]
+      }
+    },
+    "ct2PhaseB": {
+      "phaseA": {
+        "bundleSha256": "3ee5f2b2e1c655b9456fabc187af243b0f8d4bf742f050e7d65669ac38535d23",
+        "referrers": 1,
+        "sigTagPresent": true,
+        "cosignVerify": true,
+        "podPhase": "Running",
+        "evidenceForm": "error-401",
+        "authErrors": [
+          {
+            "message": "failed to evaluate policy: GET https://kind-registry:5000/v2/udp-e2e/manifests/sha256:6ecf720576a32aec1a7c2f7ff1d39b7ae9ef8fc18101af11ddb3a02ce0d4233c: unexpected status code 401 Unauthorized: {\"code\":\"UNAUTHORIZED\",\"message\":\"authentication required\",\"detail\":{\"description\":\"The access controller was unable to authenticate the client. Often this will be accompanied by a WWW-Authenticate HTTP response header indicating how to authenticate.\"}}",
+            "policy": "udp-require-signed-images",
+            "properties": {
+              "process": "background scan"
+            },
+            "result": "error",
+            "rule": "evaluation",
+            "scored": true,
+            "source": "KyvernoImageValidatingPolicy",
+            "timestamp": {
+              "nanos": 0,
+              "seconds": 1796522692
+            }
+          }
+        ],
+        "results": {
+          "reportFound": true,
+          "fails": [],
+          "passes": [],
+          "others": [
+            {
+              "message": "failed to evaluate policy: GET https://kind-registry:5000/v2/udp-e2e/manifests/sha256:6ecf720576a32aec1a7c2f7ff1d39b7ae9ef8fc18101af11ddb3a02ce0d4233c: unexpected status code 401 Unauthorized: {\"code\":\"UNAUTHORIZED\",\"message\":\"authentication required\",\"detail\":{\"description\":\"The access controller was unable to authenticate the client. Often this will be accompanied by a WWW-Authenticate HTTP response header indicating how to authenticate.\"}}",
+              "policy": "udp-require-signed-images",
+              "properties": {
+                "process": "background scan"
+              },
+              "result": "error",
+              "rule": "evaluation",
+              "scored": true,
+              "source": "KyvernoImageValidatingPolicy",
+              "timestamp": {
+                "nanos": 0,
+                "seconds": 1796522692
+              }
+            }
+          ]
+        }
+      },
+      "recreates": 0,
+      "clearedMs": 30246,
+      "passObserved": true,
+      "authErrorsFinal": 0,
+      "timeline": [
+        {
+          "atMs": 75,
+          "fails": 0,
+          "passes": 0,
+          "authErrors": 1,
+          "recreates": 0
+        },
+        {
+          "atMs": 15164,
+          "fails": 0,
+          "passes": 0,
+          "authErrors": 1,
+          "recreates": 0
+        },
+        {
+          "atMs": 30246,
+          "fails": 0,
+          "passes": 1,
+          "authErrors": 0,
+          "recreates": 0
+        }
+      ],
+      "final": {
+        "reportFound": true,
+        "fails": [],
+        "passes": [
+          {
+            "message": "success",
+            "policy": "udp-require-signed-images",
+            "properties": {
+              "process": "background scan"
+            },
+            "result": "pass",
+            "rule": "udp-require-signed-images",
+            "scored": true,
+            "source": "KyvernoImageValidatingPolicy",
+            "timestamp": {
+              "nanos": 0,
+              "seconds": 1796522722
+            }
+          }
+        ],
+        "others": []
+      }
+    }
+  }
+}
