@@ -29,10 +29,24 @@ export const redisConfigSchema = z.object({
   ...instanceFields,
 });
 
+/** Operator chạy bằng mặc định của chart — chung cho cả hai version (02/12/2026: 0.18.3 ⇒ 0.18.5) */
+const redisValues = (): Record<string, unknown> => ({});
+
 const adapter: DomainAdapter = createHelmBasedAdapter({
   domainType: "DATABASE",
   toolId: "redis",
-  version: "1.0.0",
+  version: "1.0.1",
+  upgradesFrom: [
+    {
+      version: "1.0.0",
+      chart: {
+        name: "redis-operator",
+        version: "0.18.3",
+        repo: "https://ot-container-kit.github.io/helm-charts/",
+      },
+      values: redisValues,
+    },
+  ],
   scope: "cluster",
   capabilities: {
     provides: [{ id: "db.instance", version: "1.0.0" }],
@@ -43,7 +57,7 @@ const adapter: DomainAdapter = createHelmBasedAdapter({
   releaseName: "udp-redis-operator",
   quotaDimensions: ["maxDatabases", "maxStorageGb"],
   ignoredKeyPrefixes: ["kubectl.kubernetes.io/", "helm.sh/"],
-  values: () => ({}),
+  values: redisValues,
   secretValues: (config, ctx) =>
     passwordsByEnvironment(redisConfigSchema.parse(config).credentialSeed, ctx),
   demand: (config, ctx) =>

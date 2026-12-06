@@ -37,9 +37,11 @@ export type ExperimentId =
   | "E15"
   | "E16"
   | "I34"
+  | "I24"
   | "E4-segment"
   | "portal-pagination"
   | "stale-perf"
+  | "segment-cap-perf"
   | "kyverno-crd"
   | "chart-values";
 
@@ -140,6 +142,13 @@ export const EXPERIMENTS: readonly Experiment[] = [
     debts: ["I34-cluster"],
   },
   {
+    id: "I24",
+    group: "extra",
+    supports: [],
+    source: "raw",
+    debts: ["I24-cluster"],
+  },
+  {
     id: "portal-pagination",
     group: "extra",
     supports: [],
@@ -148,6 +157,14 @@ export const EXPERIMENTS: readonly Experiment[] = [
   },
   {
     id: "stale-perf",
+    group: "extra",
+    supports: [],
+    source: "raw",
+    debts: [],
+  },
+  /** Đường ghi segment khi project ở trần 4 MiB (sổ nợ segment-cap-perf, đã đóng 03/12/2026) */
+  {
+    id: "segment-cap-perf",
     group: "extra",
     supports: [],
     source: "raw",

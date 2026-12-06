@@ -94,3 +94,41 @@ describe("bộ test real của Service 1 tách khỏi bộ thường (Plan #68)"
     );
   });
 });
+
+/**
+ * [I24-cluster] Bộ `tests/real-db` (API server thật + database scratch) cùng ba cách hỏng lặng như
+ * bộ real: bộ thường gom nó (ném vì thiếu `UDP_REAL_KUBE_*` hay database không phải scratch);
+ * cấu hình real-db thôi trỏ vào `tests/real-db` (CI xanh vì không chạy test nào); script
+ * `test:real-db` trỏ sai cấu hình.
+ */
+describe("bộ test real-db của Service 1 tách khỏi bộ thường (I24-cluster)", () => {
+  const REAL_DB_CONFIG = resolve(
+    import.meta.dirname,
+    "../../../services/core-backend/vitest.real-db.config.ts",
+  );
+  const PACKAGE = resolve(
+    import.meta.dirname,
+    "../../../services/core-backend/package.json",
+  );
+
+  it("bộ thường loại tests/real-db", () => {
+    const source = readFileSync(CONFIG, "utf8");
+    const line = /exclude:\s*\[([^\]]*)\]/.exec(source);
+    expect(line, "không tìm thấy exclude").not.toBeNull();
+    expect(line?.[1]).toContain('"tests/real-db/**"');
+  });
+
+  it("cấu hình real-db chỉ gom tests/real-db, và test:real-db trỏ đúng nó", () => {
+    const source = readFileSync(REAL_DB_CONFIG, "utf8");
+    const line = /include:\s*\[([^\]]*)\]/.exec(source);
+    expect(line?.[1]?.trim()).toBe('"tests/real-db/**/*.real-db.test.ts"');
+    const scripts = (
+      JSON.parse(readFileSync(PACKAGE, "utf8")) as {
+        scripts: Record<string, string>;
+      }
+    ).scripts;
+    expect(scripts["test:real-db"]).toBe(
+      "vitest run --config vitest.real-db.config.ts",
+    );
+  });
+});
