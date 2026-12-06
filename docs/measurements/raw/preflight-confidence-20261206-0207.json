@@ -1,0 +1,53 @@
+{
+  "experiment": "preflight-confidence",
+  "at": "2026-12-06T02:07:18.557Z",
+  "environment": {
+    "commit": "fc82160dc476afed394de80f2f38e2b3d46be823",
+    "sourceDirty": true,
+    "sourceDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "node": "v22.20.0",
+    "os": "win32 10.0.26200",
+    "cpu": "12th Gen Intel(R) Core(TM) i7-12650H",
+    "cpuCount": 16,
+    "memoryGiB": 7.7,
+    "freeMemoryGiB": 0.4,
+    "geometry": "máy chủ dự án (Windows) → UDP local :3001 → AWS thật us-east-1",
+    "note": "chạy tay bằng script preflight-check.ts trên máy chủ dự án; commit là main tại thời điểm đo; data là output nguyên vẹn của script"
+  },
+  "data": {
+    "measurement": "preflight-confidence",
+    "measuredAt": "2026-12-06T02:07:18.557Z",
+    "baseUrl": "http://localhost:3001",
+    "region": "us-east-1",
+    "awsAccessKeyIdMasked": "AKIA…NNFS",
+    "project": {
+      "id": "6c55d54e-a06b-459e-a36d-4604adb364e9",
+      "name": "preflight-check",
+      "reused": false
+    },
+    "validate": {
+      "valid": true,
+      "reason": null,
+      "checkedAt": "2026-12-06T02:07:21.596Z"
+    },
+    "preflight": {
+      "ok": false,
+      "confidence": "exact",
+      "missingPermissions": [
+        "eks:CreateCluster"
+      ],
+      "quotaWarnings": [],
+      "docUrl": "https://udp.example/docs/byoc/aws",
+      "checkedAt": "2026-12-06T02:07:25.462Z"
+    },
+    "verdict": {
+      "expectedMissing": "eks:CreateCluster",
+      "removedPermissionListed": true,
+      "unexpectedMissing": [],
+      "result": "DAT",
+      "notes": [
+        "Đường exact (SimulatePrincipalPolicy) nêu đúng quyền bị gỡ eks:CreateCluster, không thừa không thiếu."
+      ]
+    }
+  }
+}
