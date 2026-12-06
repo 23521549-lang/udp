@@ -43,6 +43,7 @@ export type ExperimentId =
   | "portal-pagination"
   | "stale-perf"
   | "segment-cap-perf"
+  | "preflight-confidence"
   | "kyverno-crd"
   | "chart-values";
 
@@ -66,7 +67,8 @@ export const EXPERIMENTS: readonly Experiment[] = [
     source: "raw",
     debts: ["E5", "service-level-cluster"],
   },
-  { id: "E6", group: "C1", supports: ["C1"], source: "raw", debts: ["E6"] },
+  /** Gai lỗi thoáng qua 10 s không gây rollback ở maxConsecutiveBreaches = 2 (sổ nợ E6, đã đóng 04/12/2026) */
+  { id: "E6", group: "C1", supports: ["C1"], source: "raw", debts: [] },
   {
     id: "E14",
     group: "C1",
@@ -172,6 +174,13 @@ export const EXPERIMENTS: readonly Experiment[] = [
   /** Đường ghi segment khi project ở trần 4 MiB (sổ nợ segment-cap-perf, đã đóng 03/12/2026) */
   {
     id: "segment-cap-perf",
+    group: "extra",
+    supports: [],
+    source: "raw",
+    debts: [],
+  },
+  {
+    id: "preflight-confidence",
     group: "extra",
     supports: [],
     source: "raw",

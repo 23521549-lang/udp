@@ -572,6 +572,91 @@ describe("preflight quyền", () => {
     expect(check.quotaWarnings.join(" ")).toContain("Không kiểm được 1 quyền");
   });
 
+  it("thiếu quyền Describe quota ⇒ vẫn trả báo cáo exact, cảnh báo nêu tên quyền Describe", async () => {
+    sts.on(GetCallerIdentityCommand).resolves({ Arn: "arn:aws:iam::1:user/u" });
+    ec2
+      .on(DescribeAccountAttributesCommand)
+      .rejects(Object.assign(new Error("x"), { name: "AccessDenied" }));
+    ec2.on(DescribeAddressesCommand).resolves({ Addresses: [] });
+    iam.on(SimulatePrincipalPolicyCommand).resolves({
+      EvaluationResults: [
+        { EvalActionName: "eks:CreateCluster", EvalDecision: "implicitDeny" },
+        { EvalActionName: "ec2:CreateVpc", EvalDecision: "allowed" },
+      ],
+    });
+    const check = await gateway().checkPermissions([
+      "eks:CreateCluster",
+      "ec2:CreateVpc",
+    ]);
+    expect(check.confidence).toBe("exact");
+    expect(check.missing).toEqual(["eks:CreateCluster"]);
+    expect(check.quotaWarnings).toHaveLength(1);
+    expect(check.quotaWarnings[0]).toContain("ec2:DescribeAccountAttributes");
+    expect(check.quotaWarnings[0]).toContain("ec2:DescribeAddresses");
+    expect(check.quotaWarnings[0]).not.toContain("còn lại");
+  });
+
+  it("thiếu Describe và Simulate bị từ chối ⇒ heuristic kèm cả hai cảnh báo", async () => {
+    sts.on(GetCallerIdentityCommand).resolves({ Arn: "arn:aws:iam::1:user/u" });
+    ec2
+      .on(DescribeAccountAttributesCommand)
+      .rejects(Object.assign(new Error("x"), { name: "AccessDenied" }));
+    ec2
+      .on(DescribeAddressesCommand)
+      .rejects(Object.assign(new Error("x"), { name: "AccessDenied" }));
+    iam
+      .on(SimulatePrincipalPolicyCommand)
+      .rejects(Object.assign(new Error("x"), { name: "AccessDenied" }));
+    ec2
+      .on(CreateVpcCommand)
+      .rejects(Object.assign(new Error("x"), { name: "DryRunOperation" }));
+    const check = await gateway().checkPermissions([
+      "ec2:CreateVpc",
+      "eks:CreateCluster",
+    ]);
+    expect(check.confidence).toBe("heuristic");
+    expect(check.missing).toEqual([]);
+    expect(check.quotaWarnings.join(" ")).toContain(
+      "Không đọc được quota Elastic IP",
+    );
+    expect(check.quotaWarnings.join(" ")).toContain("Không kiểm được 1 quyền");
+  });
+
+  it("Describe lỗi mạng ⇒ vẫn ném lỗi cứng, không hạ thành cảnh báo", async () => {
+    sts.on(GetCallerIdentityCommand).resolves({ Arn: "arn:aws:iam::1:user/u" });
+    ec2
+      .on(DescribeAccountAttributesCommand)
+      .rejects(Object.assign(new Error("x"), { name: "TimeoutError" }));
+    ec2.on(DescribeAddressesCommand).resolves({ Addresses: [] });
+    await expect(
+      gateway().checkPermissions(["ec2:CreateVpc"]),
+    ).rejects.toMatchObject({ errorClass: "transient" });
+  });
+
+  it("đủ quyền Describe và quota còn ⇒ không cảnh báo thừa", async () => {
+    sts.on(GetCallerIdentityCommand).resolves({ Arn: "arn:aws:iam::1:user/u" });
+    ec2.on(DescribeAccountAttributesCommand).resolves({
+      AccountAttributes: [
+        {
+          AttributeName: "vpc-max-elastic-ips",
+          AttributeValues: [{ AttributeValue: "5" }],
+        },
+      ],
+    });
+    ec2.on(DescribeAddressesCommand).resolves({ Addresses: [] });
+    iam.on(SimulatePrincipalPolicyCommand).resolves({
+      EvaluationResults: [
+        { EvalActionName: "ec2:CreateVpc", EvalDecision: "allowed" },
+      ],
+    });
+    const check = await gateway().checkPermissions(["ec2:CreateVpc"]);
+    expect(check).toEqual({
+      missing: [],
+      confidence: "exact",
+      quotaWarnings: [],
+    });
+  });
+
   it("ARN phiên AssumeRole ⇒ ARN role; ARN user giữ nguyên", () => {
     expect(
       policySourceArnOf("arn:aws:sts::123456789012:assumed-role/r/s"),

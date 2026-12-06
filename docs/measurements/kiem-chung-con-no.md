@@ -271,14 +271,43 @@ có địa chỉ.
 
 ## E6 — gai lỗi thoáng qua không gây rollback
 
-- **Vì sao nợ:** cùng hạ tầng E5.
-- **Tiền đề:** như E5; rollout tạo với `maxConsecutiveBreaches` 1 và 2 (sửa
-  `e5-setup` qua một amendment của file đăng ký trước, hoặc một file đăng ký riêng).
-- **Lệnh:** bơm `POST /chaos/error-rate?p=1` rồi `POST /chaos/reset` sau 10 s, theo dõi
-  `rollout_sessions.status` 5 phút.
-- **Đạt:** `maxConsecutiveBreaches = 2` ⇒ KHÔNG rollback. **Không đạt:** rollback ở 2.
-- **Tài nguyên:** như E5.
-- **Ảnh hưởng tới kết luận:** câu "auto-rollback không nhạy quá mức" — tức đối chứng ÂM của C1. Thiếu nó thì E5 chỉ chứng minh hệ thống biết rollback, không chứng minh nó biết KHÔNG rollback.
+- **Vì sao VẪN nợ:** không còn — đã đo trên runner CI và **ĐẠT** (04/12/2026,
+  dưới đây).
+- **Đã đo (04/12/2026, runner CI ubuntu-24.04, database scratch cùng vùng,
+  commit `ce19546`, đăng ký trước `E6-preregistration.md` đóng băng từ cùng
+  commit; smoke run `47206305102` đạt cổng sức khỏe trước verdict; tay 1 run
+  `47252837766`, tay 2 run `47293324374`; `raw/E6-arm1-20261204-0621.json` +
+  `raw/E6-arm2-20261204-0825.json`):** tay 1 đối chứng
+  (`maxConsecutiveBreaches = 1`): 20/20 lần hợp lệ rollback do phân tích —
+  đối chứng đạt (21 lần thử; một lần không hợp lệ vì intent dọn dẹp nhận 409
+  khi session đã FAILED bởi chính rollback phân tích, đã thay thế theo luật
+  đăng ký). Tay 2 (`maxConsecutiveBreaches = 2`): **0/20 rollback do phân
+  tích trong 20/20 lần hợp lệ — ĐẠT** (Wilson 95%: [0; 0,161]). Pha đo được:
+  tick breach đầu ở T0 + 30,1–31,6 s ở cả hai tay, luôn sau lúc gai tắt
+  (10,3–10,7 s); tay 2 có tick breach thứ hai ở T0 + 61,3–62,6 s ở 18/20 lần
+  nhưng streak giữ 1 (chưa đủ 60 s tách cửa sổ) và không tick breach thứ ba —
+  khớp mô hình đuôi cửa sổ của đăng ký trước §1. Trôi đồng hồ ≤ 1 ms mọi lần;
+  round-trip database tay 1 57,2 ms, tay 2 26,6 ms. Phân loại từng lần đã
+  kiểm lại độc lập từ tick trong raw: khớp 41/41 lần thử.
+- **Tiền đề:** như E5; rollout tạo với `maxConsecutiveBreaches` 1 và 2 theo
+  file đăng ký riêng `E6-preregistration.md` (đóng băng từ commit đầu chứa
+  file; harness từ chối chạy khi file chưa commit hoặc đang sửa dở).
+- **Lệnh:** CI dispatch `measure_e6_only=true` với `e6_arm` 1|2 (smoke:
+  `e6_smoke=true`); tại chỗ: `pnpm --filter @udp/experiments e6-setup --arm
+<1|2>` rồi `pnpm --filter @udp/experiments e6 --arm <1|2>` (tham số và vòng
+  đời một lần chạy: đăng ký trước §2–3).
+- **Đạt:** `maxConsecutiveBreaches = 2` ⇒ KHÔNG rollback ở cả 20/20 lần hợp
+  lệ, với tay đối chứng = 1 rollback ≥ 19/20 (đối chứng hỏng thì phép đo
+  không hợp lệ). **Không đạt:** ≥ 1 rollback ở 2.
+- **Tài nguyên:** runner CI; bước đo tay 1 ~58 phút, tay 2 ~145 phút.
+- **Ảnh hưởng tới kết luận:** đối chứng ÂM của C1 đã có số: câu
+  "auto-rollback không nhạy quá mức" đứng bằng 0/20 ở
+  `maxConsecutiveBreaches = 2` đối chứng với 20/20 ở = 1. Giới hạn phải nêu
+  cùng con số: cận trên Wilson 95% là 16,1% (n = 20), và cơ chế bảo vệ đo
+  được là pha — tick breach đầu rơi sau lúc gai tắt nhờ nhịp phân tích 30 s
+  cộng độ trễ scrape, nên tick thứ hai không đủ 60 s tách cửa sổ để thành
+  streak 2; ngưỡng z-test vẫn không có sàn `minErrors` như đăng ký trước đã
+  ghi.
 
 ## E9 — tài nguyên tiêu thụ của UDP
 
@@ -887,16 +916,38 @@ adapter.
 
 ## preflight-confidence — `preflightPermissions` đo đúng `exact` hay `heuristic`
 
-- **Vì sao nợ:** hàm trả về một danh sách quyền còn thiếu kèm một mức TIN CẬY. Phân
-  biệt `exact` (API cloud nói thẳng) với `heuristic` (suy từ một lời gọi thử) chỉ
-  kiểm được khi có một credential **bị gỡ quyền có chủ đích**.
+- **Vì sao VẪN nợ:** không còn — đã đo trên AWS thật và **ĐẠT** (05/12/2026, dưới
+  đây). Trước đó: hàm trả về một danh sách quyền còn thiếu kèm một mức TIN CẬY, và
+  phân biệt `exact` (API cloud nói thẳng) với `heuristic` (suy từ một lời gọi thử)
+  chỉ kiểm được khi có một credential **bị gỡ quyền có chủ đích**.
+- **Đã đo (05/12/2026 21:07 EST, máy chủ dự án → UDP local → AWS thật us-east-1;
+  `raw/preflight-confidence-20261206-0207.json`):** IAM user kiểm tra
+  `udp-preflight-check` gắn đúng một policy 33 quyền — 31 quyền yêu cầu của
+  `AWS_REQUIRED_PERMISSIONS` (gồm 3 quyền eks mới của I31) trừ `eks:CreateCluster`
+  bị gỡ có chủ đích, cộng 3 quyền phụ của đường exact và cảnh báo quota
+  (`iam:SimulatePrincipalPolicy`, `ec2:DescribeAccountAttributes`,
+  `ec2:DescribeAddresses`). Kết quả: `validate` hợp lệ; preflight trả
+  `confidence: "exact"`, `missingPermissions: ["eks:CreateCluster"]`,
+  `unexpectedMissing: []`, `quotaWarnings: []` — đường Simulate nêu đúng quyền bị
+  gỡ, không thừa không thiếu. Verdict **ĐẠT** theo tiêu chí đã đăng ký.
+- **Khuyết điểm quan sát trong lúc chuẩn bị đo (đã sửa trong PR ghi sổ này):**
+  `eipWarnings()` được `await` trước khối try chứa simulate trong
+  `checkAwsPermissions`, nên credential thiếu một quyền Describe nhận 503
+  `PROVIDER_UNAVAILABLE` thay vì báo cáo quyền thiếu; policy mẫu §4.3 khi đó tự nó
+  thiếu `ec2:DescribeAccountAttributes`. Bản sửa phương án A (duyệt 02/12/2026):
+  lỗi thiếu quyền Describe hạ thành cảnh báo quota nêu tên quyền thiếu, báo cáo
+  vẫn được trả; policy mẫu §4.3 và policy Portal hiển thị ghi rõ ba quyền phụ.
+  Verdict trên chấm theo tiêu chí đã đăng ký trên mã trước sửa, không trộn với
+  khuyết điểm này.
 - **Tiền đề:** tài khoản cloud thật + một IAM user thiếu đúng một quyền đã biết.
 - **Lệnh:** `POST /projects/:id/cloud/preflight` với credential đó.
 - **Đạt:** quyền bị gỡ nằm trong danh sách trả về, và `confidence` đúng với cách đã
   suy ra nó. **Không đạt:** danh sách rỗng ⇒ preflight cho cảm giác an toàn sai, và
   đó là kiểu sai tệ nhất cho một hàm tên là "preflight".
 - **Tài nguyên:** tài khoản cloud (không tốn tiền: chỉ gọi API mô tả quyền).
-- **Ảnh hưởng tới kết luận:** câu "UDP nói trước cho bạn biết thiếu quyền gì" ở §4.4.
+- **Ảnh hưởng tới kết luận:** câu "UDP nói trước cho bạn biết thiếu quyền gì" ở §4.4
+  nay đứng bằng phép đo trên AWS thật: preflight đường exact nêu đúng quyền bị gỡ
+  và khai đúng mức tin cậy của nó.
 
 ## getkubeauth-that — `getKubeAuthToken` với STS/OAuth/AAD thật
 

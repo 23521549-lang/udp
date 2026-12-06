@@ -1,0 +1,3218 @@
+{
+  "experiment": "E6-arm2",
+  "at": "2026-12-04T08:25:05.240Z",
+  "environment": {
+    "commit": "ce195463224787fc2f2b82bef4aaadce26d275ad",
+    "sourceDirty": false,
+    "sourceDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "node": "v22.23.5",
+    "os": "linux 7.0.0-1020-azure",
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cpuCount": 4,
+    "memoryGiB": 15.6,
+    "freeMemoryGiB": 14.4,
+    "geometry": "CI runner (ubuntu-24.04) → database scratch cùng vùng",
+    "note": "CI-run-47293324374"
+  },
+  "complete": true,
+  "data": {
+    "arm": 2,
+    "smoke": false,
+    "runsTarget": 20,
+    "preregistrationCommit": "ce195463224787fc2f2b82bef4aaadce26d275ad",
+    "roundTripMs": 26.631432,
+    "attempts": [
+      {
+        "attempt": 1,
+        "sessionId": "9124a3f6-9ca2-4e6c-a427-ae4ae009889c",
+        "t0": 1796372895468,
+        "faultOffAt": [
+          1796372905830,
+          1796372905831
+        ],
+        "baselineCanaryRequests": 334.66666666666663,
+        "clock": {
+          "offsetStartMs": -0.5,
+          "offsetEndMs": 0,
+          "driftMs": 0.5
+        },
+        "ticks": [
+          {
+            "at": 1796372925872,
+            "decision": "HOLD",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 310.07846666666666
+          },
+          {
+            "at": 1796372957169,
+            "decision": "HOLD",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 382.66666666666663
+          },
+          {
+            "at": 1796372988432,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 378.66666666666663
+          },
+          {
+            "at": 1796373019675,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 401.3333333333333
+          },
+          {
+            "at": 1796373050862,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 386.66666666666663
+          },
+          {
+            "at": 1796373082135,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 396
+          },
+          {
+            "at": 1796373113322,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 380
+          },
+          {
+            "at": 1796373144608,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 413.3333333333333
+          },
+          {
+            "at": 1796373175900,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 432
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 958,
+              "failedOn": 23,
+              "failedAll": 23,
+              "servedAll": 5256,
+              "lastOnServedAt": 1796373195543
+            },
+            "since": 1796372895468,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796372895468,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796372895474,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796372905830
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 1005,
+              "failedOn": 32,
+              "failedAll": 32,
+              "servedAll": 5253,
+              "lastOnServedAt": 1796373195124
+            },
+            "since": 1796372895476,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796372895476,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796372895482,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796372905831
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796373195673,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "MANUAL",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": false,
+          "tBreach1": 1796372925872,
+          "phaseMs": 30404
+        }
+      },
+      {
+        "attempt": 2,
+        "sessionId": "7f29e565-82e5-4866-a372-47bf0f27d7e4",
+        "t0": 1796373321942,
+        "faultOffAt": [
+          1796373332355,
+          1796373332356
+        ],
+        "baselineCanaryRequests": 392,
+        "clock": {
+          "offsetStartMs": 0,
+          "offsetEndMs": 0,
+          "driftMs": 0
+        },
+        "ticks": [
+          {
+            "at": 1796373352046,
+            "decision": "HOLD",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 378.66666666666663
+          },
+          {
+            "at": 1796373383193,
+            "decision": "HOLD",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 382.66666666666663
+          },
+          {
+            "at": 1796373414470,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 405.3333333333333
+          },
+          {
+            "at": 1796373445709,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 373.3333333333333
+          },
+          {
+            "at": 1796373477032,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 388
+          },
+          {
+            "at": 1796373508224,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 401.3333333333333
+          },
+          {
+            "at": 1796373539474,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 380
+          },
+          {
+            "at": 1796373570708,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 398.66666666666663
+          },
+          {
+            "at": 1796373601964,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 410.66666666666663
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 970,
+              "failedOn": 34,
+              "failedAll": 34,
+              "servedAll": 5272,
+              "lastOnServedAt": 1796373622545
+            },
+            "since": 1796373321942,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796373321942,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796373321945,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796373332355
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 998,
+              "failedOn": 34,
+              "failedAll": 34,
+              "servedAll": 5264,
+              "lastOnServedAt": 1796373622684
+            },
+            "since": 1796373321947,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796373321947,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796373321950,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796373332356
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796373622920,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "MANUAL",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": false,
+          "tBreach1": 1796373352046,
+          "phaseMs": 30104
+        }
+      },
+      {
+        "attempt": 3,
+        "sessionId": "3aa258ba-e403-40a0-a891-f9ca66a4782f",
+        "t0": 1796373747963,
+        "faultOffAt": [
+          1796373758314,
+          1796373758315
+        ],
+        "baselineCanaryRequests": 332,
+        "clock": {
+          "offsetStartMs": 0,
+          "offsetEndMs": 0,
+          "driftMs": 0
+        },
+        "ticks": [
+          {
+            "at": 1796373778418,
+            "decision": "HOLD",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 360
+          },
+          {
+            "at": 1796373809823,
+            "decision": "HOLD",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 400
+          },
+          {
+            "at": 1796373841110,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 378.66666666666663
+          },
+          {
+            "at": 1796373872340,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 388
+          },
+          {
+            "at": 1796373903599,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 397.3333333333333
+          },
+          {
+            "at": 1796373934892,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 393.3333333333333
+          },
+          {
+            "at": 1796373966093,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 398.66666666666663
+          },
+          {
+            "at": 1796373997323,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 401.3333333333333
+          },
+          {
+            "at": 1796374028491,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 356
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 984,
+              "failedOn": 37,
+              "failedAll": 37,
+              "servedAll": 5269,
+              "lastOnServedAt": 1796374048904
+            },
+            "since": 1796373747963,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796373747963,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796373747967,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796373758314
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 985,
+              "failedOn": 30,
+              "failedAll": 30,
+              "servedAll": 5267,
+              "lastOnServedAt": 1796374048924
+            },
+            "since": 1796373747969,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796373747969,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796373747971,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796373758315
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796374048959,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "MANUAL",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": false,
+          "tBreach1": 1796373778418,
+          "phaseMs": 30455
+        }
+      },
+      {
+        "attempt": 4,
+        "sessionId": "29c94bf6-8a8a-46b7-86f7-2d02baaf904d",
+        "t0": 1796374174326,
+        "faultOffAt": [
+          1796374184676,
+          1796374184677
+        ],
+        "baselineCanaryRequests": 366.66666666666663,
+        "clock": {
+          "offsetStartMs": 0.5,
+          "offsetEndMs": -0.5,
+          "driftMs": 1
+        },
+        "ticks": [
+          {
+            "at": 1796374204990,
+            "decision": "HOLD",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 381.3333333333333
+          },
+          {
+            "at": 1796374236216,
+            "decision": "HOLD",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 388
+          },
+          {
+            "at": 1796374267474,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 376
+          },
+          {
+            "at": 1796374298689,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 372
+          },
+          {
+            "at": 1796374329900,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 384
+          },
+          {
+            "at": 1796374361353,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 376
+          },
+          {
+            "at": 1796374392556,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 369.33333333333337
+          },
+          {
+            "at": 1796374423756,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 357.3333333333333
+          },
+          {
+            "at": 1796374454983,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 360
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 955,
+              "failedOn": 36,
+              "failedAll": 36,
+              "servedAll": 5265,
+              "lastOnServedAt": 1796374475064
+            },
+            "since": 1796374174326,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796374174326,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796374174328,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796374184676
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 952,
+              "failedOn": 39,
+              "failedAll": 39,
+              "servedAll": 5268,
+              "lastOnServedAt": 1796374474764
+            },
+            "since": 1796374174330,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796374174330,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796374174334,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796374184677
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796374475275,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "MANUAL",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": false,
+          "tBreach1": 1796374204990,
+          "phaseMs": 30664
+        }
+      },
+      {
+        "attempt": 5,
+        "sessionId": "b9cc86a9-f2c1-48e7-a109-2173e96229ed",
+        "t0": 1796374600951,
+        "faultOffAt": [
+          1796374611298,
+          1796374611299
+        ],
+        "baselineCanaryRequests": 421.3333333333333,
+        "clock": {
+          "offsetStartMs": -0.5,
+          "offsetEndMs": 0,
+          "driftMs": 0.5
+        },
+        "ticks": [
+          {
+            "at": 1796374631589,
+            "decision": "HOLD",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 376
+          },
+          {
+            "at": 1796374662778,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 377.3333333333333
+          },
+          {
+            "at": 1796374694032,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 414.66666666666663
+          },
+          {
+            "at": 1796374725314,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 386.66666666666663
+          },
+          {
+            "at": 1796374756598,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 409.3333333333333
+          },
+          {
+            "at": 1796374787820,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 396
+          },
+          {
+            "at": 1796374818987,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 397.3333333333333
+          },
+          {
+            "at": 1796374850155,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 364
+          },
+          {
+            "at": 1796374881631,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 385.3333333333333
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 1004,
+              "failedOn": 31,
+              "failedAll": 31,
+              "servedAll": 5266,
+              "lastOnServedAt": 1796374901184
+            },
+            "since": 1796374600951,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796374600951,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796374600953,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796374611298
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 954,
+              "failedOn": 35,
+              "failedAll": 35,
+              "servedAll": 5268,
+              "lastOnServedAt": 1796374901123
+            },
+            "since": 1796374600955,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796374600955,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796374600959,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796374611299
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796374901871,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "MANUAL",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": false,
+          "tBreach1": 1796374631589,
+          "phaseMs": 30638
+        }
+      },
+      {
+        "attempt": 6,
+        "sessionId": "06a17fdc-92b7-48e6-a4e4-58e9600ca499",
+        "t0": 1796375028926,
+        "faultOffAt": [
+          1796375039333,
+          1796375039334
+        ],
+        "baselineCanaryRequests": 382.66666666666663,
+        "clock": {
+          "offsetStartMs": 0,
+          "offsetEndMs": -0.5,
+          "driftMs": 0.5
+        },
+        "ticks": [
+          {
+            "at": 1796375059933,
+            "decision": "HOLD",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 409.3333333333333
+          },
+          {
+            "at": 1796375091498,
+            "decision": "HOLD",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 420
+          },
+          {
+            "at": 1796375122991,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 412
+          },
+          {
+            "at": 1796375154502,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 402.66666666666663
+          },
+          {
+            "at": 1796375185923,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 401.3333333333333
+          },
+          {
+            "at": 1796375217397,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 370.6666666666667
+          },
+          {
+            "at": 1796375248861,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 393.3333333333333
+          },
+          {
+            "at": 1796375280316,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 401.3333333333333
+          },
+          {
+            "at": 1796375311699,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 409.3333333333333
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 1014,
+              "failedOn": 39,
+              "failedAll": 39,
+              "servedAll": 5266,
+              "lastOnServedAt": 1796375329584
+            },
+            "since": 1796375028926,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796375028926,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796375028930,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796375039333
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 973,
+              "failedOn": 32,
+              "failedAll": 32,
+              "servedAll": 5267,
+              "lastOnServedAt": 1796375329604
+            },
+            "since": 1796375028931,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796375028931,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796375028935,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796375039334
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796375329862,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "MANUAL",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": false,
+          "tBreach1": 1796375059933,
+          "phaseMs": 31007
+        }
+      },
+      {
+        "attempt": 7,
+        "sessionId": "4eaf3edf-79c7-4df9-948d-9b24bec53818",
+        "t0": 1796375453459,
+        "faultOffAt": [
+          1796375463809,
+          1796375463810
+        ],
+        "baselineCanaryRequests": 450.66666666666663,
+        "clock": {
+          "offsetStartMs": -0.5,
+          "offsetEndMs": -0.5,
+          "driftMs": 0
+        },
+        "ticks": [
+          {
+            "at": 1796375483871,
+            "decision": "HOLD",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 418.66666666666663
+          },
+          {
+            "at": 1796375515215,
+            "decision": "HOLD",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 372
+          },
+          {
+            "at": 1796375546600,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 386.66666666666663
+          },
+          {
+            "at": 1796375577981,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 374.66666666666663
+          },
+          {
+            "at": 1796375609404,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 414.6666666666667
+          },
+          {
+            "at": 1796375640782,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 408
+          },
+          {
+            "at": 1796375672196,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 398.66666666666663
+          },
+          {
+            "at": 1796375703575,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 390.66666666666663
+          },
+          {
+            "at": 1796375734983,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 420
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 1026,
+              "failedOn": 43,
+              "failedAll": 43,
+              "servedAll": 5267,
+              "lastOnServedAt": 1796375754343
+            },
+            "since": 1796375453459,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796375453459,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796375453461,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796375463809
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 987,
+              "failedOn": 32,
+              "failedAll": 32,
+              "servedAll": 5267,
+              "lastOnServedAt": 1796375754204
+            },
+            "since": 1796375453463,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796375453463,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796375453468,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796375463810
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796375754396,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "MANUAL",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": false,
+          "tBreach1": 1796375483871,
+          "phaseMs": 30412
+        }
+      },
+      {
+        "attempt": 8,
+        "sessionId": "acdb6fe9-d5fa-4a33-af8e-67e1886e062a",
+        "t0": 1796375881984,
+        "faultOffAt": [
+          1796375892333,
+          1796375892334
+        ],
+        "baselineCanaryRequests": 384,
+        "clock": {
+          "offsetStartMs": 0,
+          "offsetEndMs": 0,
+          "driftMs": 0
+        },
+        "ticks": [
+          {
+            "at": 1796375912100,
+            "decision": "HOLD",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 381.33333333333326
+          },
+          {
+            "at": 1796375943517,
+            "decision": "HOLD",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 364
+          },
+          {
+            "at": 1796375974948,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 390.66666666666663
+          },
+          {
+            "at": 1796376006336,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 414.6666666666667
+          },
+          {
+            "at": 1796376037707,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 377.3333333333333
+          },
+          {
+            "at": 1796376069058,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 389.33333333333337
+          },
+          {
+            "at": 1796376100388,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 370.66666666666663
+          },
+          {
+            "at": 1796376131779,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 397.3333333333333
+          },
+          {
+            "at": 1796376163154,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 394.66666666666663
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 970,
+              "failedOn": 31,
+              "failedAll": 31,
+              "servedAll": 5268,
+              "lastOnServedAt": 1796376182383
+            },
+            "since": 1796375881984,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796375881984,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796375881987,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796375892333
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 979,
+              "failedOn": 31,
+              "failedAll": 31,
+              "servedAll": 5264,
+              "lastOnServedAt": 1796376182604
+            },
+            "since": 1796375881990,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796375881990,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796375881994,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796375892334
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796376182880,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "MANUAL",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": false,
+          "tBreach1": 1796375912100,
+          "phaseMs": 30116
+        }
+      },
+      {
+        "attempt": 9,
+        "sessionId": "f36505c4-56b3-4d32-8457-ed7e384849a6",
+        "t0": 1796376309568,
+        "faultOffAt": [
+          1796376319914,
+          1796376319915
+        ],
+        "baselineCanaryRequests": 378.66666666666663,
+        "clock": {
+          "offsetStartMs": 0,
+          "offsetEndMs": -0.5,
+          "driftMs": 0.5
+        },
+        "ticks": [
+          {
+            "at": 1796376340484,
+            "decision": "HOLD",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 336
+          },
+          {
+            "at": 1796376371853,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 390.66666666666663
+          },
+          {
+            "at": 1796376403239,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 396
+          },
+          {
+            "at": 1796376434606,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 365.3333333333333
+          },
+          {
+            "at": 1796376465962,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 376
+          },
+          {
+            "at": 1796376497324,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 374.66666666666663
+          },
+          {
+            "at": 1796376528670,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 358.66666666666663
+          },
+          {
+            "at": 1796376560033,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 389.3333333333333
+          },
+          {
+            "at": 1796376591361,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 360
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 941,
+              "failedOn": 26,
+              "failedAll": 26,
+              "servedAll": 5267,
+              "lastOnServedAt": 1796376610344
+            },
+            "since": 1796376309568,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796376309568,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796376309571,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796376319914
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 948,
+              "failedOn": 36,
+              "failedAll": 36,
+              "servedAll": 5264,
+              "lastOnServedAt": 1796376610404
+            },
+            "since": 1796376309573,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796376309573,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796376309576,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796376319915
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796376610429,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "MANUAL",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": false,
+          "tBreach1": 1796376340484,
+          "phaseMs": 30916
+        }
+      },
+      {
+        "attempt": 10,
+        "sessionId": "ffcdf01e-841b-40be-ac93-46b38eb275a7",
+        "t0": 1796376737084,
+        "faultOffAt": [
+          1796376747434,
+          1796376747435
+        ],
+        "baselineCanaryRequests": 370.66666666666663,
+        "clock": {
+          "offsetStartMs": -0.5,
+          "offsetEndMs": 0,
+          "driftMs": 0.5
+        },
+        "ticks": [
+          {
+            "at": 1796376767861,
+            "decision": "HOLD",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 428
+          },
+          {
+            "at": 1796376799040,
+            "decision": "HOLD",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 413.3333333333333
+          },
+          {
+            "at": 1796376830208,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 413.3333333333333
+          },
+          {
+            "at": 1796376861360,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 394.66666666666663
+          },
+          {
+            "at": 1796376892571,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 401.3333333333333
+          },
+          {
+            "at": 1796376923773,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 429.3333333333333
+          },
+          {
+            "at": 1796376954872,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 440
+          },
+          {
+            "at": 1796376986082,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 416
+          },
+          {
+            "at": 1796377017291,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 397.3333333333333
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 1043,
+              "failedOn": 33,
+              "failedAll": 33,
+              "servedAll": 5268,
+              "lastOnServedAt": 1796377038064
+            },
+            "since": 1796376737084,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796376737084,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796376737089,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796376747434
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 1028,
+              "failedOn": 38,
+              "failedAll": 38,
+              "servedAll": 5266,
+              "lastOnServedAt": 1796377037764
+            },
+            "since": 1796376737091,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796376737091,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796376737095,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796376747435
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796377038038,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "MANUAL",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": false,
+          "tBreach1": 1796376767861,
+          "phaseMs": 30777
+        }
+      },
+      {
+        "attempt": 11,
+        "sessionId": "c1076192-47f1-42ec-9697-3facebeb6817",
+        "t0": 1796377163167,
+        "faultOffAt": [
+          1796377173593,
+          1796377173594
+        ],
+        "baselineCanaryRequests": 396,
+        "clock": {
+          "offsetStartMs": 0,
+          "offsetEndMs": 0,
+          "driftMs": 0
+        },
+        "ticks": [
+          {
+            "at": 1796377193794,
+            "decision": "HOLD",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 375.99999999999994
+          },
+          {
+            "at": 1796377225287,
+            "decision": "HOLD",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 394.66666666666663
+          },
+          {
+            "at": 1796377256756,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 386.66666666666663
+          },
+          {
+            "at": 1796377288260,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 369.3333333333333
+          },
+          {
+            "at": 1796377319698,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 394.66666666666663
+          },
+          {
+            "at": 1796377351281,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 394.66666666666663
+          },
+          {
+            "at": 1796377382872,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 397.3333333333333
+          },
+          {
+            "at": 1796377414346,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 393.3333333333333
+          },
+          {
+            "at": 1796377445714,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 444
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 1010,
+              "failedOn": 43,
+              "failedAll": 43,
+              "servedAll": 5252,
+              "lastOnServedAt": 1796377463344
+            },
+            "since": 1796377163167,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796377163167,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796377163170,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796377173593
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 980,
+              "failedOn": 32,
+              "failedAll": 32,
+              "servedAll": 5255,
+              "lastOnServedAt": 1796377463364
+            },
+            "since": 1796377163172,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796377163172,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796377163176,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796377173594
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796377463339,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "MANUAL",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": false,
+          "tBreach1": 1796377193794,
+          "phaseMs": 30627
+        }
+      },
+      {
+        "attempt": 12,
+        "sessionId": "ca1c029c-f713-4718-9082-2814d33d7138",
+        "t0": 1796377587889,
+        "faultOffAt": [
+          1796377598244,
+          1796377598246
+        ],
+        "baselineCanaryRequests": 406.66666666666663,
+        "clock": {
+          "offsetStartMs": -0.5,
+          "offsetEndMs": -0.5,
+          "driftMs": 0
+        },
+        "ticks": [
+          {
+            "at": 1796377617951,
+            "decision": "HOLD",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 386.66666666666663
+          },
+          {
+            "at": 1796377649292,
+            "decision": "HOLD",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 430.66666666666663
+          },
+          {
+            "at": 1796377680711,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 372
+          },
+          {
+            "at": 1796377712053,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 366.66666666666663
+          },
+          {
+            "at": 1796377743361,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 378.66666666666663
+          },
+          {
+            "at": 1796377774780,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 406.66666666666663
+          },
+          {
+            "at": 1796377806229,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 436
+          },
+          {
+            "at": 1796377837741,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 406.66666666666663
+          },
+          {
+            "at": 1796377869232,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 393.3333333333333
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 1026,
+              "failedOn": 42,
+              "failedAll": 42,
+              "servedAll": 5256,
+              "lastOnServedAt": 1796377888063
+            },
+            "since": 1796377587889,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796377587889,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796377587893,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796377598244
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 980,
+              "failedOn": 30,
+              "failedAll": 30,
+              "servedAll": 5258,
+              "lastOnServedAt": 1796377888003
+            },
+            "since": 1796377587896,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796377587896,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796377587899,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796377598246
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796377888218,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "MANUAL",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": false,
+          "tBreach1": 1796377617951,
+          "phaseMs": 30062
+        }
+      },
+      {
+        "attempt": 13,
+        "sessionId": "96128c2a-76b7-476f-bcc9-004aefd88199",
+        "t0": 1796378015609,
+        "faultOffAt": [
+          1796378026019,
+          1796378026020
+        ],
+        "baselineCanaryRequests": 385.3333333333333,
+        "clock": {
+          "offsetStartMs": 0,
+          "offsetEndMs": 0,
+          "driftMs": 0
+        },
+        "ticks": [
+          {
+            "at": 1796378046289,
+            "decision": "HOLD",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 405.3333333333333
+          },
+          {
+            "at": 1796378077508,
+            "decision": "HOLD",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 398.6666666666667
+          },
+          {
+            "at": 1796378108821,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 416
+          },
+          {
+            "at": 1796378140066,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 418.66666666666663
+          },
+          {
+            "at": 1796378171538,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 380
+          },
+          {
+            "at": 1796378202789,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 406.66666666666663
+          },
+          {
+            "at": 1796378234100,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 373.3333333333333
+          },
+          {
+            "at": 1796378265375,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 385.3333333333333
+          },
+          {
+            "at": 1796378296638,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 417.3333333333333
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 1009,
+              "failedOn": 31,
+              "failedAll": 31,
+              "servedAll": 5263,
+              "lastOnServedAt": 1796378316304
+            },
+            "since": 1796378015609,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796378015609,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796378015613,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796378026019
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 997,
+              "failedOn": 39,
+              "failedAll": 39,
+              "servedAll": 5262,
+              "lastOnServedAt": 1796378316203
+            },
+            "since": 1796378015615,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796378015615,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796378015620,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796378026020
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796378316317,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "MANUAL",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": false,
+          "tBreach1": 1796378046289,
+          "phaseMs": 30680
+        }
+      },
+      {
+        "attempt": 14,
+        "sessionId": "0195b7cd-c7db-4b0a-8beb-074c24ad86c7",
+        "t0": 1796378442862,
+        "faultOffAt": [
+          1796378453214,
+          1796378453215
+        ],
+        "baselineCanaryRequests": 362.66666666666663,
+        "clock": {
+          "offsetStartMs": -0.5,
+          "offsetEndMs": 0,
+          "driftMs": 0.5
+        },
+        "ticks": [
+          {
+            "at": 1796378473063,
+            "decision": "HOLD",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 395.99999999999994
+          },
+          {
+            "at": 1796378504228,
+            "decision": "HOLD",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 394.66666666666663
+          },
+          {
+            "at": 1796378535562,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 374.66666666666663
+          },
+          {
+            "at": 1796378566872,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 376
+          },
+          {
+            "at": 1796378598228,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 412
+          },
+          {
+            "at": 1796378629887,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 390.66666666666663
+          },
+          {
+            "at": 1796378661246,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 400
+          },
+          {
+            "at": 1796378692553,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 386.66666666666663
+          },
+          {
+            "at": 1796378723885,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 425.3333333333333
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 989,
+              "failedOn": 35,
+              "failedAll": 35,
+              "servedAll": 5268,
+              "lastOnServedAt": 1796378743624
+            },
+            "since": 1796378442862,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796378442862,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796378442866,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796378453214
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 979,
+              "failedOn": 34,
+              "failedAll": 34,
+              "servedAll": 5265,
+              "lastOnServedAt": 1796378743684
+            },
+            "since": 1796378442868,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796378442868,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796378442872,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796378453215
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796378743801,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "MANUAL",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": false,
+          "tBreach1": 1796378473063,
+          "phaseMs": 30201
+        }
+      },
+      {
+        "attempt": 15,
+        "sessionId": "b82b3575-c832-4380-861a-c6899f31e862",
+        "t0": 1796378870250,
+        "faultOffAt": [
+          1796378880602,
+          1796378880603
+        ],
+        "baselineCanaryRequests": 377.3333333333333,
+        "clock": {
+          "offsetStartMs": -0.5,
+          "offsetEndMs": 0,
+          "driftMs": 0.5
+        },
+        "ticks": [
+          {
+            "at": 1796378900837,
+            "decision": "HOLD",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 358.66666666666663
+          },
+          {
+            "at": 1796378932082,
+            "decision": "HOLD",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 389.3333333333333
+          },
+          {
+            "at": 1796378963356,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 410.66666666666663
+          },
+          {
+            "at": 1796378994670,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 413.3333333333333
+          },
+          {
+            "at": 1796379025912,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 424
+          },
+          {
+            "at": 1796379057463,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 408
+          },
+          {
+            "at": 1796379088916,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 358.66666666666663
+          },
+          {
+            "at": 1796379120384,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 390.66666666666663
+          },
+          {
+            "at": 1796379151807,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 384
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 1002,
+              "failedOn": 23,
+              "failedAll": 23,
+              "servedAll": 5268,
+              "lastOnServedAt": 1796379171183
+            },
+            "since": 1796378870250,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796378870250,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796378870254,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796378880602
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 990,
+              "failedOn": 36,
+              "failedAll": 36,
+              "servedAll": 5266,
+              "lastOnServedAt": 1796379171204
+            },
+            "since": 1796378870256,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796378870256,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796378870261,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796378880603
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796379171172,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "MANUAL",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": false,
+          "tBreach1": 1796378900837,
+          "phaseMs": 30587
+        }
+      },
+      {
+        "attempt": 16,
+        "sessionId": "c3d37183-5303-49c8-86c4-2138415a1a10",
+        "t0": 1796379298808,
+        "faultOffAt": [
+          1796379309188,
+          1796379309189
+        ],
+        "baselineCanaryRequests": 386.66666666666663,
+        "clock": {
+          "offsetStartMs": 0,
+          "offsetEndMs": -0.5,
+          "driftMs": 0.5
+        },
+        "ticks": [
+          {
+            "at": 1796379329497,
+            "decision": "HOLD",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 372
+          },
+          {
+            "at": 1796379360928,
+            "decision": "HOLD",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 398.66666666666663
+          },
+          {
+            "at": 1796379392353,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 401.3333333333333
+          },
+          {
+            "at": 1796379423796,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 380
+          },
+          {
+            "at": 1796379455217,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 425.3333333333333
+          },
+          {
+            "at": 1796379486615,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 422.66666666666663
+          },
+          {
+            "at": 1796379517976,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 370.66666666666663
+          },
+          {
+            "at": 1796379549162,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 398.66666666666663
+          },
+          {
+            "at": 1796379580331,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 385.3333333333333
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 988,
+              "failedOn": 30,
+              "failedAll": 30,
+              "servedAll": 5260,
+              "lastOnServedAt": 1796379599104
+            },
+            "since": 1796379298808,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796379298808,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796379298811,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796379309188
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 984,
+              "failedOn": 33,
+              "failedAll": 33,
+              "servedAll": 5258,
+              "lastOnServedAt": 1796379598764
+            },
+            "since": 1796379298813,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796379298813,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796379298816,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796379309189
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796379599289,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "MANUAL",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": false,
+          "tBreach1": 1796379329497,
+          "phaseMs": 30689
+        }
+      },
+      {
+        "attempt": 17,
+        "sessionId": "c5ffa7e6-11f0-40f3-8c19-a49b1c519628",
+        "t0": 1796379725880,
+        "faultOffAt": [
+          1796379736249,
+          1796379736250
+        ],
+        "baselineCanaryRequests": 385.3333333333333,
+        "clock": {
+          "offsetStartMs": 0,
+          "offsetEndMs": 0,
+          "driftMs": 0
+        },
+        "ticks": [
+          {
+            "at": 1796379756619,
+            "decision": "HOLD",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 405.3333333333333
+          },
+          {
+            "at": 1796379787854,
+            "decision": "HOLD",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 388
+          },
+          {
+            "at": 1796379819124,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 390.66666666666663
+          },
+          {
+            "at": 1796379850377,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 390.66666666666663
+          },
+          {
+            "at": 1796379881655,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 377.3333333333333
+          },
+          {
+            "at": 1796379912927,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 428
+          },
+          {
+            "at": 1796379944241,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 428
+          },
+          {
+            "at": 1796379975467,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 433.3333333333333
+          },
+          {
+            "at": 1796380006740,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 448
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 989,
+              "failedOn": 30,
+              "failedAll": 30,
+              "servedAll": 5261,
+              "lastOnServedAt": 1796380026304
+            },
+            "since": 1796379725880,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796379725880,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796379725886,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796379736249
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 1015,
+              "failedOn": 28,
+              "failedAll": 28,
+              "servedAll": 5264,
+              "lastOnServedAt": 1796380026604
+            },
+            "since": 1796379725888,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796379725888,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796379725891,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796379736250
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796380026584,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "MANUAL",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": false,
+          "tBreach1": 1796379756619,
+          "phaseMs": 30739
+        }
+      },
+      {
+        "attempt": 18,
+        "sessionId": "33d5e5ab-8dd8-4ad4-8bd0-e1f4ae1347fe",
+        "t0": 1796380153514,
+        "faultOffAt": [
+          1796380163889,
+          1796380163890
+        ],
+        "baselineCanaryRequests": 412,
+        "clock": {
+          "offsetStartMs": -0.5,
+          "offsetEndMs": -0.5,
+          "driftMs": 0
+        },
+        "ticks": [
+          {
+            "at": 1796380183850,
+            "decision": "HOLD",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 381.3333333333333
+          },
+          {
+            "at": 1796380215166,
+            "decision": "HOLD",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 402.66666666666663
+          },
+          {
+            "at": 1796380246556,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 418.66666666666663
+          },
+          {
+            "at": 1796380277901,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 409.3333333333333
+          },
+          {
+            "at": 1796380309284,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 422.66666666666663
+          },
+          {
+            "at": 1796380340646,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 380
+          },
+          {
+            "at": 1796380372170,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 366.66666666666663
+          },
+          {
+            "at": 1796380403546,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 356
+          },
+          {
+            "at": 1796380434979,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 428
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 984,
+              "failedOn": 39,
+              "failedAll": 39,
+              "servedAll": 5259,
+              "lastOnServedAt": 1796380453424
+            },
+            "since": 1796380153514,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796380153514,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796380153517,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796380163889
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 992,
+              "failedOn": 33,
+              "failedAll": 33,
+              "servedAll": 5261,
+              "lastOnServedAt": 1796380453003
+            },
+            "since": 1796380153519,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796380153519,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796380153523,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796380163890
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796380454022,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "MANUAL",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": false,
+          "tBreach1": 1796380183850,
+          "phaseMs": 30336
+        }
+      },
+      {
+        "attempt": 19,
+        "sessionId": "c8c59ce3-a7a3-4ebe-affb-17580b9de5a2",
+        "t0": 1796380581693,
+        "faultOffAt": [
+          1796380592041,
+          1796380592043
+        ],
+        "baselineCanaryRequests": 388,
+        "clock": {
+          "offsetStartMs": -0.5,
+          "offsetEndMs": -0.5,
+          "driftMs": 0
+        },
+        "ticks": [
+          {
+            "at": 1796380612045,
+            "decision": "HOLD",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 409.3333333333333
+          },
+          {
+            "at": 1796380643331,
+            "decision": "HOLD",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 378.66666666666663
+          },
+          {
+            "at": 1796380674491,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 404
+          },
+          {
+            "at": 1796380705683,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 420
+          },
+          {
+            "at": 1796380736905,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 389.3333333333333
+          },
+          {
+            "at": 1796380768042,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 392
+          },
+          {
+            "at": 1796380799255,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 366.66666666666663
+          },
+          {
+            "at": 1796380830472,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 364
+          },
+          {
+            "at": 1796380861721,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 361.3333333333333
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 983,
+              "failedOn": 40,
+              "failedAll": 40,
+              "servedAll": 5262,
+              "lastOnServedAt": 1796380882344
+            },
+            "since": 1796380581693,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796380581693,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796380581696,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796380592041
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 968,
+              "failedOn": 31,
+              "failedAll": 31,
+              "servedAll": 5262,
+              "lastOnServedAt": 1796380882204
+            },
+            "since": 1796380581698,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796380581698,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796380581702,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796380592043
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796380882315,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "MANUAL",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": false,
+          "tBreach1": 1796380612045,
+          "phaseMs": 30352
+        }
+      },
+      {
+        "attempt": 20,
+        "sessionId": "ec22b034-28fa-4c35-b83e-ec39e10a28ff",
+        "t0": 1796381007447,
+        "faultOffAt": [
+          1796381017858,
+          1796381017859
+        ],
+        "baselineCanaryRequests": 381.3333333333333,
+        "clock": {
+          "offsetStartMs": -0.5,
+          "offsetEndMs": 0,
+          "driftMs": 0.5
+        },
+        "ticks": [
+          {
+            "at": 1796381038131,
+            "decision": "HOLD",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 403.99999999999994
+          },
+          {
+            "at": 1796381069333,
+            "decision": "HOLD",
+            "breach": true,
+            "breachStreak": 1,
+            "detailCode": "BREACH",
+            "canaryRequests": 405.3333333333333
+          },
+          {
+            "at": 1796381100488,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 385.3333333333333
+          },
+          {
+            "at": 1796381131733,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 385.3333333333333
+          },
+          {
+            "at": 1796381162889,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 384
+          },
+          {
+            "at": 1796381194210,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 397.3333333333333
+          },
+          {
+            "at": 1796381225371,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 390.66666666666663
+          },
+          {
+            "at": 1796381256590,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 365.3333333333333
+          },
+          {
+            "at": 1796381287786,
+            "decision": "PROMOTE",
+            "breach": false,
+            "breachStreak": 0,
+            "detailCode": "WITHIN_THRESHOLDS",
+            "canaryRequests": 373.3333333333333
+          }
+        ],
+        "timelines": [
+          {
+            "blastRadius": {
+              "servedOn": 970,
+              "failedOn": 37,
+              "failedAll": 37,
+              "servedAll": 5261,
+              "lastOnServedAt": 1796381307624
+            },
+            "since": 1796381007447,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796381007447,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796381007451,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796381017858
+              }
+            ]
+          },
+          {
+            "blastRadius": {
+              "servedOn": 992,
+              "failedOn": 44,
+              "failedAll": 44,
+              "servedAll": 5259,
+              "lastOnServedAt": 1796381306764
+            },
+            "since": 1796381007453,
+            "events": [
+              {
+                "type": "fault-on",
+                "at": 1796381007453,
+                "fault": "error-rate p=1 scope=flag-on"
+              },
+              {
+                "type": "cohort",
+                "at": 1796381007458,
+                "size": 48,
+                "probes": 200
+              },
+              {
+                "type": "fault-off",
+                "at": 1796381017859
+              }
+            ]
+          }
+        ],
+        "loadAlive": true,
+        "observedUntil": 1796381307999,
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "failReason": "MANUAL",
+          "baselineRestored": true
+        },
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "analysisRollback": false,
+          "tBreach1": 1796381038131,
+          "phaseMs": 30684
+        }
+      }
+    ],
+    "verdict": {
+      "arm": 2,
+      "attempts": 20,
+      "validRuns": 20,
+      "rollbacks": 0,
+      "wilson95": {
+        "low": 0,
+        "high": 0.16112516018512965
+      },
+      "verdict": "PASS"
+    }
+  }
+}

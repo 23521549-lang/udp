@@ -23,6 +23,23 @@ export {
   type E5Marks,
   type PreregistrationStatus,
 } from "./e5.js";
+export {
+  armVerdict,
+  classifyRun,
+  E6_PARAMS,
+  E6_PREREGISTRATION,
+  e6PreregistrationStatus,
+  e6RolloutParams,
+  parsePreregistrationParams,
+  predictedSecondBreach,
+  wilson95,
+  type E6ArmVerdict,
+  type E6ParamName,
+  type E6RunClass,
+  type E6RunInput,
+  type E6Tick,
+  type E6Verdict,
+} from "./e6.js";
 export { counterValue, scrape } from "./prom.js";
 export {
   buildSegmentUserIds,

@@ -187,6 +187,11 @@ export const evidenceMessages = defineMessages({
         needs:
           "Một lượt dispatch job measure trên database scratch cùng vùng; script đo là bản dựng lại theo công thức của sổ nợ.",
       },
+      "preflight-confidence": {
+        title: "Preflight nêu đúng quyền thiếu và mức tin cậy",
+        proves:
+          "Với một IAM user AWS thật bị gỡ đúng eks:CreateCluster, preflight trả confidence exact và nêu đúng quyền bị gỡ, không thừa không thiếu.",
+      },
       "kyverno-crd": {
         title: "Policy admission hợp lệ theo CRD thật",
         proves:
@@ -479,6 +484,11 @@ export const evidenceMessages = defineMessages({
           "A 10-environment project with one segment exactly at the 4 MiB cap: the segment PUT transaction stays under 10 s and the flag POST transaction under 2 s (median of 10 samples) at deployment geometry.",
         needs:
           "One dispatched measure job run on a same-region scratch database; the measurement script is rebuilt from the debt ledger formula.",
+      },
+      "preflight-confidence": {
+        title: "Preflight names the missing permission and its confidence",
+        proves:
+          "With a real AWS IAM user missing exactly eks:CreateCluster, preflight returns exact confidence and names precisely the removed permission, nothing extra, nothing missing.",
       },
       "kyverno-crd": {
         title: "Admission policy valid against the real CRD",
