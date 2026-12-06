@@ -157,7 +157,6 @@ const policiesValues = (
 
 const POLICIES_RELEASE = "udp-kyverno-policies";
 
-
 const adapter: DomainAdapter = createHelmBasedAdapter({
   domainType: "POLICY",
   toolId: "kyverno",
