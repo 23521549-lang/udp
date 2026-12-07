@@ -51,7 +51,8 @@ export type ExperimentId =
   | "cluster-m2"
   | "cluster-m3"
   | "cluster-m4"
-  | "cluster-m5";
+  | "cluster-m5"
+  | "vm-azure-real";
 
 export interface Experiment {
   id: ExperimentId;
@@ -260,6 +261,14 @@ export const EXPERIMENTS: readonly Experiment[] = [
   },
   {
     id: "cluster-m5",
+    group: "extra",
+    supports: [],
+    source: "raw",
+    debts: [],
+  },
+  /** Máy công khai trên Azure B2s_v2 thật (sổ nợ vm-azure-real, đã đóng 07/12/2026) */
+  {
+    id: "vm-azure-real",
     group: "extra",
     supports: [],
     source: "raw",

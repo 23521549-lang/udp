@@ -1400,23 +1400,73 @@ chạy được, và mỗi màn hình bị hoãn nằm ở đây kèm điều ki
 
 ## vm-azure-real — UDP trên máy ảo Azure B2s_v2 thật
 
-- **Vì sao nợ:** [Plan #52] Máy công khai (§15.1, D-P41) có mã và test: bản phát hành dựng bằng kustomize
-  thật và parse bằng `envSchema`, script qua `bash -n`, nối dây workflow; job `vm` của CI diễn tập CHÍNH
-  `bootstrap.sh` + build GHCR + `release.sh` trên runner rồi E2E qua HTTPS. Runner KHÔNG thay được máy thật
-  ở sáu chỗ: NSG và IP tĩnh của Azure, chứng chỉ Let's Encrypt thật qua HTTP-01 (runner không có DNS công
-  khai — lượt CI dùng CA tự ký), IP của khách tới được S1/S2 qua ServiceLB với `externalTrafficPolicy:
-Local` (rate limit theo IP), workflow `Deploy` qua SSH thật kèm kéo image GHCR theo digest trên máy thật,
-  SAS Azure Blob thật (CI chỉ giả lập header `x-ms-blob-type` ở bồn nhận), và B2s_v2 burstable 4 GB RAM chạy
-  chồng UDP không build tại chỗ (RAM và CPU credits đo thật). Nền tảng gốc Oracle Always Free đã bỏ
-  06/12/2026: máy A1 canh suất nhiều tháng không lấy được và đăng ký tài khoản kẹt; Botkeep Founder Free
-  (RAM 2 GB, đĩa 2 GB) dưới mức tối thiểu (PVC PostgreSQL riêng 20 GiB). Máy thật là Azure B2s_v2 trong tín
-  dụng tặng của người dùng.
+- **Vì sao VẪN nợ:** không còn — đã đo trên Azure thật và **ĐẠT** (07/12/2026, dưới
+  đây). Trước đó: [Plan #52] Máy công khai (§15.1, D-P41) có mã và test, và job `vm`
+  của CI diễn tập chính `bootstrap.sh` + build GHCR + `release.sh` trên runner rồi
+  E2E qua HTTPS, nhưng runner không thay được máy thật ở sáu chỗ: NSG và IP tĩnh
+  của Azure, chứng chỉ Let's Encrypt thật qua HTTP-01 (runner không có DNS công
+  khai — lượt CI dùng CA tự ký), IP của khách tới được S1/S2 qua ServiceLB với
+  `externalTrafficPolicy: Local` (rate limit theo IP), workflow `Deploy` qua SSH
+  thật kèm kéo image GHCR theo digest trên máy thật, SAS Azure Blob thật (CI chỉ
+  giả lập header `x-ms-blob-type` ở bồn nhận), và B2s_v2 burstable chạy chồng UDP
+  không build tại chỗ. Nền tảng gốc Oracle Always Free đã bỏ 06/12/2026: máy A1
+  canh suất nhiều tháng không lấy được và đăng ký tài khoản kẹt; Botkeep Founder
+  Free (RAM 2 GB, đĩa 2 GB) dưới mức tối thiểu (PVC PostgreSQL riêng 20 GiB).
+- **Đã đo (07/12/2026, máy đo ngoài → Azure Korea Central + kiểm trên máy;
+  `raw/vm-azure-real-20261207-1902.json`):** máy `udp-vm`, Standard_B2s_v2
+  (2 vCPU / 8 GiB), Korea Central, FQDN
+  `udp-vm.koreacentral.cloudapp.azure.com`, IP tĩnh 20.194.19.178, đĩa 64 GB
+  StandardSSD_LRS, tạo 2026-12-06T05:55:52Z. Lệch vùng so với mặc định:
+  `provision.sh` mặc định eastasia, máy thật ở koreacentral vì southeastasia B2s
+  hết suất (`NotAvailableForSubscription`) và eastasia bị chính sách vùng của
+  subscription chặn (vùng được phép: japaneast, centralindia, southeastasia,
+  malaysiawest, koreacentral). Workflow `Deploy` run 47894014645 (main
+  `294fcb33`) success sau khi chuyển `TLS_ISSUER=letsencrypt` trong `vm.env`;
+  trước đó staging xanh ở run 47690938113 và 47696007256. Chứng chỉ Let's Encrypt
+  production đọc từ Secret `tls` trên máy: issuer
+  `C = US, O = Let's Encrypt, CN = YR2`, subject
+  `CN = udp-vm.koreacentral.cloudapp.azure.com`, hạn
+  Dec 7 17:50:45 2026 GMT – Mar 7 17:50:44 2027 GMT; `GET /` → 200 (Portal) và
+  `GET /healthz` → 200 cả từ ngoài lẫn local trên máy. Phương pháp HTTPS là
+  curl/TLS từ máy đo ngoài cộng openssl trên Secret `tls`; trình duyệt thật của
+  lượt staging trước đó đã kiểm, kiểm trình duyệt thật trên chứng chỉ production
+  làm riêng. `imageID` của pod khớp digest runner build trong run 47894014645 ở
+  cả 5/5 image (`udp-core-backend` `sha256:fe6d2249…`,
+  `udp-flag-service` `sha256:81b59d9a…`, `udp-pd-controller`
+  `sha256:791791b8…`, `udp-portal` `sha256:aaaa58be…`, `udp-migrate`
+  `sha256:2df61136…`; digest đầy đủ trong tệp thô). Sao lưu/khôi phục khứ hồi:
+  đăng ký user đánh dấu `vm-azure-marker-1796669835@example.com` qua
+  `POST /api/v1/auth/register` → 201 (id `443871c1-6a30-46e0-8d54-91e25aefb2a3`);
+  job `udp-backup-manual-1796669860` từ CronJob `udp-backup` complete; blob
+  `udp-Mon.dump` 234465 byte lúc 2026-12-07T18:57:45Z trong container
+  `udp-backup` (storage `udpbackup260612`, SAS user-delegation `cw` hạn
+  2026-12-12); `vm-restore` khôi phục thành công (database cũ ở
+  `udp_before_restore`), users 1→1, `marker_present=1`, đăng nhập lại user đánh
+  dấu sau khôi phục → HTTP 200 đúng id, `/healthz` 200 sau khôi phục. Chi phí:
+  Consumption API của subscription không trả `usageQuantity`/`pretaxCost` (chuỗi
+  `"None"`) và CostManagement query trả 429 hai lần, nên chi phí tính bằng giá lẻ
+  Azure Retail Prices API × thời gian chạy — B2s_v2 0,104 USD/giờ × ~35,8 giờ
+  chạy (tạo 05:55:52Z 06/12 → 19:02Z 07/12 trừ ~80 phút tự tắt 18:00–19:20Z
+  06/12) = 3,72; IP tĩnh 0,005 USD/giờ × 37,1 giờ = 0,19; đĩa E6 LRS 4,8
+  USD/tháng ≈ 0,32; tổng ≈ 4,23 USD trong tín dụng 100 USD, hoá đơn thật 0. Đây
+  là số ước từ giá lẻ, không phải số hoá đơn. Budget alert `udp-vm-budget` tạo
+  thành công bằng ARM REST `Microsoft.Consumption/budgets` (90 USD/tháng, filter
+  `ResourceGroupName=udp-vm-rg`, cảnh báo Actual 50/80/100%). Lịch tự tắt 18:00
+  UTC đang Disabled theo duyệt của chủ dự án 07/12/2026 (giữ tắt tới khi khép đo;
+  xoá resource group sau verdict và duyệt gộp PR ghi sổ này). Verdict **ĐẠT**
+  theo tiêu chí đã đăng ký trên các khoảng runner-không-thay-được đã có số ở
+  trên. Ba quan sát của runbook — stream SSE sống 5 phút, IP của máy gọi trong
+  log Service 1, chuyển hướng HTTP sang HTTPS — không nằm trong bộ bằng chứng
+  của tệp thô này.
 - **Tiền đề:** tài khoản Azure còn tín dụng (100 USD lúc chốt); hạ tầng dựng bằng
-  `deploy/azure/provision.sh` (eastasia, B2s_v2 — B2s gốc bị NotAvailableForSubscription trên subscription
-  Azure for Students; resource group riêng, NSG 22/80/443, IP tĩnh có nhãn DNS, đĩa 64 GB, budget alert,
-  auto-shutdown); tên miền (FQDN của IP hoặc DuckDNS) trỏ về máy; container Azure Blob + SAS user
-  delegation chỉ tạo/ghi (`cw`, 6 ngày — gia hạn bằng cách chạy lại script); bốn secret của environment
-  `vm`; năm package `udp-*` trên GHCR ở trạng thái public.
+  `deploy/azure/provision.sh` (mặc định eastasia, B2s_v2 — B2s gốc bị
+  NotAvailableForSubscription trên subscription Azure for Students; lượt đo thật
+  chạy ở koreacentral vì chính sách vùng, xem bullet "Đã đo"; resource group
+  riêng, NSG 22/80/443, IP tĩnh có nhãn DNS, đĩa 64 GB, budget alert,
+  auto-shutdown); tên miền (FQDN của IP hoặc DuckDNS) trỏ về máy; container Azure
+  Blob + SAS user delegation chỉ tạo/ghi (`cw`, 6 ngày — gia hạn bằng cách chạy
+  lại script); bốn secret của environment `vm`; năm package `udp-*` trên GHCR ở
+  trạng thái public.
 - **Runbook:** (1) `bash deploy/azure/provision.sh` trong Cloud Shell, nạp bốn secret bằng lệnh `gh` script
   in ra; (2) `bash udp/deploy/vm/bootstrap.sh` trên máy, điền `~/udp/vm.env` với
   `TLS_ISSUER=letsencrypt-staging`, `UDP_BACKUP_KIND=azure-sas`, URL SAS từ `provision-outputs.env`; (3)
@@ -1435,13 +1485,13 @@ Local` (rate limit theo IP), workflow `Deploy` qua SSH thật kèm kéo image GH
   GHCR hỏng và đường dự phòng build tại chỗ cũng hỏng, cert-manager kẹt ở challenge (NSG), IP trong log là
   IP nội bộ của cụm (rate limit gộp mọi khách), SAS bị Azure từ chối, hay B2s_v2 hết RAM/CPU credits làm
   service chết.
-- **Tài nguyên:** một máy B2s_v2 eastasia (cùng lớp B2s — giá B2s Southeast Asia đã kiểm 06/12/2026 là
-  0,0528 USD/giờ làm mốc ước) + đĩa Standard SSD 64 GB + IP tĩnh ≈ 48–52 USD/tháng; lượt đo khoảng hai
-  tuần ≈ 25 USD tín dụng tặng, chi phí thật đọc từ trang Credits khi đo; runner và GHCR 0 đồng (repo
-  public).
+- **Tài nguyên:** một máy B2s_v2 (lượt đo thật: koreacentral) + đĩa Standard SSD 64 GB + IP tĩnh; chi phí
+  thật của lượt đo ≈ 4,23 USD tín dụng tặng (giá lẻ × thời gian chạy, xem bullet "Đã đo"), hoá đơn thật 0;
+  runner và GHCR 0 đồng (repo public).
 - **Ảnh hưởng tới kết luận:** câu "UDP có một bản chạy công khai, chi phí thực tế 0 trong tín dụng tặng,
-  không trên máy người dùng" (§15.1, D-P41) — hôm nay là bảo đảm của mã, test và lượt diễn tập trên runner
-  x86, chưa phải của một lần chạy trên Azure.
+  không trên máy người dùng" (§15.1, D-P41) nay đứng bằng phép đo trên Azure thật: chứng chỉ Let's Encrypt
+  production đúng host, pod chạy đúng digest của commit phát hành, sao lưu/khôi phục khứ hồi qua SAS Blob
+  thật, và chi phí tín dụng ≈ 4,23 USD với hoá đơn thật 0.
 
 > **Đã trả (30/09/2026, Plan #53):** `portal-responsive` — job CI `portal-demo` (Playwright) mở bản xem thử
 > tĩnh và đi qua 34 màn của hai khung (mọi route của Portal và Bảng điều khiển, kể cả đăng nhập, đăng ký và năm

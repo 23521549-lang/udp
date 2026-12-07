@@ -232,6 +232,11 @@ export const evidenceMessages = defineMessages({
         proves:
           "Kyverno xác minh được chữ ký cosign không Rekor của UDP lúc tạo pod: image đã ký không vi phạm, image chưa ký sinh đúng một vi phạm kể cả ở initContainers và ephemeral container, image của project khác không bị bắt oan, spec của Deployment không đổi, và bỏ Secret ở namespace Kyverno thì chữ ký không kéo được.",
       },
+      "vm-azure-real": {
+        title: "Máy công khai chạy thật trên Azure",
+        proves:
+          "UDP chạy trên máy ảo Azure B2s_v2 thật ở Korea Central: chứng chỉ Let's Encrypt production đúng host, pod chạy đúng digest GHCR của commit phát hành (5/5), sao lưu lên Azure Blob bằng SAS thật rồi khôi phục khứ hồi, chi phí tín dụng khoảng 4,23 USD và hoá đơn thật bằng 0.",
+      },
     } satisfies Record<ExperimentId, ExperimentText>,
     charts: {
       e1: {
@@ -559,6 +564,11 @@ export const evidenceMessages = defineMessages({
         title: "Image signatures verified at pod creation on a real cluster",
         proves:
           "Kyverno verifies UDP cosign signatures without Rekor at pod creation: a signed image produces no violation, an unsigned image produces exactly one violation including in initContainers and ephemeral containers, another project image is not falsely flagged, the Deployment spec stays unchanged, and removing the Secret in the Kyverno namespace makes the signature unreachable.",
+      },
+      "vm-azure-real": {
+        title: "Public machine running for real on Azure",
+        proves:
+          "UDP runs on a real Azure B2s_v2 virtual machine in Korea Central: a production Let's Encrypt certificate for the host, pods running exactly the GHCR digests of the release commit (5/5), backup to Azure Blob over a real SAS with a restore round trip, about 4.23 USD of gifted credit and a real invoice of zero.",
       },
     },
     charts: {
