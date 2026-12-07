@@ -1449,15 +1449,32 @@ chạy được, và mỗi màn hình bị hoãn nằm ở đây kèm điều ki
   chạy (tạo 05:55:52Z 06/12 → 19:02Z 07/12 trừ ~80 phút tự tắt 18:00–19:20Z
   06/12) = 3,72; IP tĩnh 0,005 USD/giờ × 37,1 giờ = 0,19; đĩa E6 LRS 4,8
   USD/tháng ≈ 0,32; tổng ≈ 4,23 USD trong tín dụng 100 USD, hoá đơn thật 0. Đây
-  là số ước từ giá lẻ, không phải số hoá đơn. Budget alert `udp-vm-budget` tạo
+  là số ước từ giá lẻ, không phải số hoá đơn. Billing credits API trả
+  `AuthorizationFailed` cho identity này nên Credits remaining không đọc trực
+  tiếp được; số còn lại giữ theo cùng phương pháp ước: ≈ 95,8 USD còn
+  (≈ 4,23 USD đã dùng trong 100 USD tín dụng). Budget alert `udp-vm-budget` tạo
   thành công bằng ARM REST `Microsoft.Consumption/budgets` (90 USD/tháng, filter
   `ResourceGroupName=udp-vm-rg`, cảnh báo Actual 50/80/100%). Lịch tự tắt 18:00
   UTC đang Disabled theo duyệt của chủ dự án 07/12/2026 (giữ tắt tới khi khép đo;
   xoá resource group sau verdict và duyệt gộp PR ghi sổ này). Verdict **ĐẠT**
   theo tiêu chí đã đăng ký trên các khoảng runner-không-thay-được đã có số ở
-  trên. Ba quan sát của runbook — stream SSE sống 5 phút, IP của máy gọi trong
-  log Service 1, chuyển hướng HTTP sang HTTPS — không nằm trong bộ bằng chứng
-  của tệp thô này.
+  trên. Ba quan sát của runbook đã đo bổ sung 07/12/2026 khoảng 20:29–20:40
+  UTC (ghi ở `runbookObservations` của tệp thô): (1) chuyển hướng HTTP sang
+  HTTPS — `GET http://udp-vm.koreacentral.cloudapp.azure.com/` → 301 →
+  `https://udp-vm.koreacentral.cloudapp.azure.com/`; (2) stream SSE sống qua
+  5 phút — đăng nhập user đánh dấu, tạo project `vm-azure-sse-*` (201) và khoá
+  SERVER (201) qua API thật, mở `GET /sdk/stream` bằng Bearer khoá: stream còn
+  sống ở mốc 300 giây trong 321 giây quan sát, 37 khối dữ liệu (snapshot đầu ở
+  1,0 giây, nhịp tim khoảng 20 giây), khối cuối ở 321,0 giây, không đứt;
+  (3) IP của máy gọi tới Service 1 — Traefik `externalTrafficPolicy: Local`,
+  `audit_logs.ip_address` của ba hành động thật (`project.create` ×2,
+  `sdkkey.create`) là 87.81.232.119 / 87.81.224.117 / 87.81.243.63, tức IP
+  công khai egress của máy gọi qua proxy, không phải IP nội bộ cụm 10.43.x.
+  Ghi trung thực: dòng log request của Service 1 không mang trường `ip`; IP
+  được Service 1 ghi vào `audit_logs` — đó là nơi đọc bằng chứng này, lệch nhỏ
+  so với chữ runbook "đọc log". CPU credits: Azure Monitor
+  "CPU Credits Remaining" = 1029,87 lúc 2026-12-07T19:35Z — B2s_v2 không cạn
+  credit.
 - **Tiền đề:** tài khoản Azure còn tín dụng (100 USD lúc chốt); hạ tầng dựng bằng
   `deploy/azure/provision.sh` (mặc định eastasia, B2s_v2 — B2s gốc bị
   NotAvailableForSubscription trên subscription Azure for Students; lượt đo thật

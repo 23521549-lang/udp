@@ -60,8 +60,10 @@
     },
     "cost": {
       "creditUsd": 100,
+      "creditsApi": "Billing credits API trả AuthorizationFailed cho identity này; Credits remaining không đọc trực tiếp được",
+      "creditsRemainingApproxUsd": 95.8,
       "invoiceUsd": 0,
-      "limit": "số ước từ giá lẻ nhân thời gian chạy, không phải số hoá đơn; hoá đơn thật bằng 0 vì toàn bộ nằm trong tín dụng tặng",
+      "limit": "số ước từ giá lẻ nhân thời gian chạy, không phải số hoá đơn; hoá đơn thật bằng 0 vì toàn bộ nằm trong tín dụng tặng; Credits remaining ≈95,8 USD là 100 − 4,23 theo cùng phương pháp ước này",
       "lines": [
         {
           "hours": 35.8,
@@ -86,6 +88,13 @@
       "runningWindow": "tạo 2026-12-06T05:55:52Z → 2026-12-07T19:02Z, trừ khoảng 80 phút tự tắt 18:00–19:20Z ngày 06/12",
       "totalUsd": 4.23,
       "wallClockHours": 37.1
+    },
+    "cpuCredits": {
+      "at": "2026-12-07T19:35:00Z",
+      "metric": "CPU Credits Remaining",
+      "note": "Standard_B2s_v2 không cạn credit",
+      "source": "Azure Monitor",
+      "value": 1029.87
     },
     "deploy": {
       "commit": "294fcb33d5b975ce1edaa86ee3c7ae6d35b1502e",
@@ -139,6 +148,48 @@
     },
     "measuredAt": "2026-12-07T19:02:00.000Z",
     "measurement": "vm-azure-real",
+    "runbookObservations": {
+      "clientIp": {
+        "actions": [
+          {
+            "action": "project.create",
+            "ipAddress": "87.81.232.119"
+          },
+          {
+            "action": "project.create",
+            "ipAddress": "87.81.224.117"
+          },
+          {
+            "action": "sdkkey.create",
+            "ipAddress": "87.81.243.63"
+          }
+        ],
+        "evidenceSource": "audit_logs.ip_address của Service 1",
+        "externalTrafficPolicy": "Local",
+        "interpretation": "IP công khai egress của máy gọi qua proxy, không phải IP nội bộ cụm 10.43.x",
+        "note": "dòng log request của Service 1 không mang trường ip; IP được Service 1 ghi vào audit_logs — đó là nơi đọc bằng chứng này, lệch nhỏ so với chữ runbook \"đọc log\"",
+        "service": "Traefik"
+      },
+      "httpToHttps": {
+        "location": "https://udp-vm.koreacentral.cloudapp.azure.com/",
+        "request": "GET http://udp-vm.koreacentral.cloudapp.azure.com/",
+        "status": 301
+      },
+      "measuredWindow": "2026-12-07 khoảng 20:29–20:40 UTC",
+      "sse": {
+        "aliveAtSeconds": 300,
+        "auth": "Bearer khoá SERVER",
+        "blocks": 37,
+        "disconnected": false,
+        "endpoint": "GET /sdk/stream",
+        "firstBlock": "snapshot ở 1,0 giây",
+        "firstBlockAtSeconds": 1.0,
+        "heartbeatApproxSeconds": 20,
+        "lastBlockAtSeconds": 321.0,
+        "observedSeconds": 321,
+        "setup": "đăng nhập user đánh dấu → tạo project vm-azure-sse-* (201) → tạo khoá SERVER (201) qua API thật"
+      }
+    },
     "verdict": {
       "criteria": [
         {
@@ -162,6 +213,26 @@
           "pass": true
         },
         {
+          "criterion": "HTTP chuyển hướng sang HTTPS",
+          "evidence": "GET http://udp-vm.koreacentral.cloudapp.azure.com/ → 301 → https://udp-vm.koreacentral.cloudapp.azure.com/ (đo 07/12/2026 khoảng 20:29–20:40 UTC)",
+          "pass": true
+        },
+        {
+          "criterion": "stream SSE sống qua 5 phút",
+          "evidence": "GET /sdk/stream bằng Bearer khoá SERVER (project vm-azure-sse-* và khoá tạo qua API thật, đều 201): stream còn sống ở mốc 300 giây trong 321 giây quan sát, 37 khối dữ liệu, snapshot đầu ở 1,0 giây, nhịp tim khoảng 20 giây, khối cuối ở 321,0 giây, không đứt",
+          "pass": true
+        },
+        {
+          "criterion": "IP của máy gọi tới Service 1 là IP công khai, không phải IP nội bộ cụm",
+          "evidence": "Traefik externalTrafficPolicy=Local; audit_logs.ip_address của project.create ×2 và sdkkey.create là 87.81.232.119 / 87.81.224.117 / 87.81.243.63 (IP công khai egress của máy gọi qua proxy, không phải 10.43.x); dòng log request của Service 1 không mang trường ip nên bằng chứng đọc ở audit_logs, lệch nhỏ so với chữ runbook \"đọc log\"",
+          "pass": true
+        },
+        {
+          "criterion": "CPU credits của B2s_v2 không cạn",
+          "evidence": "Azure Monitor \"CPU Credits Remaining\" = 1029,87 lúc 2026-12-07T19:35Z",
+          "pass": true
+        },
+        {
           "criterion": "resource group đã xoá sau đo",
           "evidence": "chưa xoá tại thời điểm ghi sổ: xoá sau verdict và duyệt gộp PR ghi sổ, theo duyệt 07/12/2026",
           "pass": false
@@ -169,7 +240,7 @@
       ],
       "notes": [
         "HTTPS kiểm bằng curl/TLS và openssl trên Secret tls; kiểm trình duyệt thật trên chứng chỉ production làm riêng (lượt staging trước đó đã kiểm bằng trình duyệt thật).",
-        "Ba quan sát của runbook — stream SSE sống 5 phút, IP của máy gọi trong log Service 1, chuyển hướng HTTP sang HTTPS — không nằm trong bộ bằng chứng ghi ở tệp này; verdict chấm trên các khoảng runner-không-thay-được đã có số ở trên (NSG/IP tĩnh, chứng chỉ thật, Deploy qua SSH + digest, SAS Blob thật, máy B2s_v2 chạy thật)."
+        "Ba quan sát của runbook đã đo bổ sung 07/12/2026 khoảng 20:29–20:40 UTC và ghi ở runbookObservations: chuyển hướng HTTP sang HTTPS (301), stream SSE sống qua mốc 300 giây (321 giây quan sát, 37 khối, không đứt), IP công khai của máy gọi trong audit_logs.ip_address của Service 1 (dòng log request không mang trường ip — lệch nhỏ so với chữ runbook \"đọc log\"). CPU Credits Remaining = 1029,87 lúc 2026-12-07T19:35Z (cpuCredits). Billing credits API trả AuthorizationFailed cho identity này nên Credits remaining giữ số ước ≈95,8 USD còn (≈4,23 USD đã dùng) theo phương pháp giá lẻ × thời gian chạy ở cost."
       ],
       "result": "DAT"
     },
