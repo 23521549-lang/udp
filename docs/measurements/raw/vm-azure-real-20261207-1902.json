@@ -1,0 +1,260 @@
+{
+  "experiment": "vm-azure-real",
+  "at": "2026-12-07T19:02:00.000Z",
+  "environment": {
+    "commit": "294fcb33d5b975ce1edaa86ee3c7ae6d35b1502e",
+    "sourceDirty": false,
+    "sourceDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "node": "v22.23.3",
+    "os": "linux Ubuntu 24.04 LTS (Canonical:ubuntu-24_04-lts:server)",
+    "cpu": "x86_64 Standard_B2s_v2 (model CPU không đo)",
+    "cpuCount": 2,
+    "memoryGiB": 8,
+    "freeMemoryGiB": 0,
+    "geometry": "máy đo ngoài → HTTPS udp-vm.koreacentral.cloudapp.azure.com (Azure Korea Central) + kiểm trên máy qua SSH/kubectl",
+    "note": "đo thật 07/12/2026 trên Azure (subscription Azure for Students); node là bản ghim NODE_VERSION của deploy/vm/versions.env mà bootstrap.sh cài trên máy; freeMemoryGiB không đo nên ghi 0; HTTPS kiểm bằng curl/TLS và chứng chỉ trong Secret tls trên máy (openssl), trình duyệt thật kiểm riêng ở lượt staging trước đó"
+  },
+  "data": {
+    "autoShutdown": {
+      "note": "tắt theo duyệt của chủ dự án 07/12/2026, giữ tắt tới khi khép đo; xoá resource group sau verdict và duyệt gộp PR ghi sổ",
+      "scheduleUtc": "18:00",
+      "state": "Disabled"
+    },
+    "backupRestore": {
+      "backupJob": "udp-backup-manual-1796669860",
+      "backupJobResult": "complete (từ CronJob udp-backup)",
+      "blob": {
+        "at": "2026-12-07T18:57:45Z",
+        "bytes": 234465,
+        "container": "udp-backup",
+        "name": "udp-Mon.dump",
+        "sas": "user-delegation cw, hạn 2026-12-12 (giá trị SAS không ghi vào tệp này)",
+        "storageAccount": "udpbackup260612"
+      },
+      "markerUser": {
+        "email": "vm-azure-marker-1796669835@example.com",
+        "id": "443871c1-6a30-46e0-8d54-91e25aefb2a3",
+        "register": "POST /api/v1/auth/register → 201"
+      },
+      "restore": {
+        "healthzAfterRestore": 200,
+        "loginAfterRestore": "HTTP 200, đúng id của user đánh dấu",
+        "markerPresent": 1,
+        "previousDatabase": "udp_before_restore",
+        "result": "thành công",
+        "tool": "vm-restore",
+        "usersAfter": 1,
+        "usersBefore": 1
+      }
+    },
+    "budgetAlert": {
+      "amountUsdPerMonth": 90,
+      "contactEmails": [
+        "trangnt7556@ut.edu.vn"
+      ],
+      "created": true,
+      "filter": "ResourceGroupName=udp-vm-rg",
+      "name": "udp-vm-budget",
+      "notifications": "Actual 50/80/100%",
+      "via": "ARM REST Microsoft.Consumption/budgets"
+    },
+    "cost": {
+      "creditUsd": 100,
+      "creditsApi": "Billing credits API trả AuthorizationFailed cho identity này; Credits remaining không đọc trực tiếp được",
+      "creditsRemainingApproxUsd": 95.8,
+      "invoiceUsd": 0,
+      "limit": "số ước từ giá lẻ nhân thời gian chạy, không phải số hoá đơn; hoá đơn thật bằng 0 vì toàn bộ nằm trong tín dụng tặng; Credits remaining ≈95,8 USD là 100 − 4,23 theo cùng phương pháp ước này",
+      "lines": [
+        {
+          "hours": 35.8,
+          "item": "Standard_B2s_v2",
+          "unitPriceUsdPerHour": 0.104,
+          "usd": 3.72
+        },
+        {
+          "hours": 37.1,
+          "item": "IP tĩnh",
+          "unitPriceUsdPerHour": 0.005,
+          "usd": 0.19
+        },
+        {
+          "item": "Đĩa E6 LRS",
+          "usd": 0.32,
+          "usdPerMonth": 4.8
+        }
+      ],
+      "method": "Consumption API của subscription không trả usageQuantity/pretaxCost (chuỗi \"None\") và CostManagement query trả 429 hai lần, nên chi phí tính bằng giá lẻ Azure Retail Prices API nhân thời gian chạy",
+      "runningHours": 35.8,
+      "runningWindow": "tạo 2026-12-06T05:55:52Z → 2026-12-07T19:02Z, trừ khoảng 80 phút tự tắt 18:00–19:20Z ngày 06/12",
+      "totalUsd": 4.23,
+      "wallClockHours": 37.1
+    },
+    "cpuCredits": {
+      "at": "2026-12-07T19:35:00Z",
+      "metric": "CPU Credits Remaining",
+      "note": "Standard_B2s_v2 không cạn credit",
+      "source": "Azure Monitor",
+      "value": 1029.87
+    },
+    "deploy": {
+      "commit": "294fcb33d5b975ce1edaa86ee3c7ae6d35b1502e",
+      "note": "run production success sau khi chuyển TLS_ISSUER=letsencrypt trong vm.env; hai run staging trước đó xanh",
+      "result": "success",
+      "runId": 47894014645,
+      "stagingRuns": [
+        47690938113,
+        47696007256
+      ],
+      "tlsIssuer": "letsencrypt",
+      "workflow": "Deploy"
+    },
+    "digests": {
+      "images": {
+        "udp-core-backend": "sha256:fe6d224912f24a3fe8211b6ac422768bb54977b6291d7dc794a04ba8a7e6706e",
+        "udp-flag-service": "sha256:81b59d9abe5c9ce86865d3eb6c31498311ff1ff7c80721cd504b2df94cf4d751",
+        "udp-migrate": "sha256:2df611369b867c147d0a72e6485e785b49c5e87f5c2d0e53d7b76afb36b70c06",
+        "udp-pd-controller": "sha256:791791b8b0e38882a4e899c96963644e42889a63e5f2872ce3ddf364cf54c0c7",
+        "udp-portal": "sha256:aaaa58be0f440c2e8206fbd5965fb35475dfb62b9a3c53938cbde25c30615e67"
+      },
+      "matched": "5/5",
+      "source": "imageID của pod khớp digest runner build trong run 47894014645"
+    },
+    "https": {
+      "certificate": {
+        "issuer": "C = US, O = Let's Encrypt, CN = YR2",
+        "notAfter": "Mar  7 17:50:44 2027 GMT",
+        "notAfterIso": "2027-03-07T17:50:44Z",
+        "notBefore": "Dec  7 17:50:45 2026 GMT",
+        "notBeforeIso": "2026-12-07T17:50:45Z",
+        "readFrom": "Secret tls trên máy (openssl)",
+        "subject": "CN = udp-vm.koreacentral.cloudapp.azure.com"
+      },
+      "checks": [
+        {
+          "note": "Portal",
+          "status": 200,
+          "target": "GET / (từ ngoài)"
+        },
+        {
+          "status": 200,
+          "target": "GET /healthz (từ ngoài)"
+        },
+        {
+          "status": 200,
+          "target": "GET /healthz (local trên máy)"
+        }
+      ],
+      "method": "curl/TLS từ máy đo ngoài + openssl đọc chứng chỉ trong Secret tls trên máy; trình duyệt thật của lượt staging trước đó đã kiểm, kiểm trình duyệt thật trên chứng chỉ production làm riêng"
+    },
+    "measuredAt": "2026-12-07T19:02:00.000Z",
+    "measurement": "vm-azure-real",
+    "runbookObservations": {
+      "clientIp": {
+        "actions": [
+          {
+            "action": "project.create",
+            "ipAddress": "87.81.232.119"
+          },
+          {
+            "action": "project.create",
+            "ipAddress": "87.81.224.117"
+          },
+          {
+            "action": "sdkkey.create",
+            "ipAddress": "87.81.243.63"
+          }
+        ],
+        "evidenceSource": "audit_logs.ip_address của Service 1",
+        "externalTrafficPolicy": "Local",
+        "interpretation": "IP công khai egress của máy gọi qua proxy, không phải IP nội bộ cụm 10.43.x",
+        "note": "dòng log request của Service 1 không mang trường ip; IP được Service 1 ghi vào audit_logs — đó là nơi đọc bằng chứng này, lệch nhỏ so với chữ runbook \"đọc log\"",
+        "service": "Traefik"
+      },
+      "httpToHttps": {
+        "location": "https://udp-vm.koreacentral.cloudapp.azure.com/",
+        "request": "GET http://udp-vm.koreacentral.cloudapp.azure.com/",
+        "status": 301
+      },
+      "measuredWindow": "2026-12-07 khoảng 20:29–20:40 UTC",
+      "sse": {
+        "aliveAtSeconds": 300,
+        "auth": "Bearer khoá SERVER",
+        "blocks": 37,
+        "disconnected": false,
+        "endpoint": "GET /sdk/stream",
+        "firstBlock": "snapshot ở 1,0 giây",
+        "firstBlockAtSeconds": 1.0,
+        "heartbeatApproxSeconds": 20,
+        "lastBlockAtSeconds": 321.0,
+        "observedSeconds": 321,
+        "setup": "đăng nhập user đánh dấu → tạo project vm-azure-sse-* (201) → tạo khoá SERVER (201) qua API thật"
+      }
+    },
+    "verdict": {
+      "criteria": [
+        {
+          "criterion": "chứng chỉ Let's Encrypt production đúng host, còn hạn",
+          "evidence": "issuer CN=YR2, subject đúng FQDN, hạn 07/12/2026–07/03/2027; GET / và /healthz 200 từ ngoài",
+          "pass": true
+        },
+        {
+          "criterion": "pod chạy đúng digest GHCR của commit phát hành",
+          "evidence": "imageID 5/5 khớp digest của run 47894014645 (main 294fcb33)",
+          "pass": true
+        },
+        {
+          "criterion": "bản sao lưu nằm trong Blob và khôi phục được",
+          "evidence": "udp-Mon.dump 234465 byte trong container udp-backup; vm-restore thành công, user đánh dấu đăng nhập lại 200 đúng id",
+          "pass": true
+        },
+        {
+          "criterion": "chi phí tín dụng đã dùng ≤ 100 USD",
+          "evidence": "≈4,23 USD theo giá lẻ × thời gian chạy (giới hạn phương pháp ghi ở cost.limit); hoá đơn thật 0",
+          "pass": true
+        },
+        {
+          "criterion": "HTTP chuyển hướng sang HTTPS",
+          "evidence": "GET http://udp-vm.koreacentral.cloudapp.azure.com/ → 301 → https://udp-vm.koreacentral.cloudapp.azure.com/ (đo 07/12/2026 khoảng 20:29–20:40 UTC)",
+          "pass": true
+        },
+        {
+          "criterion": "stream SSE sống qua 5 phút",
+          "evidence": "GET /sdk/stream bằng Bearer khoá SERVER (project vm-azure-sse-* và khoá tạo qua API thật, đều 201): stream còn sống ở mốc 300 giây trong 321 giây quan sát, 37 khối dữ liệu, snapshot đầu ở 1,0 giây, nhịp tim khoảng 20 giây, khối cuối ở 321,0 giây, không đứt",
+          "pass": true
+        },
+        {
+          "criterion": "IP của máy gọi tới Service 1 là IP công khai, không phải IP nội bộ cụm",
+          "evidence": "Traefik externalTrafficPolicy=Local; audit_logs.ip_address của project.create ×2 và sdkkey.create là 87.81.232.119 / 87.81.224.117 / 87.81.243.63 (IP công khai egress của máy gọi qua proxy, không phải 10.43.x); dòng log request của Service 1 không mang trường ip nên bằng chứng đọc ở audit_logs, lệch nhỏ so với chữ runbook \"đọc log\"",
+          "pass": true
+        },
+        {
+          "criterion": "CPU credits của B2s_v2 không cạn",
+          "evidence": "Azure Monitor \"CPU Credits Remaining\" = 1029,87 lúc 2026-12-07T19:35Z",
+          "pass": true
+        },
+        {
+          "criterion": "resource group đã xoá sau đo",
+          "evidence": "chưa xoá tại thời điểm ghi sổ: xoá sau verdict và duyệt gộp PR ghi sổ, theo duyệt 07/12/2026",
+          "pass": false
+        }
+      ],
+      "notes": [
+        "HTTPS kiểm bằng curl/TLS và openssl trên Secret tls; kiểm trình duyệt thật trên chứng chỉ production làm riêng (lượt staging trước đó đã kiểm bằng trình duyệt thật).",
+        "Ba quan sát của runbook đã đo bổ sung 07/12/2026 khoảng 20:29–20:40 UTC và ghi ở runbookObservations: chuyển hướng HTTP sang HTTPS (301), stream SSE sống qua mốc 300 giây (321 giây quan sát, 37 khối, không đứt), IP công khai của máy gọi trong audit_logs.ip_address của Service 1 (dòng log request không mang trường ip — lệch nhỏ so với chữ runbook \"đọc log\"). CPU Credits Remaining = 1029,87 lúc 2026-12-07T19:35Z (cpuCredits). Billing credits API trả AuthorizationFailed cho identity này nên Credits remaining giữ số ước ≈95,8 USD còn (≈4,23 USD đã dùng) theo phương pháp giá lẻ × thời gian chạy ở cost."
+      ],
+      "result": "DAT"
+    },
+    "vm": {
+      "createdAt": "2026-12-06T05:55:52Z",
+      "fqdn": "udp-vm.koreacentral.cloudapp.azure.com",
+      "memoryGiB": 8,
+      "name": "udp-vm",
+      "osDisk": "64 GB StandardSSD_LRS",
+      "region": "koreacentral",
+      "regionDeviation": "provision.sh mặc định eastasia; máy thật ở koreacentral vì southeastasia B2s hết suất (NotAvailableForSubscription) và eastasia bị chính sách vùng của subscription chặn; vùng được phép: japaneast, centralindia, southeastasia, malaysiawest, koreacentral",
+      "size": "Standard_B2s_v2",
+      "staticIp": "20.194.19.178",
+      "vCpu": 2
+    }
+  }
+}
