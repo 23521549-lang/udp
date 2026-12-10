@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { env } from "@udp/config";
 import { createPrismaClient } from "@udp/db";
@@ -7,6 +9,7 @@ import {
   SEED_IDS,
   SEED_OWNER_EMAIL,
 } from "@udp/db/seed-constants";
+import { loginCore, type CoreAuth } from "./e6-setup.js";
 
 /**
  * Dựng MỘT rollout FLAG_LEVEL cho E5 đúng tham số của
@@ -18,24 +21,12 @@ import {
  * Tiền đề: seed dev + `rehash`; S1, S2, S3, Prometheus, hai sample-app và tải
  * đang chạy (≥ 5 phút lưu lượng để probe pha 1 thấy workload). Rule được ramp là
  * rule phân phối cố định của seed (`SEED_IDS.ruleCheckoutV2`, baseline on 0%).
- * In ra id session để truyền cho `e5 --session`.
+ * In ra id session để truyền cho `e5 --session`. Harness `e5-ci` dùng lại
+ * `createE5Session` ở đây thay vì sao chép tham số đăng ký trước.
  */
 
-const { values } = parseArgs({
-  options: {
-    email: { type: "string", default: SEED_OWNER_EMAIL },
-    password: { type: "string" },
-    core: { type: "string", default: env.CORE_BACKEND_URL },
-    workload: { type: "string", default: "sample-app" },
-  },
-});
-if (values.password === undefined) {
-  console.error("thiếu --password (mật khẩu dev mà seed in ra)");
-  process.exit(1);
-}
-
 /** Tham số cố định của file đăng ký trước — đổi ở đây là một amendment */
-const PREREGISTERED = {
+export const E5_PREREGISTERED = {
   thresholds: {
     errorRate: 0.05,
     relativeErrorRate: 1.5,
@@ -50,13 +41,14 @@ const PREREGISTERED = {
   warmUpRequests: 100,
 } as const;
 
-const admin = createPrismaClient({
-  connectionString: env.DATABASE_URL_DIRECT,
-  max: 1,
-  cacheKey: `__udp_prisma_e5setup_${randomUUID()}`,
-});
+type AdminClient = ReturnType<typeof createPrismaClient>;
 
-try {
+export async function createE5Session(
+  core: string,
+  auth: CoreAuth,
+  admin: AdminClient,
+  workload = "sample-app",
+): Promise<string> {
   const devEnv = await admin.environment.findFirstOrThrow({
     where: { projectId: SEED_IDS.project, name: "dev" },
     select: { id: true },
@@ -69,26 +61,14 @@ try {
     select: { id: true },
   });
 
-  const login = await fetch(`${values.core}/api/v1/auth/login`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email: values.email, password: values.password }),
-  });
-  if (!login.ok) throw new Error(`đăng nhập S1 → ${String(login.status)}`);
-  const { csrfToken } = (await login.json()) as { csrfToken: string };
-  const cookies = login.headers
-    .getSetCookie()
-    .map((c) => c.split(";")[0])
-    .join("; ");
-
   const created = await fetch(
-    `${values.core}/api/v1/projects/${SEED_IDS.project}/rollouts`,
+    `${core}/api/v1/projects/${SEED_IDS.project}/rollouts`,
     {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Cookie: cookies,
-        "X-CSRF-Token": csrfToken,
+        Cookie: auth.cookies,
+        "X-CSRF-Token": auth.csrfToken,
       },
       body: JSON.stringify({
         scope: "FLAG_LEVEL",
@@ -97,8 +77,8 @@ try {
         flagEnvConfigId: config.id,
         targetingRuleId: SEED_IDS.ruleCheckoutV2,
         targetVariantId: SEED_IDS.variantCheckoutV2On,
-        workloadName: values.workload,
-        ...PREREGISTERED,
+        workloadName: workload,
+        ...E5_PREREGISTERED,
       }),
     },
   );
@@ -108,7 +88,37 @@ try {
       `tạo rollout → ${String(created.status)}: ${JSON.stringify(body)}`,
     );
   }
-  console.log(body.rollout.id);
-} finally {
-  await admin.$disconnect();
+  return body.rollout.id;
+}
+
+const isMain =
+  process.argv[1] !== undefined &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isMain) {
+  const { values } = parseArgs({
+    options: {
+      email: { type: "string", default: SEED_OWNER_EMAIL },
+      password: { type: "string" },
+      core: { type: "string", default: env.CORE_BACKEND_URL },
+      workload: { type: "string", default: "sample-app" },
+    },
+  });
+  if (values.password === undefined) {
+    console.error("thiếu --password (mật khẩu dev mà seed in ra)");
+    process.exit(1);
+  }
+
+  const admin = createPrismaClient({
+    connectionString: env.DATABASE_URL_DIRECT,
+    max: 1,
+    cacheKey: `__udp_prisma_e5setup_${randomUUID()}`,
+  });
+  try {
+    const auth = await loginCore(values.core, values.email, values.password);
+    const id = await createE5Session(values.core, auth, admin, values.workload);
+    console.log(id);
+  } finally {
+    await admin.$disconnect();
+  }
 }

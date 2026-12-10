@@ -12,11 +12,13 @@
   "scripts": {
     "e1": "tsx scripts/e1.ts",
     "e14": "tsx scripts/e14.ts",
+    "e14-prom": "tsx scripts/e14-prom.ts",
     "e3": "node --expose-gc --import tsx scripts/e3.ts",
     "e4": "tsx scripts/e4.ts",
     "e7": "tsx scripts/e7.ts",
     "e5": "tsx scripts/e5.ts",
     "e5-setup": "tsx scripts/e5-setup.ts",
+    "e5-ci": "tsx scripts/e5-ci.ts",
     "e6": "tsx scripts/e6.ts",
     "e6-setup": "tsx scripts/e6-setup.ts",
     "e9": "tsx scripts/e9.ts",
