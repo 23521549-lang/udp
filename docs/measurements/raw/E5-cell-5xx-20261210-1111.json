@@ -1,0 +1,51 @@
+{
+  "experiment": "E5-cell-5xx",
+  "at": "2026-12-10T11:11:39.579Z",
+  "environment": {
+    "commit": "8acc1b3c27c48f20539c959424984f3bf513ade9",
+    "sourceDirty": false,
+    "sourceDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "node": "v22.23.5",
+    "os": "linux 7.0.0-1018-aws",
+    "cpu": "Intel(R) Xeon(R) 6975P-C",
+    "cpuCount": 4,
+    "memoryGiB": 15.3,
+    "freeMemoryGiB": 13.9,
+    "geometry": "CI runner (ubuntu-24.04) → database scratch cùng vùng",
+    "note": "CI-run-48522948059"
+  },
+  "complete": true,
+  "data": {
+    "cell": "5xx",
+    "smoke": true,
+    "runsTarget": 1,
+    "maxAttempts": 1,
+    "preregistrationCommit": "6af4709f49a8414aeb76622aa2f768e4ac69298a",
+    "roundTripMs": 1.706444,
+    "attempts": [
+      {
+        "attempt": 1,
+        "sessionId": "d3c821ff-20eb-4f13-abd3-c160424a2b2f",
+        "rawFile": "E5-20261210-1116.json",
+        "childExitCode": 0,
+        "durationSeconds": 270.1,
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "rolledBack": true
+        },
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "baselineRestored": true
+        }
+      }
+    ],
+    "cellVerdict": {
+      "validCount": 1,
+      "attempts": 1,
+      "invalidRatio": 0,
+      "complete": true,
+      "stoppedEarly": false
+    }
+  }
+}
