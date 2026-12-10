@@ -76,13 +76,8 @@ export const EXPERIMENTS: readonly Experiment[] = [
   },
   /** Gai lỗi thoáng qua 10 s không gây rollback ở maxConsecutiveBreaches = 2 (sổ nợ E6, đã đóng 04/12/2026) */
   { id: "E6", group: "C1", supports: ["C1"], source: "raw", debts: [] },
-  {
-    id: "E14",
-    group: "C1",
-    supports: ["C1"],
-    source: "raw",
-    debts: ["E14-prometheus"],
-  },
+  /** TSDB + scrape duration phía Prometheus, 10 ô khớp công thức lệch 0% (sổ nợ E14-prometheus, đã đóng 10/12/2026) */
+  { id: "E14", group: "C1", supports: ["C1"], source: "raw", debts: [] },
   { id: "E1", group: "C2", supports: ["C2", "C3"], source: "raw", debts: [] },
   { id: "E8", group: "C2", supports: ["C2"], source: "raw", debts: [] },
   { id: "E15", group: "C3", supports: ["C3"], source: "raw", debts: ["E15"] },

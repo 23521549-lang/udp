@@ -148,3 +148,129 @@ export function preregistrationStatus(
     git(["status", "--porcelain", "--", PREREGISTRATION]).length > 0;
   return { commit: commit.length > 0 ? commit : undefined, dirty };
 }
+
+// ------------------------------------------------- lưới lỗi hai instance (§4)
+
+export const E5_CELLS = [
+  "5xx",
+  "partial",
+  "latency",
+  "negative-control",
+] as const;
+export type E5Cell = (typeof E5_CELLS)[number];
+
+/** Lệnh chaos của từng ô — đúng bảng §4 của file đăng ký trước */
+export const E5_FAULTS: Record<E5Cell, string> = {
+  "5xx": "error-rate?p=0.3&scope=flag-on",
+  partial: "error-rate?p=0.3&scope=flag-on",
+  latency: "latency?ms=800&rampSeconds=60&scope=flag-on",
+  "negative-control": "error-rate?p=0.3&scope=shared",
+};
+
+/**
+ * Instance bị bơm lỗi theo ô (§4): 5xx/latency/đối chứng âm bơm CẢ hai
+ * instance; partial chỉ instance thứ hai (3011 — "lỗi chỉ ở một phần pod").
+ * Trả chỉ số vào danh sách app của harness.
+ */
+export function e5FaultTargets(cell: E5Cell, appCount: number): number[] {
+  if (cell === "partial") return appCount > 1 ? [1] : [0];
+  return Array.from({ length: appCount }, (_, i) => i);
+}
+
+/** Bộ đếm blast của một instance tại mốc chốt (hình dạng của sample-app) */
+export interface E5Blast {
+  servedOn: number;
+  failedOn: number;
+  failedAll: number;
+  servedAll: number;
+}
+
+/** Blast radius toàn hệ = tổng các instance bị bơm (instance không bơm đếm 0) */
+export function sumBlast(parts: readonly E5Blast[]): E5Blast {
+  return parts.reduce<E5Blast>(
+    (acc, p) => ({
+      servedOn: acc.servedOn + p.servedOn,
+      failedOn: acc.failedOn + p.failedOn,
+      failedAll: acc.failedAll + p.failedAll,
+      servedAll: acc.servedAll + p.servedAll,
+    }),
+    { servedOn: 0, failedOn: 0, failedAll: 0, servedAll: 0 },
+  );
+}
+
+/** Một mẫu bộ đếm gộp từ mọi instance tại cùng một vòng poll */
+export function sumCounterSample(
+  at: number,
+  parts: readonly { servedAll: number; failedAll: number }[],
+): CounterSample {
+  return {
+    at,
+    servedAll: parts.reduce((s, p) => s + p.servedAll, 0),
+    failedAll: parts.reduce((s, p) => s + p.failedAll, 0),
+  };
+}
+
+/**
+ * T3 hai instance: nhóm dò rời `on` xong khi MỌI instance bị bơm đã
+ * `cohort-cleared` — T3 là mốc muộn nhất trong số đó; thiếu một instance
+ * là chưa có T3 (lần chạy bị loại theo sổ nợ).
+ */
+export function cohortClearedAt(
+  clearedAts: readonly (number | undefined)[],
+): number | undefined {
+  if (clearedAts.length === 0 || clearedAts.some((x) => x === undefined))
+    return undefined;
+  return Math.max(...(clearedAts as number[]));
+}
+
+/**
+ * T_scrape hai instance: lần scrape đầu tiên sau T0 của ĐÚNG các instance bị
+ * bơm (§5) — tín hiệu vào Prometheus ở lần scrape sớm nhất trong số đó.
+ * `observations` là các `lastScrape` thô đã quan sát của một instance;
+ * hiệu chỉnh bằng độ lệch đồng hồ trung bình đầu/cuối.
+ */
+export function firstScrapeAfter(
+  observations: readonly number[],
+  t0: number,
+  offsetMs: number,
+): number | undefined {
+  const after = observations
+    .map((raw) => raw - offsetMs)
+    .filter((corrected) => corrected > t0)
+    .sort((a, b) => a - b);
+  return after[0];
+}
+
+// ------------------------------------------------------------ phân loại lần chạy
+
+export interface E5RunClass {
+  valid: boolean;
+  reasons: string[];
+  rolledBack: boolean;
+}
+
+export interface E5RunClassInput {
+  clockStable: boolean;
+  t3: number | undefined;
+  tDecision: number | undefined;
+  harnessError: string | undefined;
+}
+
+/**
+ * Luật loại của sổ nợ E5: `clock.stable = false`, thiếu `marks.t3`, hoặc
+ * session không ROLLBACK trong 20 phút ⇒ lần chạy không hợp lệ (vẫn giữ
+ * file, ghi lý do). Hỏng hạ tầng cũng là một lý do loại có tên.
+ */
+export function classifyE5Run(input: E5RunClassInput): E5RunClass {
+  const reasons: string[] = [];
+  if (input.harnessError !== undefined)
+    reasons.push(`harness-error: ${input.harnessError}`);
+  if (!input.clockStable) reasons.push("clock-unstable");
+  if (input.t3 === undefined) reasons.push("missing-t3");
+  if (input.tDecision === undefined) reasons.push("no-rollback-20m");
+  return {
+    valid: reasons.length === 0,
+    reasons,
+    rolledBack: input.tDecision !== undefined,
+  };
+}

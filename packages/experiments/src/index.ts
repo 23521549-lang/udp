@@ -15,14 +15,26 @@ export {
 } from "./results.js";
 export {
   blastEstimate,
+  classifyE5Run,
   clockOffsetMs,
+  cohortClearedAt,
   decompose,
+  E5_CELLS,
+  E5_FAULTS,
+  e5FaultTargets,
   errorRateBetween,
+  firstScrapeAfter,
   PREREGISTRATION,
   preregistrationStatus,
+  sumBlast,
+  sumCounterSample,
   type CounterSample,
+  type E5Blast,
   type E5Breakdown,
+  type E5Cell,
   type E5Marks,
+  type E5RunClass,
+  type E5RunClassInput,
   type PreregistrationStatus,
 } from "./e5.js";
 export {
@@ -43,6 +55,23 @@ export {
   type E6Verdict,
 } from "./e6.js";
 export { counterValue, scrape } from "./prom.js";
+export {
+  buildE14Flags,
+  countE14Series,
+  createE14App,
+  createE14Client,
+  E14_B,
+  E14_M,
+  E14_R,
+  E14_S,
+  E14_TS,
+  E14_VS,
+  e14DeviationPercent,
+  e14Predicted,
+  evaluateE14Flags,
+  type E14Predicted,
+  type E14SeriesCount,
+} from "./e14-app.js";
 export {
   buildSegmentUserIds,
   expectedPath,

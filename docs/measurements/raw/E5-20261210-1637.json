@@ -1,0 +1,1041 @@
+{
+  "experiment": "E5",
+  "at": "2026-12-10T16:37:10.071Z",
+  "environment": {
+    "commit": "a7032d5fc6f668c4dd2b31475915e37e8c283106",
+    "sourceDirty": false,
+    "sourceDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "node": "v22.23.5",
+    "os": "linux 7.0.0-1018-aws",
+    "cpu": "Intel(R) Xeon(R) 6975P-C",
+    "cpuCount": 4,
+    "memoryGiB": 15.3,
+    "freeMemoryGiB": 13,
+    "geometry": "CI runner (ubuntu-24.04) → database scratch cùng vùng",
+    "note": "CI-run-48588415349"
+  },
+  "complete": true,
+  "data": {
+    "preregistrationCommit": "6af4709f49a8414aeb76622aa2f768e4ac69298a",
+    "arm": "flag-level",
+    "cell": "partial",
+    "fault": "error-rate?p=0.3&scope=flag-on",
+    "faultTargets": [
+      "http://127.0.0.1:3011"
+    ],
+    "sessionId": "509a904b-651a-4f3e-89db-4f27eff2aebf",
+    "apps": [
+      "http://127.0.0.1:3010",
+      "http://127.0.0.1:3011"
+    ],
+    "finalStatus": "FAILED",
+    "clock": {
+      "offsetStartMs": -0.5,
+      "offsetEndMs": -0.5,
+      "stable": true
+    },
+    "marks": {
+      "t0": 1796920475681,
+      "t3": 1796920571005,
+      "tBreach1": 1796920504282,
+      "tDecision": 1796920569066,
+      "tScrape": 1796920487884.5
+    },
+    "breakdown": {
+      "scrapeLagMs": 12203.5,
+      "detectMs": 16397.5,
+      "streakConfirmMs": 64784,
+      "mttdMs": 93385,
+      "mttrMs": 1939
+    },
+    "blastRadiusAtT3": {
+      "servedOn": 305,
+      "failedOn": 86,
+      "failedAll": 86,
+      "servedAll": 1667
+    },
+    "blastEstimate": 667.268,
+    "negativeControl": {
+      "errorRateBefore": 0.05910852713178295,
+      "errorRateAfter": 0
+    },
+    "classification": {
+      "valid": true,
+      "reasons": [],
+      "rolledBack": true
+    },
+    "ticks": [
+      {
+        "decision": "HOLD",
+        "reason": "Vượt ngưỡng lần 1/2, chờ xác nhận: errorRate 0.0692 > 0.05 (26.666666666666664 lỗi ≥ minErrors 5); errorRate 0.0692 > 1.5 × baseline 0.0000 (z = 10.97)",
+        "at": 1796920504282,
+        "breach": true,
+        "breachStreak": 1,
+        "breachAt": 1796920504282,
+        "metricSnapshot": {
+          "canary": {
+            "requestCount": 385.3333333333333,
+            "errorCount": 26.666666666666664,
+            "errorRate": 0.06920415224913494,
+            "latencyP99Ms": 4.95,
+            "hasData": true
+          },
+          "baseline": {
+            "requestCount": 1716,
+            "errorCount": 0,
+            "errorRate": 0,
+            "hasData": true
+          },
+          "zScore": 10.967257198976723,
+          "queries": {
+            "canary": [
+              "sum(increase(http_server_request_duration_seconds_count{service_name=\"sample-app\", namespace=\"udp-demo-service-000000-dev\", ff=\"checkout-v2=on\"}[60s]))",
+              "(sum(increase(http_server_request_duration_seconds_count{service_name=\"sample-app\", namespace=\"udp-demo-service-000000-dev\", ff=\"checkout-v2=on\", http_response_status_code=~\"5..\"}[60s])) or 0 * sum(increase(http_server_request_duration_seconds_count{service_name=\"sample-app\", namespace=\"udp-demo-service-000000-dev\", ff=\"checkout-v2=on\"}[60s])))",
+              "histogram_quantile(0.99, sum by (le) (rate(http_server_request_duration_seconds_bucket{service_name=\"sample-app\", namespace=\"udp-demo-service-000000-dev\", ff=\"checkout-v2=on\"}[60s])))"
+            ],
+            "baseline": [
+              "sum(increase(http_server_request_duration_seconds_count{service_name=\"sample-app\", namespace=\"udp-demo-service-000000-dev\", ff=\"checkout-v2=off\"}[60s]))",
+              "(sum(increase(http_server_request_duration_seconds_count{service_name=\"sample-app\", namespace=\"udp-demo-service-000000-dev\", ff=\"checkout-v2=off\", http_response_status_code=~\"5..\"}[60s])) or 0 * sum(increase(http_server_request_duration_seconds_count{service_name=\"sample-app\", namespace=\"udp-demo-service-000000-dev\", ff=\"checkout-v2=off\"}[60s])))"
+            ]
+          },
+          "windowSeconds": 60,
+          "at": 1796920504282
+        },
+        "detail": {
+          "code": "BREACH",
+          "streak": 1,
+          "needed": 2,
+          "causes": [
+            {
+              "kind": "ERROR_RATE",
+              "rate": 0.06920415224913494,
+              "limit": 0.05,
+              "errors": 26.666666666666664,
+              "minErrors": 5
+            },
+            {
+              "kind": "RELATIVE_ERROR_RATE",
+              "rate": 0.06920415224913494,
+              "factor": 1.5,
+              "baselineRate": 0,
+              "z": 10.967257198976723
+            }
+          ]
+        }
+      },
+      {
+        "decision": "HOLD",
+        "reason": "Vượt ngưỡng lần 1/2, chờ xác nhận: errorRate 0.1142 > 0.05 (44 lỗi ≥ minErrors 5); errorRate 0.1142 > 1.5 × baseline 0.0000 (z = 14.14)",
+        "at": 1796920536676,
+        "breach": true,
+        "breachStreak": 1,
+        "breachAt": 1796920504282,
+        "metricSnapshot": {
+          "canary": {
+            "requestCount": 385.3333333333333,
+            "errorCount": 44,
+            "errorRate": 0.11418685121107267,
+            "latencyP99Ms": 4.95,
+            "hasData": true
+          },
+          "baseline": {
+            "requestCount": 1713.3333333333333,
+            "errorCount": 0,
+            "errorRate": 0,
+            "hasData": true
+          },
+          "zScore": 14.136113560298789,
+          "queries": {
+            "canary": [
+              "sum(increase(http_server_request_duration_seconds_count{service_name=\"sample-app\", namespace=\"udp-demo-service-000000-dev\", ff=\"checkout-v2=on\"}[60s]))",
+              "(sum(increase(http_server_request_duration_seconds_count{service_name=\"sample-app\", namespace=\"udp-demo-service-000000-dev\", ff=\"checkout-v2=on\", http_response_status_code=~\"5..\"}[60s])) or 0 * sum(increase(http_server_request_duration_seconds_count{service_name=\"sample-app\", namespace=\"udp-demo-service-000000-dev\", ff=\"checkout-v2=on\"}[60s])))",
+              "histogram_quantile(0.99, sum by (le) (rate(http_server_request_duration_seconds_bucket{service_name=\"sample-app\", namespace=\"udp-demo-service-000000-dev\", ff=\"checkout-v2=on\"}[60s])))"
+            ],
+            "baseline": [
+              "sum(increase(http_server_request_duration_seconds_count{service_name=\"sample-app\", namespace=\"udp-demo-service-000000-dev\", ff=\"checkout-v2=off\"}[60s]))",
+              "(sum(increase(http_server_request_duration_seconds_count{service_name=\"sample-app\", namespace=\"udp-demo-service-000000-dev\", ff=\"checkout-v2=off\", http_response_status_code=~\"5..\"}[60s])) or 0 * sum(increase(http_server_request_duration_seconds_count{service_name=\"sample-app\", namespace=\"udp-demo-service-000000-dev\", ff=\"checkout-v2=off\"}[60s])))"
+            ]
+          },
+          "windowSeconds": 60,
+          "at": 1796920536676
+        },
+        "detail": {
+          "code": "BREACH",
+          "streak": 1,
+          "needed": 2,
+          "causes": [
+            {
+              "kind": "ERROR_RATE",
+              "rate": 0.11418685121107267,
+              "limit": 0.05,
+              "errors": 44,
+              "minErrors": 5
+            },
+            {
+              "kind": "RELATIVE_ERROR_RATE",
+              "rate": 0.11418685121107267,
+              "factor": 1.5,
+              "baselineRate": 0,
+              "z": 14.136113560298789
+            }
+          ]
+        }
+      },
+      {
+        "decision": "ROLLBACK",
+        "reason": "errorRate 0.1429 > 0.05 (62.666666666666664 lỗi ≥ minErrors 5); errorRate 0.1429 > 1.5 × baseline 0.0000 (z = 15.64) — trong 2 lần đo liên tiếp",
+        "at": 1796920569066,
+        "breach": true,
+        "breachStreak": 2,
+        "breachAt": 1796920569066,
+        "metricSnapshot": {
+          "canary": {
+            "requestCount": 438.6666666666667,
+            "errorCount": 62.666666666666664,
+            "errorRate": 0.14285714285714285,
+            "latencyP99Ms": 4.95,
+            "hasData": true
+          },
+          "baseline": {
+            "requestCount": 1661.3333333333333,
+            "errorCount": 0,
+            "errorRate": 0,
+            "hasData": true
+          },
+          "zScore": 15.640764298889078,
+          "queries": {
+            "canary": [
+              "sum(increase(http_server_request_duration_seconds_count{service_name=\"sample-app\", namespace=\"udp-demo-service-000000-dev\", ff=\"checkout-v2=on\"}[60s]))",
+              "(sum(increase(http_server_request_duration_seconds_count{service_name=\"sample-app\", namespace=\"udp-demo-service-000000-dev\", ff=\"checkout-v2=on\", http_response_status_code=~\"5..\"}[60s])) or 0 * sum(increase(http_server_request_duration_seconds_count{service_name=\"sample-app\", namespace=\"udp-demo-service-000000-dev\", ff=\"checkout-v2=on\"}[60s])))",
+              "histogram_quantile(0.99, sum by (le) (rate(http_server_request_duration_seconds_bucket{service_name=\"sample-app\", namespace=\"udp-demo-service-000000-dev\", ff=\"checkout-v2=on\"}[60s])))"
+            ],
+            "baseline": [
+              "sum(increase(http_server_request_duration_seconds_count{service_name=\"sample-app\", namespace=\"udp-demo-service-000000-dev\", ff=\"checkout-v2=off\"}[60s]))",
+              "(sum(increase(http_server_request_duration_seconds_count{service_name=\"sample-app\", namespace=\"udp-demo-service-000000-dev\", ff=\"checkout-v2=off\", http_response_status_code=~\"5..\"}[60s])) or 0 * sum(increase(http_server_request_duration_seconds_count{service_name=\"sample-app\", namespace=\"udp-demo-service-000000-dev\", ff=\"checkout-v2=off\"}[60s])))"
+            ]
+          },
+          "windowSeconds": 60,
+          "at": 1796920569066
+        },
+        "detail": {
+          "code": "BREACH",
+          "streak": 2,
+          "needed": 2,
+          "causes": [
+            {
+              "kind": "ERROR_RATE",
+              "rate": 0.14285714285714285,
+              "limit": 0.05,
+              "errors": 62.666666666666664,
+              "minErrors": 5
+            },
+            {
+              "kind": "RELATIVE_ERROR_RATE",
+              "rate": 0.14285714285714285,
+              "factor": 1.5,
+              "baselineRate": 0,
+              "z": 15.640764298889078
+            }
+          ]
+        }
+      }
+    ],
+    "counters": [
+      {
+        "at": 1796920476761,
+        "servedAll": 19,
+        "failedAll": 0
+      },
+      {
+        "at": 1796920477833,
+        "servedAll": 37,
+        "failedAll": 3
+      },
+      {
+        "at": 1796920478906,
+        "servedAll": 55,
+        "failedAll": 4
+      },
+      {
+        "at": 1796920479978,
+        "servedAll": 74,
+        "failedAll": 4
+      },
+      {
+        "at": 1796920481050,
+        "servedAll": 93,
+        "failedAll": 7
+      },
+      {
+        "at": 1796920482122,
+        "servedAll": 112,
+        "failedAll": 7
+      },
+      {
+        "at": 1796920483194,
+        "servedAll": 132,
+        "failedAll": 7
+      },
+      {
+        "at": 1796920484268,
+        "servedAll": 150,
+        "failedAll": 9
+      },
+      {
+        "at": 1796920485353,
+        "servedAll": 169,
+        "failedAll": 11
+      },
+      {
+        "at": 1796920486425,
+        "servedAll": 188,
+        "failedAll": 12
+      },
+      {
+        "at": 1796920487497,
+        "servedAll": 207,
+        "failedAll": 12
+      },
+      {
+        "at": 1796920488569,
+        "servedAll": 226,
+        "failedAll": 14
+      },
+      {
+        "at": 1796920489640,
+        "servedAll": 245,
+        "failedAll": 14
+      },
+      {
+        "at": 1796920490713,
+        "servedAll": 263,
+        "failedAll": 14
+      },
+      {
+        "at": 1796920491785,
+        "servedAll": 281,
+        "failedAll": 14
+      },
+      {
+        "at": 1796920492857,
+        "servedAll": 300,
+        "failedAll": 14
+      },
+      {
+        "at": 1796920493929,
+        "servedAll": 319,
+        "failedAll": 14
+      },
+      {
+        "at": 1796920495000,
+        "servedAll": 337,
+        "failedAll": 14
+      },
+      {
+        "at": 1796920496073,
+        "servedAll": 357,
+        "failedAll": 14
+      },
+      {
+        "at": 1796920497169,
+        "servedAll": 375,
+        "failedAll": 15
+      },
+      {
+        "at": 1796920498243,
+        "servedAll": 395,
+        "failedAll": 16
+      },
+      {
+        "at": 1796920499315,
+        "servedAll": 414,
+        "failedAll": 16
+      },
+      {
+        "at": 1796920500385,
+        "servedAll": 432,
+        "failedAll": 17
+      },
+      {
+        "at": 1796920501456,
+        "servedAll": 450,
+        "failedAll": 19
+      },
+      {
+        "at": 1796920502527,
+        "servedAll": 470,
+        "failedAll": 20
+      },
+      {
+        "at": 1796920503600,
+        "servedAll": 488,
+        "failedAll": 21
+      },
+      {
+        "at": 1796920504672,
+        "servedAll": 507,
+        "failedAll": 21
+      },
+      {
+        "at": 1796920505743,
+        "servedAll": 525,
+        "failedAll": 23
+      },
+      {
+        "at": 1796920506815,
+        "servedAll": 544,
+        "failedAll": 25
+      },
+      {
+        "at": 1796920507886,
+        "servedAll": 562,
+        "failedAll": 25
+      },
+      {
+        "at": 1796920508959,
+        "servedAll": 582,
+        "failedAll": 25
+      },
+      {
+        "at": 1796920510029,
+        "servedAll": 600,
+        "failedAll": 25
+      },
+      {
+        "at": 1796920511101,
+        "servedAll": 619,
+        "failedAll": 28
+      },
+      {
+        "at": 1796920512172,
+        "servedAll": 638,
+        "failedAll": 28
+      },
+      {
+        "at": 1796920513243,
+        "servedAll": 657,
+        "failedAll": 28
+      },
+      {
+        "at": 1796920514315,
+        "servedAll": 675,
+        "failedAll": 28
+      },
+      {
+        "at": 1796920515387,
+        "servedAll": 694,
+        "failedAll": 31
+      },
+      {
+        "at": 1796920516458,
+        "servedAll": 712,
+        "failedAll": 32
+      },
+      {
+        "at": 1796920517529,
+        "servedAll": 731,
+        "failedAll": 33
+      },
+      {
+        "at": 1796920518601,
+        "servedAll": 750,
+        "failedAll": 34
+      },
+      {
+        "at": 1796920519672,
+        "servedAll": 768,
+        "failedAll": 36
+      },
+      {
+        "at": 1796920520744,
+        "servedAll": 786,
+        "failedAll": 38
+      },
+      {
+        "at": 1796920521815,
+        "servedAll": 806,
+        "failedAll": 39
+      },
+      {
+        "at": 1796920522886,
+        "servedAll": 825,
+        "failedAll": 39
+      },
+      {
+        "at": 1796920523957,
+        "servedAll": 844,
+        "failedAll": 39
+      },
+      {
+        "at": 1796920525028,
+        "servedAll": 862,
+        "failedAll": 40
+      },
+      {
+        "at": 1796920526099,
+        "servedAll": 882,
+        "failedAll": 40
+      },
+      {
+        "at": 1796920527171,
+        "servedAll": 900,
+        "failedAll": 41
+      },
+      {
+        "at": 1796920528243,
+        "servedAll": 920,
+        "failedAll": 42
+      },
+      {
+        "at": 1796920529315,
+        "servedAll": 938,
+        "failedAll": 44
+      },
+      {
+        "at": 1796920530387,
+        "servedAll": 956,
+        "failedAll": 44
+      },
+      {
+        "at": 1796920531459,
+        "servedAll": 974,
+        "failedAll": 44
+      },
+      {
+        "at": 1796920532530,
+        "servedAll": 994,
+        "failedAll": 46
+      },
+      {
+        "at": 1796920533601,
+        "servedAll": 1012,
+        "failedAll": 48
+      },
+      {
+        "at": 1796920534672,
+        "servedAll": 1032,
+        "failedAll": 50
+      },
+      {
+        "at": 1796920535743,
+        "servedAll": 1050,
+        "failedAll": 52
+      },
+      {
+        "at": 1796920536814,
+        "servedAll": 1069,
+        "failedAll": 53
+      },
+      {
+        "at": 1796920537887,
+        "servedAll": 1088,
+        "failedAll": 54
+      },
+      {
+        "at": 1796920538959,
+        "servedAll": 1108,
+        "failedAll": 56
+      },
+      {
+        "at": 1796920540031,
+        "servedAll": 1126,
+        "failedAll": 56
+      },
+      {
+        "at": 1796920541101,
+        "servedAll": 1144,
+        "failedAll": 57
+      },
+      {
+        "at": 1796920542173,
+        "servedAll": 1163,
+        "failedAll": 58
+      },
+      {
+        "at": 1796920543247,
+        "servedAll": 1182,
+        "failedAll": 58
+      },
+      {
+        "at": 1796920544319,
+        "servedAll": 1200,
+        "failedAll": 59
+      },
+      {
+        "at": 1796920545390,
+        "servedAll": 1220,
+        "failedAll": 61
+      },
+      {
+        "at": 1796920546461,
+        "servedAll": 1238,
+        "failedAll": 61
+      },
+      {
+        "at": 1796920547533,
+        "servedAll": 1257,
+        "failedAll": 62
+      },
+      {
+        "at": 1796920548604,
+        "servedAll": 1276,
+        "failedAll": 65
+      },
+      {
+        "at": 1796920549676,
+        "servedAll": 1295,
+        "failedAll": 66
+      },
+      {
+        "at": 1796920550747,
+        "servedAll": 1313,
+        "failedAll": 68
+      },
+      {
+        "at": 1796920551818,
+        "servedAll": 1333,
+        "failedAll": 68
+      },
+      {
+        "at": 1796920552891,
+        "servedAll": 1351,
+        "failedAll": 70
+      },
+      {
+        "at": 1796920553965,
+        "servedAll": 1370,
+        "failedAll": 72
+      },
+      {
+        "at": 1796920555036,
+        "servedAll": 1389,
+        "failedAll": 74
+      },
+      {
+        "at": 1796920556108,
+        "servedAll": 1407,
+        "failedAll": 74
+      },
+      {
+        "at": 1796920557179,
+        "servedAll": 1425,
+        "failedAll": 75
+      },
+      {
+        "at": 1796920558250,
+        "servedAll": 1445,
+        "failedAll": 76
+      },
+      {
+        "at": 1796920559320,
+        "servedAll": 1463,
+        "failedAll": 77
+      },
+      {
+        "at": 1796920560392,
+        "servedAll": 1482,
+        "failedAll": 77
+      },
+      {
+        "at": 1796920561464,
+        "servedAll": 1500,
+        "failedAll": 79
+      },
+      {
+        "at": 1796920562535,
+        "servedAll": 1520,
+        "failedAll": 80
+      },
+      {
+        "at": 1796920563607,
+        "servedAll": 1538,
+        "failedAll": 81
+      },
+      {
+        "at": 1796920564677,
+        "servedAll": 1558,
+        "failedAll": 82
+      },
+      {
+        "at": 1796920565749,
+        "servedAll": 1576,
+        "failedAll": 82
+      },
+      {
+        "at": 1796920566820,
+        "servedAll": 1594,
+        "failedAll": 83
+      },
+      {
+        "at": 1796920567890,
+        "servedAll": 1613,
+        "failedAll": 85
+      },
+      {
+        "at": 1796920568962,
+        "servedAll": 1632,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920570033,
+        "servedAll": 1650,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920571104,
+        "servedAll": 1668,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920572175,
+        "servedAll": 1688,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920573247,
+        "servedAll": 1706,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920574319,
+        "servedAll": 1726,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920575390,
+        "servedAll": 1745,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920576462,
+        "servedAll": 1763,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920577532,
+        "servedAll": 1782,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920578603,
+        "servedAll": 1802,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920579674,
+        "servedAll": 1820,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920580749,
+        "servedAll": 1838,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920581821,
+        "servedAll": 1857,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920582893,
+        "servedAll": 1876,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920583965,
+        "servedAll": 1894,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920585036,
+        "servedAll": 1914,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920586108,
+        "servedAll": 1932,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920587180,
+        "servedAll": 1951,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920588253,
+        "servedAll": 1970,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920589324,
+        "servedAll": 1989,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920590395,
+        "servedAll": 2008,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920591466,
+        "servedAll": 2027,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920592538,
+        "servedAll": 2045,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920593609,
+        "servedAll": 2064,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920594681,
+        "servedAll": 2083,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920595752,
+        "servedAll": 2101,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920596825,
+        "servedAll": 2119,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920597899,
+        "servedAll": 2139,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920598978,
+        "servedAll": 2158,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920600049,
+        "servedAll": 2177,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920601120,
+        "servedAll": 2196,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920602191,
+        "servedAll": 2215,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920603262,
+        "servedAll": 2233,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920604335,
+        "servedAll": 2253,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920605407,
+        "servedAll": 2271,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920606478,
+        "servedAll": 2290,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920607549,
+        "servedAll": 2307,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920608621,
+        "servedAll": 2327,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920609692,
+        "servedAll": 2345,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920610763,
+        "servedAll": 2364,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920611835,
+        "servedAll": 2383,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920612906,
+        "servedAll": 2401,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920613976,
+        "servedAll": 2420,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920615049,
+        "servedAll": 2440,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920616120,
+        "servedAll": 2458,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920617201,
+        "servedAll": 2477,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920618274,
+        "servedAll": 2496,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920619345,
+        "servedAll": 2514,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920620418,
+        "servedAll": 2532,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920621488,
+        "servedAll": 2552,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920622559,
+        "servedAll": 2569,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920623630,
+        "servedAll": 2588,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920624701,
+        "servedAll": 2607,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920625772,
+        "servedAll": 2626,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920626843,
+        "servedAll": 2645,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920627914,
+        "servedAll": 2665,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920628988,
+        "servedAll": 2682,
+        "failedAll": 86
+      },
+      {
+        "at": 1796920630060,
+        "servedAll": 2701,
+        "failedAll": 86
+      }
+    ],
+    "perInstance": [
+      {
+        "app": "http://127.0.0.1:3010",
+        "scrapeInstance": "host.docker.internal:3010",
+        "faulted": false,
+        "blastRadiusFinal": {
+          "servedOn": 0,
+          "failedOn": 0,
+          "failedAll": 0,
+          "servedAll": 0
+        },
+        "timeline": [
+          {
+            "type": "config-changed",
+            "at": 1796920571004,
+            "onShare": 0,
+            "direction": "decrease",
+            "cohortRemaining": 0
+          }
+        ]
+      },
+      {
+        "app": "http://127.0.0.1:3011",
+        "scrapeInstance": "host.docker.internal:3011",
+        "faulted": true,
+        "faultOnAt": 1796920475681,
+        "tScrape": 1796920487884.5,
+        "cohortClearedAt": 1796920571005,
+        "blastAtT3": {
+          "servedOn": 305,
+          "failedOn": 86,
+          "failedAll": 86,
+          "servedAll": 1667,
+          "lastOnServedAt": 1796920570149
+        },
+        "blastRadiusFinal": {
+          "servedOn": 305,
+          "failedOn": 86,
+          "failedAll": 86,
+          "servedAll": 2701,
+          "lastOnServedAt": 1796920570149
+        },
+        "timeline": [
+          {
+            "type": "fault-on",
+            "at": 1796920475681,
+            "fault": "error-rate p=0.3 scope=flag-on"
+          },
+          {
+            "type": "cohort",
+            "at": 1796920475686,
+            "size": 48,
+            "probes": 200
+          },
+          {
+            "type": "config-changed",
+            "at": 1796920571005,
+            "onShare": 0,
+            "direction": "decrease",
+            "cohortRemaining": 0
+          },
+          {
+            "type": "cohort-cleared",
+            "at": 1796920571005,
+            "blast": {
+              "servedOn": 305,
+              "failedOn": 86,
+              "failedAll": 86,
+              "servedAll": 1667,
+              "lastOnServedAt": 1796920570149
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

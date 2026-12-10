@@ -1,0 +1,595 @@
+{
+  "experiment": "E14-prom-T2V4",
+  "at": "2026-12-10T13:08:39.908Z",
+  "environment": {
+    "commit": "a7032d5fc6f668c4dd2b31475915e37e8c283106",
+    "sourceDirty": false,
+    "sourceDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "node": "v22.23.5",
+    "os": "linux 7.0.0-1020-azure",
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "cpuCount": 4,
+    "memoryGiB": 15.6,
+    "freeMemoryGiB": 14,
+    "geometry": "CI runner (ubuntu-24.04) → Prometheus compose cùng runner, app E14 trong tiến trình harness",
+    "note": "CI-run-48552962140"
+  },
+  "complete": true,
+  "data": {
+    "cell": {
+      "T": 2,
+      "V": 4
+    },
+    "method": {
+      "formula": "R·S·M·(B+3)·(1+T·V)",
+      "R": 10,
+      "S": 2,
+      "M": 1,
+      "B": 10,
+      "predicted": {
+        "total": 2340,
+        "bucket": 1980
+      },
+      "minutes": 60,
+      "rps": 20,
+      "loadSeed": 42,
+      "loadUsers": 1000,
+      "loadErrorRate": 0.05,
+      "scrapeJob": "sample-app",
+      "scrapeInstance": "host.docker.internal:3010",
+      "verdictRule": "lệch series phía Prometheus so với công thức > 1% ⇒ điều tra nhãn gắn thêm (sổ nợ E14-prometheus)"
+    },
+    "load": {
+      "startedAt": "2026-12-10T13:08:48.926Z",
+      "stoppedAt": "2026-12-10T14:08:49.902Z",
+      "durationSeconds": 3601,
+      "requestsSent": 71868,
+      "requestsFailed": 0
+    },
+    "samples": [
+      {
+        "at": "2026-12-10T13:09:48.966Z",
+        "elapsedSeconds": 60,
+        "headSeries": 2830,
+        "appSeriesProm": 2106,
+        "scrapeDurationSeconds": 0.007247383,
+        "requestsSent": 1196
+      },
+      {
+        "at": "2026-12-10T13:10:49.000Z",
+        "elapsedSeconds": 120.1,
+        "headSeries": 3090,
+        "appSeriesProm": 2301,
+        "scrapeDurationSeconds": 0.00754581,
+        "requestsSent": 2394
+      },
+      {
+        "at": "2026-12-10T13:11:49.013Z",
+        "elapsedSeconds": 180.1,
+        "headSeries": 3142,
+        "appSeriesProm": 2327,
+        "scrapeDurationSeconds": 0.006455154,
+        "requestsSent": 3592
+      },
+      {
+        "at": "2026-12-10T13:12:49.045Z",
+        "elapsedSeconds": 240.1,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.006568012,
+        "requestsSent": 4790
+      },
+      {
+        "at": "2026-12-10T13:13:49.068Z",
+        "elapsedSeconds": 300.1,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.006593068,
+        "requestsSent": 5988
+      },
+      {
+        "at": "2026-12-10T13:14:49.093Z",
+        "elapsedSeconds": 360.2,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.007674879,
+        "requestsSent": 7186
+      },
+      {
+        "at": "2026-12-10T13:15:49.130Z",
+        "elapsedSeconds": 420.2,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.009820819,
+        "requestsSent": 8384
+      },
+      {
+        "at": "2026-12-10T13:16:49.151Z",
+        "elapsedSeconds": 480.2,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.006665178,
+        "requestsSent": 9582
+      },
+      {
+        "at": "2026-12-10T13:17:49.188Z",
+        "elapsedSeconds": 540.3,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.006440863,
+        "requestsSent": 10780
+      },
+      {
+        "at": "2026-12-10T13:18:49.221Z",
+        "elapsedSeconds": 600.3,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.006406236,
+        "requestsSent": 11978
+      },
+      {
+        "at": "2026-12-10T13:19:49.259Z",
+        "elapsedSeconds": 660.3,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.008924274,
+        "requestsSent": 13176
+      },
+      {
+        "at": "2026-12-10T13:20:49.291Z",
+        "elapsedSeconds": 720.4,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.00647024,
+        "requestsSent": 14374
+      },
+      {
+        "at": "2026-12-10T13:21:49.332Z",
+        "elapsedSeconds": 780.4,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.017580109,
+        "requestsSent": 15572
+      },
+      {
+        "at": "2026-12-10T13:22:49.354Z",
+        "elapsedSeconds": 840.4,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.010973954,
+        "requestsSent": 16770
+      },
+      {
+        "at": "2026-12-10T13:23:49.397Z",
+        "elapsedSeconds": 900.5,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.007412863,
+        "requestsSent": 17970
+      },
+      {
+        "at": "2026-12-10T13:24:49.422Z",
+        "elapsedSeconds": 960.5,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.007963682,
+        "requestsSent": 19168
+      },
+      {
+        "at": "2026-12-10T13:25:49.456Z",
+        "elapsedSeconds": 1020.5,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.008073872,
+        "requestsSent": 20366
+      },
+      {
+        "at": "2026-12-10T13:26:49.494Z",
+        "elapsedSeconds": 1080.6,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.009365697,
+        "requestsSent": 21564
+      },
+      {
+        "at": "2026-12-10T13:27:49.524Z",
+        "elapsedSeconds": 1140.6,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.009230634,
+        "requestsSent": 22764
+      },
+      {
+        "at": "2026-12-10T13:28:49.563Z",
+        "elapsedSeconds": 1200.6,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.007536807,
+        "requestsSent": 23962
+      },
+      {
+        "at": "2026-12-10T13:29:49.592Z",
+        "elapsedSeconds": 1260.7,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.007105696,
+        "requestsSent": 25160
+      },
+      {
+        "at": "2026-12-10T13:30:49.636Z",
+        "elapsedSeconds": 1320.7,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.006435399,
+        "requestsSent": 26358
+      },
+      {
+        "at": "2026-12-10T13:31:49.663Z",
+        "elapsedSeconds": 1380.7,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.007284947,
+        "requestsSent": 27556
+      },
+      {
+        "at": "2026-12-10T13:32:49.704Z",
+        "elapsedSeconds": 1440.8,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.006437204,
+        "requestsSent": 28754
+      },
+      {
+        "at": "2026-12-10T13:33:49.736Z",
+        "elapsedSeconds": 1500.8,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.006723332,
+        "requestsSent": 29954
+      },
+      {
+        "at": "2026-12-10T13:34:49.777Z",
+        "elapsedSeconds": 1560.9,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.007159461,
+        "requestsSent": 31152
+      },
+      {
+        "at": "2026-12-10T13:35:49.810Z",
+        "elapsedSeconds": 1620.9,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.007012043,
+        "requestsSent": 32350
+      },
+      {
+        "at": "2026-12-10T13:36:49.846Z",
+        "elapsedSeconds": 1680.9,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.011512443,
+        "requestsSent": 33548
+      },
+      {
+        "at": "2026-12-10T13:37:49.888Z",
+        "elapsedSeconds": 1741,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.006583239,
+        "requestsSent": 34746
+      },
+      {
+        "at": "2026-12-10T13:38:49.915Z",
+        "elapsedSeconds": 1801,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.007228229,
+        "requestsSent": 35944
+      },
+      {
+        "at": "2026-12-10T13:39:48.953Z",
+        "elapsedSeconds": 1860,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.00667258,
+        "requestsSent": 37122
+      },
+      {
+        "at": "2026-12-10T13:40:48.985Z",
+        "elapsedSeconds": 1920.1,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.006550606,
+        "requestsSent": 38320
+      },
+      {
+        "at": "2026-12-10T13:41:49.011Z",
+        "elapsedSeconds": 1980.1,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.006573962,
+        "requestsSent": 39518
+      },
+      {
+        "at": "2026-12-10T13:42:49.031Z",
+        "elapsedSeconds": 2040.1,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.006591968,
+        "requestsSent": 40716
+      },
+      {
+        "at": "2026-12-10T13:43:49.069Z",
+        "elapsedSeconds": 2100.1,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.006408999,
+        "requestsSent": 41914
+      },
+      {
+        "at": "2026-12-10T13:44:49.098Z",
+        "elapsedSeconds": 2160.2,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.006620933,
+        "requestsSent": 43112
+      },
+      {
+        "at": "2026-12-10T13:45:49.136Z",
+        "elapsedSeconds": 2220.2,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.006741261,
+        "requestsSent": 44310
+      },
+      {
+        "at": "2026-12-10T13:46:49.164Z",
+        "elapsedSeconds": 2280.2,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.006406529,
+        "requestsSent": 45508
+      },
+      {
+        "at": "2026-12-10T13:47:49.201Z",
+        "elapsedSeconds": 2340.3,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.006650943,
+        "requestsSent": 46706
+      },
+      {
+        "at": "2026-12-10T13:48:49.227Z",
+        "elapsedSeconds": 2400.3,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.007342593,
+        "requestsSent": 47904
+      },
+      {
+        "at": "2026-12-10T13:49:49.267Z",
+        "elapsedSeconds": 2460.3,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.007254463,
+        "requestsSent": 49102
+      },
+      {
+        "at": "2026-12-10T13:50:49.302Z",
+        "elapsedSeconds": 2520.4,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.006586679,
+        "requestsSent": 50300
+      },
+      {
+        "at": "2026-12-10T13:51:49.334Z",
+        "elapsedSeconds": 2580.4,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.006969555,
+        "requestsSent": 51498
+      },
+      {
+        "at": "2026-12-10T13:52:49.378Z",
+        "elapsedSeconds": 2640.5,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.00653832,
+        "requestsSent": 52696
+      },
+      {
+        "at": "2026-12-10T13:53:49.406Z",
+        "elapsedSeconds": 2700.5,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.006513606,
+        "requestsSent": 53894
+      },
+      {
+        "at": "2026-12-10T13:54:49.452Z",
+        "elapsedSeconds": 2760.5,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.006795182,
+        "requestsSent": 55092
+      },
+      {
+        "at": "2026-12-10T13:55:49.475Z",
+        "elapsedSeconds": 2820.5,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.006474409,
+        "requestsSent": 56292
+      },
+      {
+        "at": "2026-12-10T13:56:49.520Z",
+        "elapsedSeconds": 2880.6,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.007505443,
+        "requestsSent": 57490
+      },
+      {
+        "at": "2026-12-10T13:57:49.551Z",
+        "elapsedSeconds": 2940.6,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.007921758,
+        "requestsSent": 58688
+      },
+      {
+        "at": "2026-12-10T13:58:49.580Z",
+        "elapsedSeconds": 3000.7,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.006625682,
+        "requestsSent": 59886
+      },
+      {
+        "at": "2026-12-10T13:59:49.614Z",
+        "elapsedSeconds": 3060.7,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.006481203,
+        "requestsSent": 61084
+      },
+      {
+        "at": "2026-12-10T14:00:49.654Z",
+        "elapsedSeconds": 3120.7,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.006900896,
+        "requestsSent": 62282
+      },
+      {
+        "at": "2026-12-10T14:01:49.697Z",
+        "elapsedSeconds": 3180.8,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.006639999,
+        "requestsSent": 63480
+      },
+      {
+        "at": "2026-12-10T14:02:49.725Z",
+        "elapsedSeconds": 3240.8,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.006425687,
+        "requestsSent": 64678
+      },
+      {
+        "at": "2026-12-10T14:03:49.770Z",
+        "elapsedSeconds": 3300.8,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.007246311,
+        "requestsSent": 65876
+      },
+      {
+        "at": "2026-12-10T14:04:49.791Z",
+        "elapsedSeconds": 3360.9,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.0080481,
+        "requestsSent": 67076
+      },
+      {
+        "at": "2026-12-10T14:05:49.814Z",
+        "elapsedSeconds": 3420.9,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.008130051,
+        "requestsSent": 68272
+      },
+      {
+        "at": "2026-12-10T14:06:49.839Z",
+        "elapsedSeconds": 3480.9,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.00673076,
+        "requestsSent": 69472
+      },
+      {
+        "at": "2026-12-10T14:07:49.878Z",
+        "elapsedSeconds": 3541,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.006685681,
+        "requestsSent": 70670
+      },
+      {
+        "at": "2026-12-10T14:08:49.901Z",
+        "elapsedSeconds": 3601,
+        "headSeries": 3155,
+        "appSeriesProm": 2340,
+        "scrapeDurationSeconds": 0.006634834,
+        "requestsSent": 71868
+      }
+    ],
+    "final": {
+      "valid": true,
+      "prometheus": {
+        "version": "3.16.0",
+        "headSeries": 3155,
+        "headChunks": 6421,
+        "storageBlocksBytes": 0,
+        "headStats": {
+          "numSeries": 3155,
+          "numLabelPairs": 584,
+          "chunkCount": 6421,
+          "minTime": 1796908135807,
+          "maxTime": 1796911747678
+        },
+        "appSeries": 2340,
+        "appSeriesByName": {
+          "http_server_request_duration_seconds_bucket": 1980,
+          "http_server_request_duration_seconds_sum": 180,
+          "http_server_request_duration_seconds_count": 180
+        },
+        "seriesByJob": {
+          "udp-services": 15,
+          "sample-app": 2350,
+          "prometheus": 790
+        },
+        "scrapeDurationSeconds": {
+          "last": 0.007224267,
+          "avgOverWindow": 0.0076981258796680494,
+          "maxOverWindow": 0.018776445
+        },
+        "scrapeSamplesScraped": 2340,
+        "sampleAppTargets": [
+          {
+            "instance": "host.docker.internal:3010",
+            "health": "up",
+            "lastScrape": "2026-12-10T14:09:01.172676573Z",
+            "lastError": ""
+          },
+          {
+            "instance": "host.docker.internal:3011",
+            "health": "down",
+            "lastScrape": "2026-12-10T14:09:00.654672754Z",
+            "lastError": "Get \"http://host.docker.internal:3011/metrics\": dial tcp 172.17.0.1:3011: connect: connection refused"
+          }
+        ]
+      },
+      "app": {
+        "series": {
+          "bucket": 1980,
+          "sum": 180,
+          "count": 180,
+          "total": 2340
+        },
+        "expositionBytes": 435421
+      },
+      "verdict": {
+        "predictedTotal": 2340,
+        "deviationPercent": 0,
+        "withinOnePercent": true,
+        "promMatchesApp": true,
+        "headSeriesExcess": 815
+      }
+    }
+  }
+}

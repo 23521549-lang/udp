@@ -106,19 +106,33 @@ const segmentCapOnly = process.argv.includes("--segment-cap");
 // thêm bước rehash sau seed như runbook E5. `--smoke` chạy đúng một lần thử
 // để chứng minh điều phối trên runner trước hai lượt verdict.
 const e6Only = process.argv.includes("--e6");
-const e6Smoke = process.argv.includes("--smoke");
+const smokeFlag = process.argv.includes("--smoke");
 const e6ArmArg = process.argv.find((a) => a.startsWith("--arm="));
 const e6Arm = e6ArmArg?.slice("--arm=".length);
 if (e6Only && e6Arm !== "1" && e6Arm !== "2") {
   console.error("--e6 cần --arm=1 hoặc --arm=2 (maxConsecutiveBreaches).");
   process.exit(1);
 }
+
+// [E5] `--e5 --cell=<5xx|partial|latency|negative-control>` chạy RIÊNG một ô
+// E5 nhánh flag-level: harness `e5-ci` tự dựng Prometheus + S1/S2/S3 + hai
+// sample-app + tải trên runner (hình học E6), lặp tới đủ 10 lần hợp lệ.
+// `--smoke` chạy đúng một lần thử.
+const e5Only = process.argv.includes("--e5");
+const e5CellArg = process.argv.find((a) => a.startsWith("--cell="));
+const e5Cell = e5CellArg?.slice("--cell=".length);
+const E5_CELLS = ["5xx", "partial", "latency", "negative-control"];
+if (e5Only && (e5Cell === undefined || !E5_CELLS.includes(e5Cell))) {
+  console.error(`--e5 cần --cell=<${E5_CELLS.join("|")}>.`);
+  process.exit(1);
+}
 if (
-  [segmentOnly, staleOnly, e3Only, segmentCapOnly, e6Only].filter(Boolean)
-    .length > 1
+  [segmentOnly, staleOnly, e3Only, segmentCapOnly, e6Only, e5Only].filter(
+    Boolean,
+  ).length > 1
 ) {
   console.error(
-    "--segment, --stale-only, --e3, --segment-cap và --e6 loại trừ nhau: mỗi lượt chỉ một bộ đo.",
+    "--segment, --stale-only, --e3, --segment-cap, --e6 và --e5 loại trừ nhau: mỗi lượt chỉ một bộ đo.",
   );
   process.exit(1);
 }
@@ -142,7 +156,7 @@ try {
     console.log("Mọi chuỗi kết nối đã trỏ đúng database scratch và đúng role.");
 
     const total =
-      segmentOnly || staleOnly || segmentCapOnly ? 3 : e6Only ? 4 : 5;
+      segmentOnly || staleOnly || segmentCapOnly ? 3 : e6Only || e5Only ? 4 : 5;
     step(
       `1/${String(total)} áp toàn bộ migration lên database TRỐNG`,
       "prisma",
@@ -158,7 +172,7 @@ try {
       childEnv,
     );
 
-    if (e6Only) {
+    if (e6Only || e5Only) {
       // S2 nạp snapshot theo hash cấu hình: seed xong phải rehash như runbook
       // E5, không thì sample-app đánh giá trên snapshot cũ
       step(
@@ -168,22 +182,41 @@ try {
         ROOT,
         measureEnv,
       );
-      measure("E6", () =>
-        step(
-          `4/${String(total)} E6 tay ${e6Arm ?? "?"} — gai lỗi 10s, 20 lần hợp lệ (sổ nợ E6)`,
-          "pnpm",
-          [
-            "--filter",
-            "@udp/experiments",
-            "e6",
-            `--arm=${e6Arm ?? ""}`,
-            ...(e6Smoke ? ["--smoke"] : []),
-            note,
-          ],
-          ROOT,
-          { ...measureEnv, UDP_MEASURE_RTT_MS: String(rtt) },
-        ),
-      );
+      if (e6Only) {
+        measure("E6", () =>
+          step(
+            `4/${String(total)} E6 tay ${e6Arm ?? "?"} — gai lỗi 10s, 20 lần hợp lệ (sổ nợ E6)`,
+            "pnpm",
+            [
+              "--filter",
+              "@udp/experiments",
+              "e6",
+              `--arm=${e6Arm ?? ""}`,
+              ...(smokeFlag ? ["--smoke"] : []),
+              note,
+            ],
+            ROOT,
+            { ...measureEnv, UDP_MEASURE_RTT_MS: String(rtt) },
+          ),
+        );
+      } else {
+        measure("E5", () =>
+          step(
+            `4/${String(total)} E5 ô ${e5Cell ?? "?"} — auto-rollback flag-level, 10 lần hợp lệ (sổ nợ E5)`,
+            "pnpm",
+            [
+              "--filter",
+              "@udp/experiments",
+              "e5-ci",
+              `--cell=${e5Cell ?? ""}`,
+              ...(smokeFlag ? ["--smoke"] : []),
+              note,
+            ],
+            ROOT,
+            { ...measureEnv, UDP_MEASURE_RTT_MS: String(rtt) },
+          ),
+        );
+      }
     } else if (e3Only) {
       // Ba lượt e3 ghi cùng một tiền tố `E3-<stamp phút>.json`: đổi tên ngay
       // sau mỗi lượt để hai lượt kết thúc trong cùng một phút không ghi đè

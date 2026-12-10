@@ -667,6 +667,36 @@ describe("Publish SDK (Plan #62)", () => {
     expect(e6?.if).toContain("!inputs.measure_segment_only");
     expect(e6?.if).toContain("!inputs.measure_e3_only");
     expect(e6?.if).toContain("!inputs.measure_segment_cap_only");
+    expect(e6?.if).toContain("!inputs.measure_e5_only");
+    // [E5] Bước E5 đứng sau E6, trần riêng 210 phút (10 lần hợp lệ × ~8
+    // phút + dựng hạ tầng + lần bị loại dự phòng); chỉ chạy ở lượt E5-only
+    // và loại trừ các lượt tách kia. Smoke mặc định tắt như E6.
+    expect(dispatch?.inputs?.["measure_e5_only"]?.default).toBe(false);
+    expect(dispatch?.inputs?.["e5_cell"]?.default).toBe("5xx");
+    expect(dispatch?.inputs?.["e5_smoke"]?.default).toBe(false);
+    const e5 = measure.steps.find((s) =>
+      s.run?.includes("scratch-measure --e5"),
+    );
+    expect(e5?.["timeout-minutes"]).toBe(210);
+    expect(e5?.run).toContain("--cell=${{ inputs.e5_cell }}");
+    expect(e5?.run).toContain("inputs.e5_smoke && '--smoke'");
+    expect(e5?.if).toContain("inputs.measure_e5_only");
+    expect(e5?.if).toContain("!inputs.measure_stale_only");
+    expect(e5?.if).toContain("!inputs.measure_segment_only");
+    expect(e5?.if).toContain("!inputs.measure_e3_only");
+    expect(e5?.if).toContain("!inputs.measure_segment_cap_only");
+    expect(e5?.if).toContain("!inputs.measure_e6_only");
+    expect(measureStep?.if).toContain("!inputs.measure_e5_only");
+    expect(segment?.if).toContain("!inputs.measure_e5_only");
+    expect(e3?.if).toContain("!inputs.measure_e5_only");
+    expect(segmentCap?.if).toContain("!inputs.measure_e5_only");
+    // [E5/E6] preregistrationCommit đọc từ git log: clone đủ lịch sử thì
+    // commit ghi vào raw là commit thật chạm file đăng ký, ổn định qua các
+    // lượt dispatch bốn ô E5.
+    const measureCheckout = measure.steps.find((s) =>
+      s.uses?.startsWith("actions/checkout"),
+    );
+    expect(measureCheckout?.with?.["fetch-depth"]).toBe(0);
     expect(measure["timeout-minutes"]).toBe(390);
     const upload = measure.steps.find((s) =>
       s.uses?.startsWith("actions/upload-artifact"),
@@ -685,6 +715,9 @@ describe("Publish SDK (Plan #62)", () => {
       "docs/measurements/raw/E6-*.json",
     );
     expect(String(upload?.with?.["path"])).toContain(
+      "docs/measurements/raw/E5-*.json",
+    );
+    expect(String(upload?.with?.["path"])).toContain(
       "docs/measurements/raw/stale-perf-*.json",
     );
     expect(String(upload?.with?.["path"])).toContain(
@@ -701,8 +734,43 @@ describe("Publish SDK (Plan #62)", () => {
     expect(drop?.if).toContain("steps.measure-e3.outcome");
     expect(drop?.if).toContain("steps.measure-segment-cap.outcome");
     expect(drop?.if).toContain("steps.measure-e6.outcome");
+    expect(drop?.if).toContain("steps.measure-e5.outcome");
     // Không secret nào khác ngoài 7 chuỗi của job test
     expect(JSON.stringify(measure.env)).toMatch(/secrets\.DATABASE_URL_DIRECT/);
+  });
+
+  it("measure-e14: job riêng không database, ma trận ô song song, chỉ chạy tay", () => {
+    const e14 = job("measure-e14");
+    expect(e14.if).toContain("workflow_dispatch");
+    expect(e14.if).toContain("inputs.measure_e14_only");
+    expect(e14.if).not.toMatch(/push|pull_request|schedule/);
+    // Không vào nhóm scratch: 10 ô chạy song song thật, mỗi ô Prometheus riêng
+    expect(e14.concurrency).toBeUndefined();
+    expect(e14["timeout-minutes"]).toBe(120);
+    const dispatch = (
+      workflow.on as {
+        workflow_dispatch?: {
+          inputs?: Record<string, { default?: unknown }>;
+        };
+      }
+    ).workflow_dispatch;
+    expect(dispatch?.inputs?.["measure_e14_only"]?.default).toBe(false);
+    // Mặc định đúng một ô smoke; lượt đủ 10 ô truyền ma trận đầy đủ
+    expect(dispatch?.inputs?.["e14_matrix"]?.default).toBe('[{"t":3,"v":2}]');
+    const step = e14.steps.find((s) => s.run?.includes("e14-prom"));
+    expect(step?.["timeout-minutes"]).toBe(100);
+    expect(step?.run).toContain("--t=${{ matrix.cell.t }}");
+    expect(step?.run).toContain("--v=${{ matrix.cell.v }}");
+    expect(step?.run).toContain("--minutes=60");
+    const upload = e14.steps.find((s) =>
+      s.uses?.startsWith("actions/upload-artifact"),
+    );
+    expect(upload?.if).toBe("always()");
+    expect(String(upload?.with?.["path"])).toContain(
+      "docs/measurements/raw/E14-prom-*.json",
+    );
+    // Lượt E14-only không dựng database scratch ở job measure
+    expect(job("measure").if).toContain("!inputs.measure_e14_only");
   });
 });
 

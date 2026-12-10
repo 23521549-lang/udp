@@ -1,0 +1,195 @@
+{
+  "experiment": "E5-cell-negative-control",
+  "at": "2026-12-10T19:18:27.267Z",
+  "environment": {
+    "commit": "a7032d5fc6f668c4dd2b31475915e37e8c283106",
+    "sourceDirty": false,
+    "sourceDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "node": "v22.23.5",
+    "os": "linux 7.0.0-1020-azure",
+    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "cpuCount": 4,
+    "memoryGiB": 15.6,
+    "freeMemoryGiB": 14.1,
+    "geometry": "CI runner (ubuntu-24.04) → database scratch cùng vùng",
+    "note": "CI-run-48625628556"
+  },
+  "complete": true,
+  "data": {
+    "cell": "negative-control",
+    "smoke": false,
+    "runsTarget": 10,
+    "maxAttempts": 15,
+    "preregistrationCommit": "6af4709f49a8414aeb76622aa2f768e4ac69298a",
+    "roundTripMs": 4.418806,
+    "attempts": [
+      {
+        "attempt": 1,
+        "sessionId": "0c2983e7-34b5-4e04-9c1e-0c8bbcb3fecd",
+        "rawFile": "E5-20261210-1924.json",
+        "childExitCode": 0,
+        "durationSeconds": 300.7,
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "rolledBack": true
+        },
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "baselineRestored": true
+        }
+      },
+      {
+        "attempt": 2,
+        "sessionId": "92781dc5-ad2a-4682-b573-bc303d48aa34",
+        "rawFile": "E5-20261210-1928.json",
+        "childExitCode": 0,
+        "durationSeconds": 270.6,
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "rolledBack": true
+        },
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "baselineRestored": true
+        }
+      },
+      {
+        "attempt": 3,
+        "sessionId": "15dfb82d-c466-4281-8e33-dfab029e8628",
+        "rawFile": "E5-20261210-1933.json",
+        "childExitCode": 0,
+        "durationSeconds": 272.3,
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "rolledBack": true
+        },
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "baselineRestored": true
+        }
+      },
+      {
+        "attempt": 4,
+        "sessionId": "8c93a240-1b2a-4ed2-af30-972c3ce68c52",
+        "rawFile": "E5-20261210-1937.json",
+        "childExitCode": 0,
+        "durationSeconds": 270.4,
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "rolledBack": true
+        },
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "baselineRestored": true
+        }
+      },
+      {
+        "attempt": 5,
+        "sessionId": "609075f7-11b7-42b2-b74d-36081d25c38d",
+        "rawFile": "E5-20261210-1942.json",
+        "childExitCode": 0,
+        "durationSeconds": 271,
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "rolledBack": true
+        },
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "baselineRestored": true
+        }
+      },
+      {
+        "attempt": 6,
+        "sessionId": "061b6e76-8338-45a8-adac-bcbc28ddd0fb",
+        "rawFile": "E5-20261210-1946.json",
+        "childExitCode": 0,
+        "durationSeconds": 271.2,
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "rolledBack": true
+        },
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "baselineRestored": true
+        }
+      },
+      {
+        "attempt": 7,
+        "sessionId": "ebec6ef1-5d6c-4874-9cdb-0ca87362db6b",
+        "rawFile": "E5-20261210-1951.json",
+        "childExitCode": 0,
+        "durationSeconds": 301.6,
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "rolledBack": true
+        },
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "baselineRestored": true
+        }
+      },
+      {
+        "attempt": 8,
+        "sessionId": "fab2243b-ba60-4544-a6f6-491f801aead6",
+        "rawFile": "E5-20261210-1956.json",
+        "childExitCode": 0,
+        "durationSeconds": 271.2,
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "rolledBack": true
+        },
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "baselineRestored": true
+        }
+      },
+      {
+        "attempt": 9,
+        "sessionId": "ecb39d51-ed3f-4977-843a-9eb6bfc71af0",
+        "rawFile": "E5-20261210-2000.json",
+        "childExitCode": 0,
+        "durationSeconds": 271.1,
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "rolledBack": true
+        },
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "baselineRestored": true
+        }
+      },
+      {
+        "attempt": 10,
+        "sessionId": "6cb5ec53-04a1-4cb0-9124-c487adb82479",
+        "rawFile": "E5-20261210-2005.json",
+        "childExitCode": 0,
+        "durationSeconds": 271.2,
+        "classification": {
+          "valid": true,
+          "reasons": [],
+          "rolledBack": true
+        },
+        "cleanup": {
+          "sessionStatus": "FAILED",
+          "baselineRestored": true
+        }
+      }
+    ],
+    "cellVerdict": {
+      "validCount": 10,
+      "attempts": 10,
+      "invalidRatio": 0,
+      "complete": true,
+      "stoppedEarly": false
+    }
+  }
+}
