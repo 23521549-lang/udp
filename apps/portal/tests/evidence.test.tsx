@@ -139,7 +139,12 @@ describe("trang Bằng chứng", () => {
     expect(within(card("E1")).getByText("Đã đo")).toBeInTheDocument();
     expect(within(card("E3")).getByText("Đã đo")).toBeInTheDocument();
     expect(within(card("E4-segment")).getByText("Đã đo")).toBeInTheDocument();
-    expect(within(card("E5")).getByText("Chưa đo")).toBeInTheDocument();
+    // E5 nhánh flag-level đã đo đủ 4 ô trên CI (10/12/2026): thẻ "Đo một phần"
+    // vì hai nhánh service-level còn nợ chờ service-level-cluster.
+    expect(within(card("E5")).getByText("Đo một phần")).toBeInTheDocument();
+    expect(
+      within(card("E5")).getByText(/Sổ nợ: E5, service-level-cluster/),
+    ).toBeInTheDocument();
     expect(within(card("E10")).getByText("Số sống")).toBeInTheDocument();
     expect(within(card("E11")).getByText("Cần người thật")).toBeInTheDocument();
 

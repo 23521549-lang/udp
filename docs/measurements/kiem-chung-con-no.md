@@ -212,11 +212,42 @@ có địa chỉ.
 
 ## E5 — MTTD/MTTR của auto-rollback (ba nhánh)
 
-- **Vì sao nợ:** cần Prometheus + S1 + S2 + S3 + hai instance sample-app + tải 50 rps,
-  ≥ 10 lần mỗi ô (4 ô × 3 nhánh). [Plan #51] Executor SERVICE_LEVEL đã có (Argo Rollouts và
-  Flagger, udp-driven và tool-driven); hai nhánh service-level còn cần một cluster có công cụ đó
-  (mục `service-level-cluster`). Câu "chặn bởi code" trong `E5-preregistration.md` là trạng
-  thái LÚC ĐĂNG KÝ — tệp đó không sửa (sửa là một amendment).
+- **Vì sao VẪN nợ:** nhánh **flag-level đã đo đủ và ĐẠT** (10/12/2026, dưới
+  đây); còn nợ **hai nhánh service-level** (udp-driven và tool-driven) —
+  chúng cần một cluster có Argo Rollouts/Flagger (mục
+  `service-level-cluster`). [Plan #51] Executor SERVICE_LEVEL đã có. Câu
+  "chặn bởi code" trong `E5-preregistration.md` là trạng thái LÚC ĐĂNG KÝ —
+  tệp đó không sửa (sửa là một amendment).
+- **Đã đo nhánh flag-level (10/12/2026, runner CI ubuntu-24.04, database
+  scratch cùng vùng, commit `a7032d5`, đăng ký trước đóng băng
+  `preregistrationCommit` `6af4709f49a8` ở mọi raw; smoke run `48522948059`
+  đạt trước verdict và tính vào 10 lần của ô 5xx theo quyết của chủ dự án
+  10/12; run đủ: 5xx `48565038379`, partial `48588415349`, latency
+  `48601713726` (job đo bị hủy do tranh slot hàng đợi scratch ở attempt 1,
+  rerun job ở attempt 2), negative-control `48625628556`;
+  `raw/E5-20261210-*.json` + `raw/E5-cell-<ô>-20261210-*.json`):**
+  **41/41 lần hợp lệ, 0 lần bị loại** — 5xx 11 lần (gồm smoke), partial 10,
+  latency 10, negative-control 10; mọi lần `clock.stable = true`, đủ
+  `marks.t3`, rollback 41/41. Số flag-level (median, IQR):
+  - **5xx:** MTTD 82,1 s (scrape_lag 4,9 + detect 16,4 + streak_confirm
+    60,8), MTTR 0,40 s, blast servedOn 545 (ước 577, tỉ số 0,94).
+  - **partial:** MTTD 93,3 s (12,2 + 16,4 + 64,8), MTTR 1,87 s, blast 304
+    (ước 666 — ước tính theo tỉ lệ đầy đủ hai instance, trong khi lỗi chỉ ở
+    instance 3011 nên servedOn chỉ đếm nhóm `on` của instance bị bơm; tỉ số
+    0,46 phản ánh hình học một instance, không phải lệch mô hình).
+  - **latency:** MTTD 124,2 s (2,3 + 57,5 + 64,4) — dài hơn 5xx 42,1 s, dự
+    đoán đăng ký trước là khoảng một nửa thời gian tăng dần (30 s) cộng lấp
+    cửa sổ p99; MTTR 1,96 s, blast 818 (ước 883, tỉ số 0,93).
+  - **negative-control:** rollback 10/10 đúng dự đoán §6 của đăng ký trước
+    (ngưỡng tuyệt đối nên lỗi dùng chung vẫn làm canary vượt ngưỡng); tỉ lệ
+    lỗi người dùng trước/sau quyết định chênh median 0,91 điểm % (8/10 lần
+    ≤ 2 điểm %, max 3,60 điểm %) — rollback vô ích với lỗi không nằm trong
+    nhánh flag, là giới hạn của C1 và được báo cáo như vậy.
+  - Đối chiếu giả thuyết phía flag-level: H1′ streak_confirm median
+    60,4–64,8 s ở bốn ô, khớp dự đoán ≈60 s (trong biên bác bỏ 15 s); H2 phía
+    flag-level MTTR median 0,26–1,96 s; H3 phía flag-level tỉ số blast/ước
+    0,93–0,94 ở các ô lỗi hai instance. **So sánh ba nhánh của H1/H2/H3 chưa
+    kết luận được** — cần số service-level.
 - **Tiền đề:** `docs/measurements/E5-preregistration.md` đã commit và không sửa (harness
   tự kiểm); `pnpm dev:infra` (Prometheus); `pnpm db:seed` rồi
   `pnpm --filter @udp/flag-service rehash`; ≥ 2,5 GiB RAM trống.
@@ -239,8 +270,16 @@ có địa chỉ.
 - **Đạt:** ≥ 10 kết quả mỗi ô trong `raw/E5-*.json`, cùng `preregistrationCommit`,
   `clock.stable = true`. **Không đạt / loại:** `clock.stable = false`, `marks.t3` thiếu,
   session không ROLLBACK trong 20 phút — giữ file, ghi lý do loại ở `README.md`.
-- **Tài nguyên:** ~2,5 GiB RAM (Prometheus, 3 service, 2 app, tải).
-- **Ảnh hưởng tới kết luận:** đóng góp **C1** ở phần số liệu: MTTD/MTTR và blast radius so với Flagger/Argo Rollouts. Cơ chế đã chạy và có test tích hợp, nhưng **so sánh** ba nhánh là phần chưa có số.
+- **Tài nguyên:** ~2,5 GiB RAM (Prometheus, 3 service, 2 app, tải); lượt đủ
+  flag-level trên CI: job đo mỗi ô ~47–56 phút, tổng 5 lượt dispatch
+  E14 + E5 ≈ 1.557 phút runner, tiền thật 0 (repo public).
+- **Ảnh hưởng tới kết luận:** đóng góp **C1** đã có số phía flag-level:
+  MTTD 82–124 s tùy ô (streak_confirm ≈60 s chiếm phần lớn — đánh đổi cửa sổ
+  không chồng lấn của H1′), MTTR dưới 2 s, blast radius tỉ lệ với
+  MTTD + MTTR như H3 dự đoán phía flag-level, và giới hạn đối chứng âm đã
+  đo được (rollback không giúp lỗi dùng chung). **So sánh** với Flagger/Argo
+  Rollouts (hai nhánh service-level) là phần chưa có số — chờ
+  `service-level-cluster`.
 
 ## service-level-cluster — rollout SERVICE_LEVEL trên cluster có Argo Rollouts / Flagger thật
 
@@ -338,15 +377,41 @@ có địa chỉ.
 
 ## E14-prometheus — dung lượng TSDB và scrape duration
 
-- **Vì sao nợ:** cần Prometheus chạy ≥ 1 giờ mỗi ô (10 ô). Số series, byte exposition
-  và thời gian dựng `/metrics` phía app đã đo (`raw/E14-*.json`).
+- **Vì sao VẪN nợ:** không còn — đã đo phía Prometheus trên runner CI và
+  **ĐẠT** (10/12/2026, dưới đây).
+- **Đã đo (10/12/2026, runner CI ubuntu-24.04, mỗi ô một Prometheus riêng
+  cùng runner, commit `a7032d5`, run `48552962140`, 10 ô T ∈ {0,1,2,3,50} ×
+  V ∈ {2,4}, tải 20 rps trong 3.600 s mỗi ô, 0 request lỗi;
+  `raw/E14-prom-T{t}V{v}-20261210-1308.json`):** series của app trong head
+  Prometheus khớp công thức R·S·M·(B+3)·(1+T·V) (R=10, S=2, M=1, B=10, nền
+  260 series) **lệch 0% ở cả 10/10 ô** — từ 260 (T=0) tới 52.260 (T=50,
+  V=4); `scrape_samples_scraped` bằng đúng số series app từng ô. Head series
+  tổng dư cố định 815 series ở mọi ô, giải thích đủ từng phần: Prometheus tự
+  đo 790, job udp-services 15, 10 series scrape của chính job sample-app —
+  không có nhãn gắn thêm ngoài dự kiến. `scrape_duration_seconds` trung bình
+  theo cửa sổ: 1,8 ms (T=0) → 5,9 ms (T=3,V=2) → 77,6 ms (T=50,V=2) →
+  152,3 ms (T=50,V=4), max 279,9 ms — vẫn dưới 2% chu kỳ scrape 15 s ở ô
+  nặng nhất. `prometheus_tsdb_storage_blocks_bytes` = 0 ở cả 10 ô sau đúng
+  1 giờ: head chưa nén thành block (Prometheus nén sau ~2 giờ) nên dung
+  lượng tại mốc 1 giờ nằm ở head/WAL — raw ghi `headStats` từng ô (T=50,V=4:
+  53.075 series, 108.181 chunk) làm số dung lượng tại mốc đo; verdict xét
+  trên head series + scrape duration + headStats như đã ghi trong raw.
 - **Tiền đề:** `pnpm dev:infra`; một app E14 cố định (T, V) chạy tải ổn định.
+- **Lệnh:** CI dispatch `measure_e14_only=true` với `e14_matrix` 10 ô (mặc
+  định một ô smoke T=3,V=2); tại chỗ:
+  `pnpm --filter @udp/experiments e14-prom --t=<T> --v=<V> --minutes=60`.
 - **Đo:** `prometheus_tsdb_head_series`, `prometheus_tsdb_storage_blocks_bytes`,
   `scrape_duration_seconds{job="sample-app"}` sau 1 giờ mỗi ô.
 - **Đạt:** head series khớp công thức R·S·M·(B+3)·(1+T·V) (đã khớp phía app).
   **Không đạt:** lệch > 1% ⇒ điều tra nhãn Prometheus gắn thêm.
-- **Tài nguyên:** Prometheus ~500 MiB–2 GiB tuỳ T.
-- **Ảnh hưởng tới kết luận:** phần chi phí quan sát của **E14**: cardinality cộng thêm đã tính được bằng công thức và đo được phía ứng dụng, nhưng dung lượng TSDB và scrape duration là số phía Prometheus.
+- **Tài nguyên:** Prometheus ~500 MiB–2 GiB tuỳ T; lượt đủ 10 ô ≈ 609 phút
+  runner song song, tường ~61 phút.
+- **Ảnh hưởng tới kết luận:** phần chi phí quan sát của **E14** đã đủ số hai
+  phía: cardinality phía Prometheus bằng đúng công thức phía app (lệch 0%),
+  và scrape duration ở cardinality lớn nhất của lưới (52.260 series) vẫn chỉ
+  ~152 ms trung bình — chi phí scrape không phải nút thắt ở quy mô lưới này.
+  Giới hạn phải nêu cùng con số: dung lượng block nén dài hạn chưa đo (mốc
+  1 giờ chưa có block); số dung lượng tại mốc đo là headStats trong raw.
 
 ## I34-cluster — mất mạng trong cluster thật
 

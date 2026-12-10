@@ -261,7 +261,20 @@ export type FlagListData = z.infer<typeof flagListDataSchema>;
  */
 const MEASUREMENT_VARIANTS: Readonly<Record<string, readonly string[]>> = {
   E3: ["quiet", "stats-off", "stats-on"],
+  E5: ["cell-5xx", "cell-partial", "cell-latency", "cell-negative-control"],
   E6: ["arm1", "arm2"],
+  E14: [
+    "prom-T0V2",
+    "prom-T0V4",
+    "prom-T1V2",
+    "prom-T1V4",
+    "prom-T2V2",
+    "prom-T2V4",
+    "prom-T3V2",
+    "prom-T3V4",
+    "prom-T50V2",
+    "prom-T50V4",
+  ],
 };
 
 export function measurementFileName(
