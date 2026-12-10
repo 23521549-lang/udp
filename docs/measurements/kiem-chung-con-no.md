@@ -397,11 +397,11 @@ có địa chỉ.
   53.075 series, 108.181 chunk) làm số dung lượng tại mốc đo; verdict xét
   trên head series + scrape duration + headStats như đã ghi trong raw.
 - **Tiền đề:** `pnpm dev:infra`; một app E14 cố định (T, V) chạy tải ổn định.
-- **Lệnh:** CI dispatch `measure_e14_only=true` với `e14_matrix` 10 ô (mặc
-  định một ô smoke T=3,V=2); tại chỗ:
-  `pnpm --filter @udp/experiments e14-prom --t=<T> --v=<V> --minutes=60`.
 - **Đo:** `prometheus_tsdb_head_series`, `prometheus_tsdb_storage_blocks_bytes`,
-  `scrape_duration_seconds{job="sample-app"}` sau 1 giờ mỗi ô.
+  `scrape_duration_seconds{job="sample-app"}` sau 1 giờ mỗi ô. Chạy bằng CI
+  dispatch `measure_e14_only=true` với `e14_matrix` 10 ô (mặc định một ô
+  smoke T=3,V=2); tại chỗ:
+  `pnpm --filter @udp/experiments e14-prom --t=<T> --v=<V> --minutes=60`.
 - **Đạt:** head series khớp công thức R·S·M·(B+3)·(1+T·V) (đã khớp phía app).
   **Không đạt:** lệch > 1% ⇒ điều tra nhãn Prometheus gắn thêm.
 - **Tài nguyên:** Prometheus ~500 MiB–2 GiB tuỳ T; lượt đủ 10 ô ≈ 609 phút
